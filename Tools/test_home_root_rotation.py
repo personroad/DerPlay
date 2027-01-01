@@ -72,8 +72,9 @@ assert "if alongsideRootTransition { apply() }" in shell
 assert "alongsideRootTransition: inlineGeometryTransitionID != nil" not in host
 assert settle.index("homeGeometryFrozen = false") < settle.index("reconcileHomeRootLayout()") < settle.index("inlineGeometryTransitionID = nil")
 assert settle.index("inlineGeometryTransitionID = nil") < settle.index("homeVideoScroll?.isScrollEnabled = homeScrollWasEnabled") < settle.index("homeContainer.isUserInteractionEnabled = true")
-assert "guard !rootTransitionActive, !measurementScheduled" in shell
-assert "guard !self.rootTransitionActive, let measurement" in shell
+assert "if rootTransitionActive { pendingContentLayout = true; return }" in shell
+assert "if !active, pendingContentLayout" in shell
+assert "pendingContentLayout = false\n            requestContentLayout()" in shell
 exit=part(host,"private func exitFullscreen(animated:", "private func restoreInlineVideoSurface")
 assert exit.index("restoreInlineVideoSurface()") < exit.index("reconcileHomeRootLayout()") < exit.index("restoreRootFullscreenOrientation()")
 assert "updateVideoAspect()" not in exit

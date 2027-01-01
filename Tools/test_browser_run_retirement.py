@@ -30,7 +30,7 @@ audio_setup = part(r, '        let run = generation\n        let isCurrent: ', '
 audio_setup = audio_setup.replace(part(r, '        let genericSiri =', '        let pxcAudio ='), '')
 audio_setup += part(r, '        let sendsCarLifeAudio =', '        if configuration.audioEnabled, configuration.usesCarLinkAAC,')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
-start=part(v,'    func start(port:', '    private var mapEnabled')
+start=part(v,'    func start(port:', '    func switchBrowserScreen')
 start_impl=part(v,'    private func startOnQueue(', '        self.width = width;')+'        refreshAudioDemand() // fixture starts with an already subscribed viewer\n        _ = run\n    }\n'
 assert 'configureCallbacks(self)' in start_impl and start_impl.index('stopOnQueue()')<start_impl.index('configureCallbacks(self)')
 assert 'stamp: packet.browserClockMicroseconds, isCurrent: isCurrent' in r
@@ -141,7 +141,7 @@ final class Client {
 }
 final class VideoOutputServer {
     let queue=DispatchQueue(label:"browser.fixture")
-    var performance=BrowserPerformance.auto,showTouches=false,browserAudio=false,mapEnabled=false
+    var performance=BrowserPerformance.auto,showTouches=false,browserAudio=false
     var generation=UUID()
     var primaryBrowser: UUID?
     var onLog:((String)->Void)?,onState:((String)->Void)?,onKeyframeRequest:((String)->Void)?,onStaleBrowserSource:(()->Void)?

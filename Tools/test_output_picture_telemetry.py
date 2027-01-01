@@ -73,6 +73,19 @@ for i in 0..<lyrics.count {
 }
 check(DerPlayHomeViewModel.idleLyricPosition(elapsed: -.infinity).index == 0, "invalid elapsed")
 print("PASS: exact idle lyrics, nine lines, hold/travel/loop timing")
+for n in 0...12 {
+    check(DerPlayHomeViewModel.informationRowLimit(lineCount: n) == (n == 0 ? 0 : (n == 1 ? 1 : 4)), "adaptive source capacity")
+    for i in 0..<max(1,n) {
+        let t = Double(i) * interval
+        let held = DerPlayHomeViewModel.informationPosition(elapsed: t + 0.5, lineCount: n)
+        check(held.index == i && held.progress == 0, "live status hold")
+        let moving = DerPlayHomeViewModel.informationPosition(elapsed: t + interval - travel / 2, lineCount: n)
+        check(moving.index == i && abs(moving.progress - (n > 1 ? 0.5 : 0)) < 0.000001, "live status upward motion")
+        let next = DerPlayHomeViewModel.informationPosition(elapsed: t + interval + 0.01, lineCount: n)
+        check(next.index == (i + 1) % max(1,n) && next.progress == 0, "live status wrap")
+    }
+}
+print("PASS: live information row capacity, stationary single line, looping multi-line phases")
 // Exercise the production dashboard presentation, including the actual English catalog.
 let catalog = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [String: Any]
 let strings = catalog["strings"] as! [String: Any]
@@ -283,9 +296,9 @@ assert 'startupHint.text' not in summary, 'home card contains only the canonical
 assert 'self.videoOutputSwitch.isOn && self.running' in summary
 view=read('App/DerPlay/Views/DerPlayGlassUI.swift')
 status_view = view.split('struct DerPlayGlassDashboard: View', 1)[1].split('// A bar item', 1)[0]
-assert 'ForEach(Array(state.statusLines.enumerated())' in status_view
+assert 'DerPlayInformationLyrics(lines: state.scrollingLines' in status_view
 assert 'glassEffect' not in status_view and 'menuRow' not in status_view
-assert view.index('ForEach(Array(state.statusLines.enumerated())') < view.index('if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel')
+assert status_view.index('DerPlayInformationLyrics(lines: state.scrollingLines') < status_view.index('if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel')
 assert 'index == min(1, state.statusLines.count - 1)' not in view
 assert 'copyBrowserAddress(address)' in view
 assert 'if configuration.eylinkProfile != nil { updateEylinkStatus(' in ui

@@ -1,6 +1,176 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "自动·音乐随动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic · Follow music"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动·音乐随动"
+          }
+        }
+      }
+    },
+    "选择背景图片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose background image"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择背景图片"
+          }
+        }
+      }
+    },
+    "已保存的背景": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved background"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的背景"
+          }
+        }
+      }
+    },
+    "自定义主题": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom theme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义主题"
+          }
+        }
+      }
+    },
+    "在屏幕任意位置拖动或双指缩放选框。点击完成保存所选区域。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag or pinch anywhere on the screen to adjust the selection. Tap Done to save."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在屏幕任意位置拖动或双指缩放选框。点击完成保存所选区域。"
+          }
+        }
+      }
+    },
+    "检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the connection mode, Wi-Fi network and configuration, try starting again, and contact me under About to report issues."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题。"
+          }
+        }
+      }
+    },
+    "不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For devices without CarPlay audio support, turn off Native Audio, open Control Center on your iPhone, tap the audio output icon and select your iPhone or a Bluetooth device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。"
+          }
+        }
+      }
+    },
+    "轻点选用，点击信息按钮编辑；运行期间添加或修改将在刷新后生效，停止后可删除。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to select or tap Info to edit. Changes made while running take effect after refresh. Stop to delete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点选用，点击信息按钮编辑；运行期间添加或修改将在刷新后生效，停止后可删除。"
+          }
+        }
+      }
+    },
+    "此 Wi-Fi 已存在，请返回编辑该网络。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Wi-Fi network already exists. Go back to edit it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Wi-Fi 已存在，请返回编辑该网络。"
+          }
+        }
+      }
+    },
+    "兼容信道通常保持 36。修改 Wi-Fi 名称将保存为新网络，原网络仍保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usually keep channel 36. Changing the Wi-Fi name saves a new network and retains the original."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兼容信道通常保持 36。修改 Wi-Fi 名称将保存为新网络，原网络仍保留。"
+          }
+        }
+      }
+    },
     "停车后彻底退出官方春风 App。使用左手把菜单按键（短按 ENT → 选择「手机互联」→ 短按 ENT）打开 800MT-X 车机的 MotoPlay 二维码页面，可在此页「扫码车机二维码」导入 Wi-Fi 信息，再在 iPhone 系统设置加入车机 Wi-Fi 后启动 CarPlay。源画布为 672×1104 竖屏（按实车 460×750 对齐后的 448×736 等比 1.5 倍输出，兼顾 iOS 16+ 图标间距与满屏无黑边，亦兼容更高竖屏动态协商），可在设置调整「CarPlay 显示区域」底部边距避让车速浮窗；声音走 iPhone 或头盔蓝牙，操作在手机端完成。": {
       "extractionState": "manual",
       "localizations": {
@@ -32975,6 +33145,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved per output. Refresh CarPlay to apply changes while running. CarPlay determines the actual layout; revert to Auto if incompatible. Left and right can also affect driving-side layout."
+          }
+        }
+      }
+    },
+    "画质": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture quality"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画质"
+          }
+        }
+      }
+    },
+    "标清": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标清"
+          }
+        }
+      }
+    },
+    "CarPlay 车辆图标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay vehicle icon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 车辆图标"
+          }
+        }
+      }
+    },
+    "本机模式：标清档使用本机屏幕实际像素尺寸；低清/高清按分辨率等级下调/上调一档，并保持本机屏幕比例。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local mode: Standard uses the actual screen pixels; Low/High adjust one raster tier and preserve aspect ratio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机模式：标清档使用本机屏幕实际像素尺寸；低清/高清按分辨率等级下调/上调一档，并保持本机屏幕比例。"
+          }
+        }
+      }
+    },
+    "本机模式：标清档使用当前本机画布预设；低清/高清按分辨率等级下调/上调一档，并保持画面比例。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local mode: Standard uses the current canvas preset; Low/High adjust one raster tier, preserving aspect ratio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机模式：标清档使用当前本机画布预设；低清/高清按分辨率等级下调/上调一档，并保持画面比例。"
+          }
+        }
+      }
+    },
+    "CarLink 使用本机画布预设；标清档以原有预设为基准。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarLink uses the local canvas preset; Standard retains the existing preset."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarLink 使用本机画布预设；标清档以原有预设为基准。"
+          }
+        }
+      }
+    },
+    "标清：使用车机上报尺寸；低清/高清：在同一分辨率等级中下调/上调一档，并保持画面比例。尚无有效报告时，以 720P 备用画布为标清档基准。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard uses the reported display size; Low/High adjust one tier while preserving aspect ratio. With no valid report, the standard fallback is 720p."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标清：使用车机上报尺寸；低清/高清：在同一分辨率等级中下调/上调一档，并保持画面比例。尚无有效报告时，以 720P 备用画布为标清档基准。"
+          }
+        }
+      }
+    },
+    "标清档以当前基准分辨率为准；低清/高清上下调整一档并保持画面比例。2K/4K 会增加发热和带宽。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard uses the current baseline raster; Low/High adjust one tier while preserving aspect ratio. 2K/4K increase heat and bandwidth."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标清档以当前基准分辨率为准；低清/高清上下调整一档并保持画面比例。2K/4K 会增加发热和带宽。"
+          }
+        }
+      }
+    },
+    "画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video stutter: adjust picture quality, frame rate and codec in Connection Settings.\n\nAudio stutter: turn off Native Audio, open iPhone Control Center and select a Bluetooth audio device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。"
           }
         }
       }

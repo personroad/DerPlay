@@ -54,15 +54,6 @@ final class NinebotOutput {
         guard let session else { completion(nil); return }; session.readOutputPicture(completion)
     }
 
-    private var bmsImage: CGImage?
-    private var bmsConfiguration = ANTBMSCardConfiguration()
-
-    func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-        bmsImage = image; bmsConfiguration = configuration
-        let current = session
-        queue.async { current?.setBMSOverlay(image, configuration: configuration) }
-    }
-
     deinit { stop() }
 
     func start(localAddress: String, targetAddress: String, mode: Mode, onState: @escaping (String) -> Void,
@@ -74,9 +65,9 @@ final class NinebotOutput {
                            waitsForNavigationAfterLoss: waitsForNavigationAfterLoss, requestNavigation: requestNavigation,
                            onTransportRecovered: onTransportRecovered)
         session = next
-        let overlay = bmsImage, configuration = bmsConfiguration
+
         queue.async {
-            next.setBMSOverlay(overlay, configuration: configuration)
+
             next.start(localAddress)
         }
     }
@@ -180,12 +171,6 @@ final class NinebotOutput {
         private var mismatchAt: Double?
         private var activeRate = 0
         private var emptyEncodes = 0
-
-        func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-            canvas.setBMSOverlay(image, configuration: configuration)
-            fresh = true
-            scheduleFreshJPEG()
-        }
 
         init(queue: DispatchQueue, makeDecoder: @escaping DecoderFactory, mode: Mode, targetAddress: String,
              onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
@@ -856,7 +841,7 @@ final class NinebotOutput {
             encoder?.invalidate()
             encoder = nil
             latest = nil
-            canvas.setBMSOverlay(nil, configuration: ANTBMSCardConfiguration())
+
             canvas.reset()
         }
     }

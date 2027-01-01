@@ -35,9 +35,9 @@ assert 'HeadUnitOutput.menuOrder.filter { brand.2.contains($0) }' in page
 assert 'choices.map(\\.title)' in page
 assert 'select(choices[menu.selectedSegmentIndex].menuIndex, nil)' in page
 assert '?? -1' in page and 'menu.unselectedTitle = CWL("请选择")' in page
-assert 'self.headUnitOutputChanged()' in page and 'self.videoOutputToggled()' in page
+assert 'self.applyOutputChoice(choice)' in page and 'if choice.rawMode == HeadUnitOutput.browser.rawValue { videoOutputToggled() }' in s
 assert 'self.vehiclePresets.enumerated()' in page and 'HeadUnitOutput.menuOrder.count + index' in page
-assert 'DerPlayBrandCarlink' in page and 'DerPlayBrandEasyConnection' in page
+assert all('DerPlayVehicle'+name in standalone for name in ['Night','Browser','CarLink','CarLife','EasyConn'])
 strings=json.loads((root/'App/Localization/Localizable.xcstrings').read_text())['strings']
 assert all(k in strings for k in [*groups,'请选择'])
 ui=(root/'App/DerPlay/UI/SettingsUI.swift').read_text()

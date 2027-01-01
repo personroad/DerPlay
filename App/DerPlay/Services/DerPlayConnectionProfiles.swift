@@ -15,12 +15,12 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
     var ninebotSelections: [String: String]
 
     static let keys: Set<String> = Set("""
-    connectionMode derplay.profile.bluetoothSetup receiverName headUnitOutputV2 headUnitOutput carLifeEnabled importedVehiclePresetID videoOutputEnabled videoOutputPort secureVideoOutputPort browserInstrumentMap portraitDisplay displayResolutionTier displayAspectRatio displaySizeMode displayMaxFPS videoCodec widthPhysicalMM browserPerformance autoRestart showTouches carButton carScreenDefault derplay.carLife.canvasDirection derplay.genericEasyConn.maxFPS derplay.automotiveEasyConn.canvas derplay.automotiveEasyConn.maxFPS derplay.automotiveEasyConn.boundNetworkAutoStart experimentalInstrumentAutoStart derplay.localCarPlay.receiveAudio unifiedCarPlayAudioChannelEnabled derplay.dockPosition carLinkHeadUnitAddress carLifeAddress zeehoAddress zeehoSEPlusAddress qjZeehoAddress cfmotoAddress eylinkAddress ninebotAddress ninebot43Address tailingAddress tailingSevenAddress zeehoSEPlusFrameRate zeehoSEPlusCanvas zeehoSEPlusVideoMode zeehoSEPlusAutomaticAddress zeeho62AutomaticAddress zeehoAE4iFrameRate zeehoAE4iBitrate zeehoAE4iEncodeProfile httpsMode httpsDuckDomain customVehicleButtonPNG ninebot43VehiclePairingExperiment ninebot43VehiclePairingExperiment.5inch ninebot43VehiclePairingExperiment.7inch projectionActivityBMSOutput projectionActivityBMS.charge projectionActivityBMS.voltage projectionActivityBMS.power antBMSEnabled bmsOverlayOutput antBMSCardFields antBMSCardSize antBMSPosition antBMSCardBackground antBMSCardStyle antBMSCardLoss antBMSCardAnchorX antBMSCardAnchorY antBMSCardCustomSize antBMSReservedPosition antBMSReservedAnchor antBMSReservedStatus antBMSPeripheral antBMSName
+    connectionMode derplay.profile.bluetoothSetup receiverName headUnitOutputV2 headUnitOutput carLifeEnabled importedVehiclePresetID videoOutputEnabled videoOutputPort secureVideoOutputPort browserInstrumentMap portraitDisplay displayResolutionTier displayAspectRatio displaySizeMode displayMaxFPS videoCodec widthPhysicalMM browserPerformance autoRestart showTouches carButton carScreenDefault derplay.carLife.canvasDirection derplay.genericEasyConn.maxFPS derplay.automotiveEasyConn.canvas derplay.automotiveEasyConn.maxFPS derplay.automotiveEasyConn.boundNetworkAutoStart experimentalInstrumentAutoStart derplay.localCarPlay.receiveAudio unifiedCarPlayAudioChannelEnabled derplay.dockPosition carLinkHeadUnitAddress carLifeAddress zeehoAddress zeehoSEPlusAddress qjZeehoAddress cfmotoAddress eylinkAddress ninebotAddress ninebot43Address tailingAddress tailingSevenAddress zeehoSEPlusFrameRate zeehoSEPlusCanvas zeehoSEPlusVideoMode zeehoSEPlusAutomaticAddress zeeho62AutomaticAddress zeehoAE4iFrameRate zeehoAE4iBitrate zeehoAE4iEncodeProfile httpsMode httpsDuckDomain customVehicleButtonPNG ninebot43VehiclePairingExperiment ninebot43VehiclePairingExperiment.5inch ninebot43VehiclePairingExperiment.7inch projectionActivityBMSOutput projectionActivityBMS.charge projectionActivityBMS.voltage projectionActivityBMS.power antBMSEnabled antBMSPeripheral antBMSName
     """.split(whereSeparator: \.isWhitespace).map(String.init))
     // These namespaces are exclusively user settings, unlike the similarly
     // named learned motoplayCanvas / CarLife raster / EasyConn sent records.
     static func allows(_ key: String) -> Bool {
-        if keys.contains(key) { return true }
+        if keys.contains(key) || retiredBMSOverlayKeys.contains(key) { return true }
         guard key.count <= 512 else { return false }
         if key.hasPrefix("carPlayPresetAudioChannel.") { return key.count > "carPlayPresetAudioChannel.".count }
         if key.hasPrefix("motorcycleIP-") || key.hasPrefix("motorcycleBLE-") { return !key.lowercased().contains("password") && !key.lowercased().contains("secret") && !key.lowercased().contains("token") }
@@ -38,12 +38,17 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         }
         return false
     }
+    // Accept retired overlay keys in old snapshots, never capture or restore them.
+    static let retiredBMSOverlayKeys: Set<String> = Set("bmsOverlayOutput antBMSCardFields antBMSCardSize antBMSPosition antBMSCardBackground antBMSCardStyle antBMSCardLoss antBMSCardAnchorX antBMSCardAnchorY antBMSCardCustomSize antBMSReservedPosition antBMSReservedAnchor antBMSReservedStatus".split(separator: " ").map(String.init))
+    static func removeRetiredBMSOverlayPreferences(from defaults: UserDefaults) {
+        for key in retiredBMSOverlayKeys { defaults.removeObject(forKey: key) }
+    }
     // Legacy generic volume mappings are recognized for migration, never applied.
     static func retiredGenericHandlebar(_ key: String) -> Bool {
         guard key.hasPrefix("handlebarBluetooth."),
               let id = key.dropFirst("handlebarBluetooth.".count).split(separator: ".").first,
               let mode = Int(id) else { return false }
-        return [0, 1, 203, 204, 205, 206].contains(mode)
+        return [0, 1, 201, 203, 204, 205, 206].contains(mode)
     }
     static func removeRetiredGenericHandlebarPreferences(from defaults: UserDefaults) {
         for key in defaults.dictionaryRepresentation().keys where retiredGenericHandlebar(key) {
@@ -63,7 +68,7 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         var values: [String: Data] = [:]
         // Filter before encoding. No data from excluded keys is ever serialized.
         let activeBMSFamily = defaults.string(forKey: "antBMSPeripheral").map { "bmsFamily." + $0 }
-        for key in defaults.dictionaryRepresentation().keys where allows(key) && key != "widthPhysicalMM" && !retiredGenericHandlebar(key) {
+        for key in defaults.dictionaryRepresentation().keys where allows(key) && key != "widthPhysicalMM" && key != "carScreenDefault" && !retiredGenericHandlebar(key) && !retiredBMSOverlayKeys.contains(key) {
             if key.hasPrefix("bmsFamily."), key != activeBMSFamily { continue }
             if let value = defaults.object(forKey: key) { values[key] = try encode(value) }
         }
@@ -80,12 +85,12 @@ struct DerPlayConnectionSnapshot: Codable, Equatable {
         var result: [String: Any] = [:]
         for (key, data) in values {
             guard Self.allows(key) else { throw DerPlayProfileError.invalid }
-            if key == "widthPhysicalMM" || Self.retiredGenericHandlebar(key) { continue }
+            if key == "widthPhysicalMM" || key == "carScreenDefault" || Self.retiredGenericHandlebar(key) || Self.retiredBMSOverlayKeys.contains(key) { continue }
             let value = try Self.decode(data)
             if key == "customVehicleButtonPNG" {
                 guard value is Data else { throw DerPlayProfileError.invalid }
             } else if let array = value as? [Any] {
-                guard key.hasPrefix("carPlayViewArea.") || ["antBMSCardFields", "antBMSCardCustomSize", "antBMSReservedAnchor"].contains(key),
+                guard key.hasPrefix("carPlayViewArea."),
                       array.count <= 128, array.allSatisfy({ $0 is String || $0 is NSNumber }) else { throw DerPlayProfileError.invalid }
                 if key.hasPrefix("carPlayViewArea.") {
                     guard [4, 8, 11, 12, 22].contains(array.count), array.allSatisfy({ $0 is Int }) else { throw DerPlayProfileError.invalid }

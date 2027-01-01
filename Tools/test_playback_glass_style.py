@@ -20,7 +20,10 @@ assert not re.search(r'startButton\.configuration\?\.background\.backgroundColor
 assert 'return prominent ? .prominentGlass() : .glass()' in palette
 assert 'return !UIAccessibility.isReduceTransparencyEnabled' in palette
 refresh = coordinator.split('func refreshPlayback(', 1)[1].split('func installConnectionLayer(', 1)[0]
-assert 'active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen' in refresh
+assert 'refreshPending ? DerPlayGlassPalette.refreshYellow : (active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)' in refresh
+assert 'static let startGreen = UIColor.systemGreen' in palette
+assert 'static let refreshYellow = UIColor.systemYellow' in palette
+assert 'static let stopRed = UIColor.systemRed' in palette
 assert 'button.configuration?.baseBackgroundColor = color' in refresh
 assert 'button.tintColor = color' in refresh
 assert 'button.backgroundColor =' not in refresh and 'button.configuration?.background.backgroundColor =' not in refresh

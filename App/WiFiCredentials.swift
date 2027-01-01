@@ -56,10 +56,13 @@ enum WiFiCredentials {
     }
     static func forget(_ ssid: String) throws {
         let status = SecItemDelete(query(ssid) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
+        // If this signature had only the in-memory fallback, deletion can
+        // still remove that fallback even when Keychain is unavailable.
+        temporaryLock.lock(); defer { temporaryLock.unlock() }
+        guard status == errSecSuccess || status == errSecItemNotFound ||
+            (status == errSecMissingEntitlement && temporaryPasswords[ssid] != nil) else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
         }
-        temporaryLock.lock(); defer { temporaryLock.unlock() }
         temporaryPasswords.removeValue(forKey: ssid)
     }
 }

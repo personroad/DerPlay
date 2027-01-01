@@ -141,35 +141,45 @@ final class StatusLabel: UILabel {
     }
 }
 
+// Compact spacing for the shared glass menu. Keep UIKit's preferred fonts and
+// automatic sizing; these metrics are minimums, not fixed heights for multiline rows.
+private enum SettingsMenuMetrics {
+    static let minimumRowHeight: CGFloat = 52
+    static let iconSide: CGFloat = 28
+    static let imageToTextPadding: CGFloat = 12
+    static let rowVerticalMargin: CGFloat = 8
+    static let sectionGapHalf: CGFloat = 12
+}
+
 /// Rounded, colored icon tiles in the style of the iOS Settings app.
 enum SettingsIcon {
     private static var cache: [String: UIImage] = [:]
-    static func image(_ symbol: String, _ color: UIColor, traits: UITraitCollection = .current) -> UIImage {
-        if symbol == "DerPlayVehicleScooter" || symbol == "DerPlayVehicleCar" {
+    static func image(_ symbol: String, _ color: UIColor, traits: UITraitCollection = .current, tileSide: CGFloat = 32) -> UIImage {
+        if symbol.hasPrefix("DerPlayVehicle") {
             let dark = traits.userInterfaceStyle == .dark
             let name = symbol == "DerPlayVehicleScooter"
                 ? (dark ? "DerPlayVehicleScooterNight" : "DerPlayVehicleScooter")
-                : "DerPlayVehicleNight"
+                : (symbol == "DerPlayVehicleCar" ? "DerPlayVehicleNight" : symbol)
             if let artwork = UIImage(named: name) {
-                let bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+                let bounds = CGRect(x: 0, y: 0, width: tileSide, height: tileSide)
                 let artworkFormat = UIGraphicsImageRendererFormat()
                 artworkFormat.scale = max(1, traits.displayScale)
                 return UIGraphicsImageRenderer(size: bounds.size, format: artworkFormat).image { _ in
-                    UIBezierPath(roundedRect: bounds, cornerRadius: 8).addClip()
+                    UIBezierPath(roundedRect: bounds, cornerRadius: tileSide / 4).addClip()
                     artwork.draw(in: bounds)
                 }.withRenderingMode(.alwaysOriginal)
             }
         }
         if symbol.hasPrefix("DerPlayBrand"), let logo = UIImage(named: symbol) {
-            let key = "brand|\(symbol)|\(traits.displayScale)"
+            let key = "brand|\(symbol)|\(traits.displayScale)|\(tileSide)"
             if let cached = cache[key] { return cached }
-            let size = CGSize(width: 32, height: 32)
+            let size = CGSize(width: tileSide, height: tileSide)
             let bounds = CGRect(origin: .zero, size: size)
             let outlined = ["DerPlayBrandZeeho", "DerPlayBrandCfmoto", "DerPlayBrandEasyConnection", "DerPlayBrandCarlink"].contains(symbol)
             let format = UIGraphicsImageRendererFormat()
             format.scale = max(1, traits.displayScale)
             let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-                let shape = UIBezierPath(roundedRect: bounds, cornerRadius: 8)
+                let shape = UIBezierPath(roundedRect: bounds, cornerRadius: tileSide / 4)
                 shape.addClip()
                 (outlined ? UIColor.white : symbol == "DerPlayBrandNinebot" ? UIColor.black : symbol == "DerPlayBrandTailing" ? UIColor(red: 0.82, green: 0.09, blue: 0.13, alpha: 1) : UIColor(red: 0, green: 0.48, blue: 0.95, alpha: 1)).setFill()
                 shape.fill()
@@ -178,7 +188,7 @@ enum SettingsIcon {
                 logo.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
                 if outlined {
                     UIColor(white: 0.82, alpha: 1).setStroke()
-                    let border = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 7.5)
+                    let border = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: tileSide / 4 - 0.5)
                     border.lineWidth = 1
                     border.stroke()
                 }
@@ -190,17 +200,18 @@ enum SettingsIcon {
         // a quiet system tile instead of competing with the playback state colors.
         let ink = UIColor.label.resolvedColor(with: traits)
         let fill = UIColor.tertiarySystemFill.resolvedColor(with: traits)
-        let key = "quiet|\(symbol)|\(ink.description)|\(fill.description)|\(traits.displayScale)"
+        let key = "quiet|\(symbol)|\(ink.description)|\(fill.description)|\(traits.displayScale)|\(tileSide)"
         if let cached = cache[key] { return cached }
-        let size = CGSize(width: 32, height: 32)
+        let size = CGSize(width: tileSide, height: tileSide)
         let format = UIGraphicsImageRendererFormat()
         format.scale = max(1, traits.displayScale)
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             fill.setFill()
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 8).fill()
-            let configuration = UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: tileSide / 4).fill()
+            let configuration = UIImage.SymbolConfiguration(pointSize: tileSide / 2, weight: .semibold)
             if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage(systemName: "gearshape", withConfiguration: configuration))?.withTintColor(ink, renderingMode: .alwaysOriginal) {
-                let fitted = glyph.size.width > 22 ? CGSize(width: 22, height: glyph.size.height * 22 / glyph.size.width) : glyph.size
+                let maxGlyphWidth = tileSide * 22 / 32
+                let fitted = glyph.size.width > maxGlyphWidth ? CGSize(width: maxGlyphWidth, height: glyph.size.height * maxGlyphWidth / glyph.size.width) : glyph.size
                 glyph.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
             }
         }
@@ -308,8 +319,6 @@ struct SettingsRow {
         if let placeholder { field.placeholder = placeholder }
         field.textColor = .secondaryLabel
         let tile = SettingsFieldIcon(symbol: icon.0, color: icon.1)
-        tile.widthAnchor.constraint(equalToConstant: 32).isActive = true
-        tile.heightAnchor.constraint(equalToConstant: 32).isActive = true
         let row = UIStackView(arrangedSubviews: [tile, label, field]); row.spacing = 12; row.alignment = .center
         row.heightAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
         return .view(row)
@@ -325,17 +334,29 @@ struct SettingsRow {
 private final class SettingsFieldIcon: UIImageView {
     private let symbol: String
     private let color: UIColor
+    private var tileSide: CGFloat = 32
+    private var tileWidth: NSLayoutConstraint!
+    private var tileHeight: NSLayoutConstraint!
     init(symbol: String, color: UIColor) {
         self.symbol = symbol; self.color = color
         super.init(frame: .zero)
+        tileWidth = widthAnchor.constraint(equalToConstant: tileSide)
+        tileHeight = heightAnchor.constraint(equalToConstant: tileSide)
+        NSLayoutConstraint.activate([tileWidth, tileHeight])
         refresh()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    func useCompactLayout(_ compact: Bool) {
+        tileSide = compact ? SettingsMenuMetrics.iconSide : 32
+        tileWidth.constant = tileSide
+        tileHeight.constant = tileSide
+        refresh()
+    }
     override func didMoveToWindow() { super.didMoveToWindow(); refresh() }
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection); refresh()
     }
-    func refresh() { image = SettingsIcon.image(symbol, color, traits: traitCollection) }
+    func refresh() { image = SettingsIcon.image(symbol, color, traits: traitCollection, tileSide: tileSide) }
 }
 
 struct SettingsSection {
@@ -580,6 +601,10 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     }
     private func applyGlassSurface() {
         if navigationController is DerPlayGlassNavigationController {
+            if usesSharedMenuInk {
+                tableView.rowHeight = UITableView.automaticDimension
+                tableView.estimatedRowHeight = SettingsMenuMetrics.minimumRowHeight
+            }
             view.backgroundColor = DerPlayGlassPalette.settingsSurface
             tableView.backgroundColor = .clear
             tableView.backgroundView = nil
@@ -690,6 +715,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
 
     func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
         if navigationController is DerPlayGlassNavigationController, section == 0, sections[section].header == nil { return .leastNormalMagnitude }
+        if usesSharedMenuInk, sections[section].header == nil { return SettingsMenuMetrics.sectionGapHalf }
         return sections[section].centered ? UIFont.preferredFont(forTextStyle: .subheadline).lineHeight + 24 : UITableView.automaticDimension
     }
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
@@ -713,6 +739,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     }
     func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
         if sections[section].footer == nil, sections.indices.contains(section + 1), sections[section + 1].centered { return 0.01 }
+        if usesSharedMenuInk, sections[section].footer == nil { return SettingsMenuMetrics.sectionGapHalf }
         return UITableView.automaticDimension
     }
 
@@ -740,6 +767,16 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         }
         if case .view(let custom) = row.kind {
             custom.removeFromSuperview()
+            if let stack = custom as? UIStackView,
+               let tile = stack.arrangedSubviews.first as? SettingsFieldIcon {
+                tile.useCompactLayout(usesSharedMenuInk)
+                if usesSharedMenuInk {
+                    var insets = cell.contentView.directionalLayoutMargins
+                    // The text field itself retains its native 44pt minimum.
+                    insets.top = 4; insets.bottom = 4
+                    cell.contentView.directionalLayoutMargins = insets
+                }
+            }
             custom.translatesAutoresizingMaskIntoConstraints = false
             cell.contentView.addSubview(custom)
             let margins = cell.contentView.layoutMarginsGuide
@@ -749,6 +786,18 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         } else {
             let subtitle = row.subtitle?()
             var content = subtitle == nil ? UIListContentConfiguration.valueCell() : UIListContentConfiguration.subtitleCell()
+            if usesSharedMenuInk {
+                var insets = content.directionalLayoutMargins
+                insets.top = SettingsMenuMetrics.rowVerticalMargin
+                insets.bottom = SettingsMenuMetrics.rowVerticalMargin
+                content.directionalLayoutMargins = insets
+                content.imageToTextPadding = SettingsMenuMetrics.imageToTextPadding
+                // A minimum only: native switches, larger Dynamic Type, wrapped
+                // titles/subtitles and previews can grow without compression.
+                let minimum = cell.contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: SettingsMenuMetrics.minimumRowHeight)
+                minimum.priority = .defaultHigh
+                minimum.isActive = true
+            }
             content.text = row.title
             content.textProperties.numberOfLines = 0
             content.secondaryText = subtitle ?? row.detail?()
@@ -765,7 +814,8 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             let iconTraits = usesSharedMenuInk
                 ? UITraitCollection(traitsFrom: [tableView.traitCollection, UITraitCollection(userInterfaceStyle: .dark)])
                 : tableView.traitCollection
-            content.image = row.previewImage ?? SettingsIcon.image(icon.0, icon.1, traits: iconTraits)
+            content.image = row.previewImage ?? SettingsIcon.image(icon.0, icon.1, traits: iconTraits,
+                tileSide: usesSharedMenuInk ? SettingsMenuMetrics.iconSide : 32)
             if row.destructive { content.textProperties.color = .systemRed }
             switch row.kind {
             case .page:

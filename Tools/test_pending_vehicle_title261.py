@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil, subprocess, tempfile
 root=Path(__file__).resolve().parents[1]
 source=(root/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
-prop='private var pendingOutputTitle: String {'+source.split('private var pendingOutputTitle: String {',1)[1].split('    private var pendingWiFiPreset:',1)[0]
+prop='private var pendingOutputTitle: String {'+source.split('private var pendingOutputTitle: String {',1)[1].split('    // Passwords for next-connection edits',1)[0]
 choice='private struct PendingOutputChoice: Equatable {'+source.split('private struct PendingOutputChoice: Equatable {',1)[1].split('    private func outputChoice(',1)[0]
 # Preserve the real property and data models verbatim; strip only the socket-owning class.
 protocol=(root/'App/DeclaredJPEGProtocol.swift').read_text().split('/// All socket operations run on the session queue.',1)[0]

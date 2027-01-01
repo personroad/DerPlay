@@ -60,7 +60,7 @@ check(legacyWidth.matches(try snap()),"old width must not dirty profile")
 try legacyWidth.apply(to:d)
 check(d.object(forKey:"widthPhysicalMM")==nil,"old width never restored")
 // Old generic snapshots remain readable but cannot reactivate the removed observer.
-let legacyKeys = [0,1,203,204,205,206].map { "handlebarBluetooth.\($0).volume" }
+let legacyKeys = [0,1,201,203,204,205,206].map { "handlebarBluetooth.\($0).volume" }
 for key in legacyKeys { d.set(true,forKey:key) }
 d.set(true,forKey:"handlebarBluetooth.51.volume"); d.set(true,forKey:"handlebarBluetooth.201.volume")
 var migrated = try snap()
@@ -69,7 +69,26 @@ try migrated.apply(to:d)
 for key in legacyKeys { check(d.object(forKey:key)==nil,"legacy apply removed"); d.set(true,forKey:key) }
 DerPlayConnectionSnapshot.removeRetiredGenericHandlebarPreferences(from:d)
 check(legacyKeys.allSatisfy{d.object(forKey:$0)==nil},"startup cleanup")
-check(d.bool(forKey:"handlebarBluetooth.51.volume") && d.bool(forKey:"handlebarBluetooth.201.volume"),"dedicated and CarLink retained")
+check(d.bool(forKey:"handlebarBluetooth.51.volume") && d.object(forKey:"handlebarBluetooth.201.volume")==nil,"dedicated retained and CarLink retired")
+d.set("old-screen",forKey:"carScreenDefault")
+var oldScreen = try snap()
+check(oldScreen.values["carScreenDefault"]==nil,"screen selection capture excluded")
+oldScreen.values["carScreenDefault"] = try DerPlayConnectionSnapshot.encode("old-screen")
+check(oldScreen.matches(try snap()),"old screen selection not dirty")
+try oldScreen.apply(to:d)
+check(d.object(forKey:"carScreenDefault")==nil,"old screen selection not restored")
+// Retired overlay preferences must not be captured or reactivated by legacy profiles.
+let retiredOverlayKeys = DerPlayConnectionSnapshot.retiredBMSOverlayKeys
+for key in retiredOverlayKeys { d.set(true,forKey:key) }
+var oldOverlay = try snap()
+for key in retiredOverlayKeys {
+ check(oldOverlay.values[key]==nil,"overlay capture excluded")
+ oldOverlay.values[key]=try DerPlayConnectionSnapshot.encode(true)
+}
+check(oldOverlay.matches(try snap()),"old overlay not dirty")
+try oldOverlay.apply(to:d)
+check(retiredOverlayKeys.allSatisfy{d.object(forKey:$0)==nil},"old overlay preferences cannot return")
+check(d.string(forKey:"antBMSPeripheral")==id,"BMS device retained")
 let a=try snap(); try store.add(name:"车辆 A",summary:"A",snapshot:a)
 let aid=try store.load().activeID!; d.set(30,forKey:"displayMaxFPS")
 let b=try snap(otherNet); try store.add(name:"车辆 B",summary:"B",snapshot:b,activate:false)

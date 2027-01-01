@@ -10,9 +10,9 @@ root = part(vc,'let guideRows: [SettingsRow] = [','// R518 checked list')
 ordered = ['CWL("使用说明")','CWL("主题")','CWL("画中画")','projectionActivitySettingsRow()','CWL("MFi 证书管理")','CWL("关于")']
 assert [root.index(t) for t in ordered] == sorted(root.index(t) for t in ordered)
 for retired in ['CWL("深色模式")','CWL("启动按钮玻璃")']: assert retired not in root
-background = part(vc,'private func homeBackgroundPage()', 'private func editHomePreviewCrop()')
+background = part(vc,'private func homeBackgroundPage()', 'private func presentHomePreviewCropEditor')
 for retired in ['背景来源','封面来源','查看封面接收诊断','CarPlay 封面取色（实验）','锁屏风格背景','主页玻璃材质','footer:']: assert retired not in background
-for retained in ['从照片选择默认背景','调整未连接预览窗图片位置','移除默认背景','移除未连接预览窗图片','SettingsSection(CWL("自定义背景"), rows)']: assert retained in background
+for retained in ['选择背景图片','已保存的背景','saved.onDelete','SettingsSection(CWL("自定义主题"), rows)']: assert retained in background
 assert 'derplay.homePlaybackGlass' not in vc and 'regularGlassPreferenceKey' not in ui
 assert 'nativeButtonConfiguration(prominent: true)' in vc
 assert 'let regular = settingsExpanded' in ui and 'material.overrideUserInterfaceStyle = .dark' in ui

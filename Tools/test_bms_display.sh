@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-# Production CoreText/CoreGraphics bitmap rendering and Core Image placement on native macOS.
+# BMS bitmap overlays were removed by user decision; verify their absence and the native source-only canvas instead.
 set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
-display_test_dir="$(mktemp -d "${TMPDIR:-/tmp}/carwithin-bms-display.XXXXXX")"
-trap 'rm -rf "$display_test_dir"' EXIT
-swiftc -swift-version 5 \
-    "$project_root/Sources/DerPlayProtocolCore/Localization.swift" \
-    "$project_root/Sources/DerPlayProtocolCore/BMSFamily.swift" \
-    "$project_root/Sources/DerPlayProtocolCore/ANTBMSProtocol.swift" \
-    "$project_root/Sources/DerPlayProtocolCore/ANTBMSCardConfiguration.swift" \
-    "$project_root/App/BMSCardRenderer.swift" "$project_root/App/InstrumentVideoCanvas.swift" \
-    "$project_root/Tools/BMSCardDisplaySmoke.swift" \
-    -framework CoreText -framework CoreGraphics -framework CoreImage -framework CoreVideo -framework ImageIO \
-    -o "$display_test_dir/display-tests"
-"$display_test_dir/display-tests" "${1:-$display_test_dir/previews}"
+python3 "$project_root/Tools/test_bms_mode_display_policy.py"
+bash "$project_root/Tools/test_ninebot_canvas.sh"

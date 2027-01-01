@@ -37,7 +37,7 @@ final class VideoOutputServer {
     func endCallMicrophone(fallback:Bool){}
     func sendJSON(_ object:[String:Any],to:Client){offers.append(object["audio"] as! Bool)}
     func start(port:UInt16,securePort:UInt16?,width:Int,height:Int,fps:Int,performance:Int,showTouches:Bool,
-               preferredViewer:UUID?,browserAudio:Bool,mapEnabled:Bool,configureCallbacks:@escaping(VideoOutputServer)->Void){
+               preferredViewer:UUID?,browserAudio:Bool,configureCallbacks:@escaping(VideoOutputServer)->Void){
         queue.async { self.starts+=1;self.clients.removeAll();self.browserAudio=browserAudio;configureCallbacks(self) }
     }
     func update(_ client:Client, id:UUID, ready:Bool, capable:Bool, mode:Client.Mode = .webSocket){

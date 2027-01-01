@@ -47,12 +47,14 @@ assert "min(target.width, target.height / aspect)" in layout
 assert "let height = width * aspect" in layout
 assert "operation.previewPlacement(rotated: inlinePreviewRotated)" in layout
 assert "host.convert($0, to: inlineVideoContainer).intersection(inlineVideoContainer.bounds)" in layout
-assert "startupOperation?.matches" in host and "antBMS.setPreviewCardSuppressed(running && displayedVideo && reserved)" in host
+# BMS floating/reserved preview output was explicitly retired in pending Build288.
+# Preserve the independent Safe Area path and require no BMS preview suppression hook.
+assert "antBMS.setPreviewCardSuppressed" not in host and "antBMS.setLocalComposition" not in host
 assert "previewCrop.previewPlacement(rotated: rotated)" in adapter
 assert "previewCrop.matches(raster: raster, presentation: presentation)" in adapter
 assert "FullscreenSafeAreaGeometry.matchesProtocolRaster(raster, width: width, height: height)" in adapter
 assert "relativeTolerance: 0.000001" in adapter
-print("PASS: both session start paths, all-mode Safe Area, wire precedence, mismatch waiting, existing touch and reserved-strip separation (static)")
+print("PASS: both session start paths, all-mode Safe Area, wire precedence, mismatch waiting, existing touch mapping and retired BMS preview isolation (static)")
 
 # Independent geometry oracle: inverse-transform all four card corners into the
 # full-raster coordinate system. They must land on the Safe Area, not on margins.

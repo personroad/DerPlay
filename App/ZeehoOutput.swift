@@ -7,14 +7,6 @@ final class ZeehoOutput {
     private let queue = DispatchQueue(label: "DerPlay.zeeho", qos: .userInitiated)
     private var session: Session?
     func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
-    private var bmsImage: CGImage?
-    private var bmsConfiguration = ANTBMSCardConfiguration()
-
-    func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-        bmsImage = image; bmsConfiguration = configuration
-        let current = session
-        queue.async { current?.setBMSOverlay(image, configuration: configuration) }
-    }
 
     func discardRenderCaches() {
         guard let session else { return }
@@ -46,9 +38,9 @@ final class ZeehoOutput {
                            onState: onState, onLog: onLog, onInput: onInput,
                            requestKeyframe: requestKeyframe)
         session = next
-        let overlay = bmsImage, configuration = bmsConfiguration
+
         queue.async {
-            next.setBMSOverlay(overlay, configuration: configuration)
+
             next.start()
         }
     }
@@ -143,22 +135,6 @@ final class ZeehoOutput {
             canvas.discardRenderCaches()
         }
 
-        // Output-queue only. Once compositing is needed, remain in transcode
-        // until the next session to avoid switching codecs on a dependent P-frame.
-        func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-            canvas.setBMSOverlay(image, configuration: configuration)
-            guard image != nil else { return }
-            let switched = lock.withLock {
-                guard usesRelay else { return false }
-                usesRelay = false
-                return true
-            }
-            if switched {
-                relayCondition.lock(); relayCondition.broadcast(); relayCondition.unlock()
-                onLog(CWL("BMS 电池卡片已启用，本次极核输出自动改用兼容转码"))
-                requestKeyframe()
-            }
-        }
 
         func start() {
             report(CWL("正在连接极核车机…"))

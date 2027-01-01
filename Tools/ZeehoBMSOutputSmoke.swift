@@ -76,22 +76,16 @@ struct ZeehoBMSOutputSmoke {
         precondition(!pressure.shouldTrim(footprintMiB: 1300, now: 200))
         precondition(pressure.shouldTrim(footprintMiB: 1300, now: 210))
         print("PASS: AE6 Pro cache pressure sampling, suspended timer and cooldown")
-        try session(profile: .zeehoSEPlus, size: .init(width: 800, height: 480), preloaded: false)
-        print("PASS: actual ZEEHO SE+ output switches relay to BMS transcode, updates/moves/clears static cards")
-        try session(profile: .zeehoSEPlus, size: .init(width: 1600, height: 770), preloaded: true)
-        print("PASS: ZEEHO SE+ applies a preloaded BMS card before the wide output session starts")
-        try session(profile: .zeehoAE4i, size: .init(width: 2048, height: 968), preloaded: true)
-        print("PASS: AE6 Pro path at 2048×968 recomposes the static map and BMS after cache release")
-        try session(profile: .zeehoAE2, size: .init(width: 480, height: 800), preloaded: true)
-        print("PASS: actual ZEEHO AE2 output composites and clears BMS at portrait negotiated dimensions")
+        for (profile, size) in [(TailingDisplayProfile.zeehoSEPlus, InstrumentFrameSize(width: 800, height: 480)), (.zeehoSEPlus, .init(width: 1600, height: 770)), (.zeehoAE4i, .init(width: 2048, height: 968)), (.zeehoAE2, .init(width: 480, height: 800))] {
+            try session(profile: profile, size: size)
+        }
+        print("PASS: native Zeeho relay preserves unmodified video across output sizes and cache releases")
     }
-    static func session(profile: TailingDisplayProfile, size: InstrumentFrameSize, preloaded: Bool) throws {
+    static func session(profile: TailingDisplayProfile, size: InstrumentFrameSize) throws {
         let capture = Capture(size); TailingConnection.capture = capture
         let source = try sourceFrame(size)
         let output = ZeehoOutput()
         defer { output.stop() }
-        var config = ANTBMSCardConfiguration(); config.position = .topRight
-        if preloaded { output.setBMSOverlay(try overlay(red: true), configuration: config) }
         output.start(localAddress: "127.0.0.1", targetAddress: "127.0.0.1", profile: profile,
             frameRate: .fps30, videoMode: .relay, sourceSize: size,
             phone: .init(package: "test", versionCode: 1, model: "test", systemVersion: "test",
@@ -99,25 +93,11 @@ struct ZeehoBMSOutputSmoke {
             onState: { _ in }, onLog: { capture.log($0) },
             requestKeyframe: { output.append(source, codec: .h264, keyframe: true) })
         output.append(source, codec: .h264, keyframe: true)
-        if !preloaded {
-            _ = try capture.frame { try blue($0, at: CGPoint(x: size.width - 60, y: size.height - 20)) }
-            output.setBMSOverlay(try overlay(red: true), configuration: config)
-        }
-        let red = try capture.frame { try color($0, at: CGPoint(x: size.width - 60, y: size.height - 20), channel: 0) }
-        let redUnits = try AnnexB.units(in: red)
-        precondition(redUnits.contains { VideoCodec.h264.isRandomAccess($0) }, "First composed output must be independently decodable")
-        if profile == .zeehoSEPlus { precondition(capture.didSwitch(), "BMS did not switch relay mode") }
-        // No new source frame after this point: only the BMS image changes.
+        _ = try capture.frame { try blue($0, at: CGPoint(x: size.width - 60, y: size.height - 20)) }
         output.discardRenderCaches()
-        output.discardRenderCaches()
-        config.position = .bottomLeft
-        output.setBMSOverlay(try overlay(red: false), configuration: config)
-        _ = try capture.frame { data in
-            try color(data, at: CGPoint(x: 60, y: 20), channel: 1) &&
-                blue(data, at: CGPoint(x: size.width - 60, y: size.height - 20))
-        }
-        output.setBMSOverlay(nil, configuration: config)
+        output.append(source, codec: .h264, keyframe: true)
         _ = try capture.frame { try blue($0, at: CGPoint(x: 60, y: 20)) }
+        precondition(!capture.didSwitch(), "Retired overlay must not switch relay mode")
     }
     static func sourceFrame(_ size: InstrumentFrameSize) throws -> Data {
         var buffer: CVPixelBuffer?
@@ -131,10 +111,6 @@ struct ZeehoBMSOutputSmoke {
         defer { encoder.invalidate() }
         try encoder.encode(image, presentationTime: .zero, forceKeyframe: true); encoder.complete()
         return try result.get()!.get().data
-    }
-    static func overlay(red: Bool) throws -> CGImage {
-        let bounds = CGRect(x: 0, y: 0, width: 640, height: 122)
-        return context.createCGImage(CIImage(color: CIColor(red: red ? 1 : 0, green: red ? 0 : 1, blue: 0)).cropped(to: bounds), from: bounds)!
     }
     static func blue(_ data: Data, at point: CGPoint) throws -> Bool { try color(data, at: point, channel: 2) }
     static func color(_ data: Data, at point: CGPoint, channel: Int) throws -> Bool {

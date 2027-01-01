@@ -12,105 +12,31 @@ struct NinebotCanvasSmoke {
     static func main() throws {
         let source = try buffer(width: 960, height: 544)
         let renderer = InstrumentVideoCanvas()
-        let red = try overlay(CIColor(red: 1, green: 0, blue: 0))
-        let green = try overlay(CIColor(red: 0, green: 1, blue: 0))
-        var config = ANTBMSCardConfiguration()
-        for position in ANTBMSCardConfiguration.Position.allCases {
-            config.position = position
-            renderer.setBMSOverlay(red, configuration: config)
-            let jpeg = try required(renderer.jpeg(source, in: bounds, refresh: false))
-            let image = try decoded(jpeg)
-            precondition(image.extent.width == 480 && image.extent.height == 272)
-            let x: CGFloat = position.isAtRight ? 420 : 60
-            let y: CGFloat = position.isAtTop ? 252 : 20
-            try expectColor(image, at: CGPoint(x: x, y: y), channel: 0)
-            try expectColor(image, at: CGPoint(x: 240, y: 136), channel: 2)
-        }
-        print("PASS: 4.3-inch JPEG contains the overlay in all four corners, preserves 480x272 and the background")
-
-        config.position = .topRight
-        renderer.setBMSOverlay(red, configuration: config)
-        let first = try required(renderer.jpeg(source, in: bounds, refresh: false))
-        let cached = try required(renderer.jpeg(source, in: bounds, refresh: false))
-        precondition(first == cached)
-        renderer.setBMSOverlay(green, configuration: config)
-        let changed = try required(renderer.jpeg(source, in: bounds, refresh: false))
-        precondition(first != changed)
-        try expectColor(decoded(changed), at: CGPoint(x: 420, y: 252), channel: 1)
-        print("PASS: changed BMS data invalidates JPEG cache without a new CarPlay frame")
-
-        config.position = .bottomLeft
-        renderer.setBMSOverlay(green, configuration: config)
-        let moved = try decoded(required(renderer.jpeg(source, in: bounds, refresh: false)))
-        try expectColor(moved, at: CGPoint(x: 60, y: 20), channel: 1)
-        try expectColor(moved, at: CGPoint(x: 420, y: 252), channel: 2)
-        renderer.setBMSOverlay(nil, configuration: config)
-        let disabled = try decoded(required(renderer.jpeg(source, in: bounds, refresh: false)))
-        try expectColor(disabled, at: CGPoint(x: 60, y: 20), channel: 2)
-        print("PASS: moving and disabling BMS clear the old card on a static frame")
-
-        for (width, height) in [(848, 480), (1024, 600)] {
-            config.position = .topRight
-            renderer.setBMSOverlay(red, configuration: config)
+        for (width, height) in [(480, 272), (848, 480), (1024, 600), (800, 480), (1600, 770), (2048, 968), (480, 800)] {
+            let frame = try buffer(width: width, height: height)
+            let unchanged = try renderer.fittedImage(frame, width: width, height: height)
+            precondition(unchanged === frame)
             let fitted = try renderer.fittedImage(source, width: width, height: height)
             precondition(CVPixelBufferGetWidth(fitted) == width && CVPixelBufferGetHeight(fitted) == height)
-            try expectColor(CIImage(cvPixelBuffer: fitted), at: CGPoint(x: width - 60, y: height - 20), channel: 0)
-        }
-        print("PASS: 5/7-inch H.264 input canvases retain the same card composition")
-
-        for (width, height) in [(800, 480), (1600, 770), (1024, 480), (480, 800)] {
-            for position in ANTBMSCardConfiguration.Position.allCases {
-                for size in ANTBMSCardConfiguration.Size.allCases {
-                    config.position = position; config.size = size
-                    renderer.setBMSOverlay(red, configuration: config)
-                    let fitted = try renderer.fittedImage(source, width: width, height: height)
-                    precondition(CVPixelBufferGetWidth(fitted) == width && CVPixelBufferGetHeight(fitted) == height)
-                    let x: CGFloat = position.isAtRight ? CGFloat(width) - 60 : 60
-                    let y: CGFloat = position.isAtTop ? CGFloat(height) - 20 : 20
-                    try expectColor(CIImage(cvPixelBuffer: fitted), at: CGPoint(x: x, y: y), channel: 0)
-                    try expectColor(CIImage(cvPixelBuffer: fitted), at: CGPoint(x: width / 2, y: height / 2), channel: 2)
-                }
-            }
-        }
-        print("PASS: ZEEHO SE+/AE2/6.2 canvases support all corners and sizes, including reported portrait dimensions")
-
-        config.position = .topRight; config.size = .medium
-        for (width, height) in [(848, 480), (1024, 600), (800, 480), (1600, 770), (1024, 480)] {
-            for (card, channel) in [(red, 0), (green, 1)] {
-                renderer.setBMSOverlay(card, configuration: config)
-                let fitted = try renderer.fittedImage(source, width: width, height: height)
-                let received = try h264RoundTrip(fitted, width: width, height: height)
-                try expectColor(CIImage(cvPixelBuffer: received),
-                    at: CGPoint(x: width - 60, y: height - 20), channel: channel)
-            }
-            renderer.setBMSOverlay(nil, configuration: config)
-            let fitted = try renderer.fittedImage(source, width: width, height: height)
             let received = try h264RoundTrip(fitted, width: width, height: height)
-            let pixel = Self.pixel(CIImage(cvPixelBuffer: received), at: CGPoint(x: width - 60, y: height - 20))
-            precondition(pixel[0] < 90 && pixel[1] < 90, "Disabled card remains in H.264")
             try expectColor(CIImage(cvPixelBuffer: received), at: CGPoint(x: width / 2, y: height / 2), channel: 2)
         }
-        print("PASS: actual H.264 encode/decode retains card updates and removes disabled cards for Ninebot 5/7-inch and ZEEHO SE+/AE2/6.2 formats")
-
-        renderer.setBMSOverlay(nil, configuration: config)
-        let sameSize = try buffer(width: 848, height: 480)
-        let unchanged = try renderer.fittedImage(sameSize, width: 848, height: 480)
-        precondition(unchanged === sameSize)
+        let first = try required(renderer.jpeg(source, in: bounds, refresh: true))
+        precondition(first == renderer.jpeg(source, in: bounds, refresh: false))
+        let decodedImage = try decoded(first)
+        for point in [CGPoint(x: 60, y: 20), CGPoint(x: 420, y: 252), CGPoint(x: 240, y: 136)] {
+            try expectColor(decodedImage, at: point, channel: 2)
+        }
+        renderer.discardRenderCaches()
+        try expectColor(decoded(required(renderer.jpeg(source, in: bounds, refresh: false))), at: CGPoint(x: 420,y: 252), channel: 2)
         let resizedJPEG = try decoded(required(renderer.jpeg(source, in: CGRect(x: 0, y: 0, width: 240, height: 136), refresh: false)))
         precondition(resizedJPEG.extent.width == 240 && resizedJPEG.extent.height == 136)
-        print("PASS: no-overlay fast path and JPEG canvas size changes remain correct")
-
         let jpegLimit = 80 * 1024
-        config.position = .topRight
-        renderer.setBMSOverlay(red, configuration: config)
-        let bounded = try required(renderer.boundedJPEG(source, in: bounds, refresh: true,
-                                                       byteLimit: jpegLimit, qualities: [0.8, 0.5]))
+        let bounded = try required(renderer.boundedJPEG(source, in: bounds, refresh: true, byteLimit: jpegLimit, qualities: [0.8, 0.5]))
         precondition(bounded.count <= jpegLimit)
-        try expectColor(decoded(bounded), at: CGPoint(x: 420, y: 252), channel: 0)
+        try expectColor(decoded(bounded), at: CGPoint(x: 420, y: 252), channel: 2)
         precondition(renderer.boundedJPEG(source, in: bounds, refresh: false, byteLimit: 1, qualities: [0.5]) == nil)
-        print("PASS: bounded JPEG retains the overlay and rejects a frame that exceeds the byte limit")
-
-        renderer.setBMSOverlay(nil, configuration: config)
+        print("PASS: native canvas size, source-only JPEG/H.264, cache and byte limits")
         let wideBounds = CGRect(x: 0, y: 0, width: 960, height: 480)
         let wideSource = try buffer(width: 960, height: 480)
         let wideJPEG = try required(renderer.boundedJPEG(wideSource, in: wideBounds, refresh: true,
@@ -133,10 +59,6 @@ struct NinebotCanvasSmoke {
         return image
     }
 
-    static func overlay(_ color: CIColor) throws -> CGImage {
-        let area = CGRect(x: 0, y: 0, width: 640, height: 122)
-        return try required(context.createCGImage(CIImage(color: color).cropped(to: area), from: area))
-    }
     static func decoded(_ data: Data) throws -> CIImage { try required(CIImage(data: data)) }
     static func required<T>(_ value: T?) throws -> T {
         guard let value else { throw NSError(domain: "NinebotCanvasSmoke", code: 1) }

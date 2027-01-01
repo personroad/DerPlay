@@ -17,10 +17,6 @@ enum Zeeho62Legacy {
 
         init(queue: DispatchQueue) { self.queue = queue }
 
-        func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-            output.setBMSOverlay(image, configuration: configuration)
-        }
-
         func append(_ data: Data, codec: VideoCodec, keyframe: Bool) {
             output.append(data, codec: codec, keyframe: keyframe)
         }
@@ -94,14 +90,6 @@ enum Zeeho62Legacy {
         private let queue = DispatchQueue(label: "DerPlay.zeeho", qos: .userInitiated)
         private var session: Session?
         func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
-        private var bmsImage: CGImage?
-        private var bmsConfiguration = ANTBMSCardConfiguration()
-
-        func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-            bmsImage = image; bmsConfiguration = configuration
-            let current = session
-            queue.async { current?.setBMSOverlay(image, configuration: configuration) }
-        }
 
         deinit { stop() }
 
@@ -111,7 +99,7 @@ enum Zeeho62Legacy {
             stop()
             let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress, phone: phone, onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onConnectionChanged: onConnectionChanged)
             session = next
-            queue.sync { next.setBMSOverlay(bmsImage, configuration: bmsConfiguration) }
+
             next.start()
         }
 
@@ -151,10 +139,6 @@ enum Zeeho62Legacy {
             private var waitingForIDR = true
             private var latest: CVPixelBuffer?
             private let canvas = InstrumentVideoCanvas()
-
-            func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-                canvas.setBMSOverlay(image, configuration: configuration)
-            }
 
             private var fresh = false
             private let origin = ProcessInfo.processInfo.systemUptime

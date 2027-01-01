@@ -25,27 +25,27 @@ assert '.foregroundStyle(Color.white)' in dock
 assert all(x not in dock for x in ('glassEffect', '.background(', '.overlay(', 'Material', 'VStack', 'Circle()', 'strokeBorder', '.shadow(', 'LinearGradient', 'Divider()', 'selectedIndex'))
 assert dock.count('Text(') == 2  # accessibility only
 
-# Plain single-line status, exact content, scroll only for overflow.
-marquee = view.split('struct DerPlayHomeMarquee: View', 1)[1].split('// Fixed-height', 1)[0]
+# Plain, exact source text, bounded lyric viewport and pinned actionable rows.
+marquee = view.split('struct DerPlayHomeMarquee: View', 1)[1].split('// One bounded', 1)[0]
 assert all(x not in status for x in ('glassEffect', 'Material', 'RoundedRectangle', 'menuRow', 'Divider()'))
-assert 'DerPlayHomeMarquee(text: state.mode' not in status and 'state.statusLines.enumerated()' in status
-assert 'DerPlayDashboardMeasurement(baseHeight: 24)' in status and '.frame(minHeight: 24' in status
+assert 'DerPlayHomeMarquee(text: state.mode' not in status and 'state.scrollingLines' in status
 assert 'copyBrowserAddress(address)' in status and 'importCertificate' in status
-assert 'rowsSize: proxy.size' in status and '.clipped()' in status
+assert '.frame(maxWidth: .infinity, minHeight: layout.actionHeight)' in status and '.clipped()' in status
 assert '.lineLimit(1)' in marquee and '.fixedSize(horizontal: true, vertical: false)' in marquee
 assert 'overflow > 0.5' in marquee and '.offset(x: offset(' in marquee and '.clipped()' in marquee
 assert 'ScrollView(.horizontal' in marquee and 'scenePhase != .active' in marquee
 assert 'accessibilityLabel(Text(text))' in marquee
 
-# Idle lyrics retain the natural 96pt budget while their visible viewport compresses.
-lyrics = view.split('struct DerPlayIdleLyrics: View', 1)[1].split('struct DerPlayIdleLyrics: View', 1)[0]
-assert 'state.content.showsIdleLyrics' in status and 'DerPlayIdleLyrics(singleLine: state.splitPreview,' in status
-assert 'viewportHeight: CGFloat = 88' in lyrics and '.padding(.vertical, 4)' in status
-assert 'viewportHeight: max(44, state.informationHeight - 8)' in status
-assert 'ScrollView(.vertical, showsIndicators: true)' in status and 'height: 96' in status
+# Idle and live information use the same rolling text and no measured 96pt floor.
+lyrics = view.split('struct DerPlayInformationLyrics: View', 1)[1].split('struct DerPlayGlassDashboard: View', 1)[0]
+assert 'if content.showsIdleLyrics { return DerPlayHomeViewModel.idleLyrics }' in view
+assert 'DerPlayInformationLyrics(lines: state.scrollingLines, rowCount: layout.rows' in status
+assert 'CGFloat(rowCount) * rowHeight' in lyrics and '.padding(.vertical, 4)' in status
 assert 'TimelineView(.animation' in lyrics and 'scenePhase != .active' in lyrics
 assert '.offset(y: distance * rowHeight)' in lyrics and '.clipped()' in lyrics and '.mask {' in lyrics
 assert 'accessibilityReduceMotion' in lyrics and 'accessibilityLabel' in lyrics
+assert 'if lines.count == 1' in lyrics and 'if !lines.isEmpty && rowCount > 0' in lyrics
+assert 'DerPlayDashboardMeasurement' not in view and 'max(96, dashboardHost' not in shell
 assert 'if !self.running && !self.waitingForNetwork' in vc and 'return ([], nil, false, true)' in vc
 assert 'content.showsIdleLyrics = showsIdleLyrics' in shell
 assert vc.index('if needsCertificate { return ([CWL("需要导入 MFi 证书")], nil, true, false) }') < vc.index('return ([], nil, false, true)')
@@ -95,7 +95,7 @@ assert 'private let playbackTitle' not in view and 'playbackTitle' not in playba
 assert 'pointSize: 30' in playback and 'let iconSize: CGFloat = 30' in playback
 assert 'button.accessibilityLabel = refreshPending ? CWL("刷新 CarPlay") : (active ? CWL("停止 CarPlay") : CWL("启动 CarPlay"))' in playback
 assert 'button.backgroundColor = .clear' in playback and 'startButton.configuration = .filled()' in vc
-assert 'UIColor.systemGreen' in view and 'UIColor.systemRed' in view
+assert 'static let startGreen = UIColor.systemGreen' in view and 'UIColor.systemRed' in view
 
 # Three equal flexible gaps; scroll viewport is bounded by title and the fixed button.
 assert 'let topPreviewGap = UIView()' in vc
@@ -113,7 +113,7 @@ assert 'homeFlexibleGapMinimum: CGFloat = 12' in vc
 assert 'DerPlayHomeElasticLayout.resolve(aspect: ratio, columnWidth: width' in vc
 assert 'safeHeight: safeHeight, cardHeight: cardHeight' in vc
 assert 'vehicleCard.systemLayoutSizeFitting' in vc
-assert 'dashboardNaturalHeight' in shell and 'homePreviewWidthConstraint' in vc
+assert 'dashboardMaximumRows' in shell and 'homePreviewWidthConstraint' in vc
 assert 'let fitted = min(cap, max(min(cap, split ? 80 : 120), videoBudget / a))' in shell
 assert 'homePreviewWidthConstraint?.constant = presentation.rowWidth' in vc
 assert 'homeColumnWidth' in vc and 'previewWidth' in vc
@@ -219,7 +219,7 @@ assert 'connectionHost.didMove(toParent: self)' in vc and 'settingsHost.didMove(
 assert 'action: { [weak self] in self?.openConnectionLayer() }' in vc
 assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }' in vc
 assert 'connectionOnly ? CWL("连接设置") : CWL("设置")' in vc
-assert 'max(96, dashboardHost?.naturalHeight ?? 96)' in shell
+assert 'dashboardActionCount' in shell and 'requestContentLayout()' in shell
 
 strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('连接', '设置'):
@@ -233,7 +233,7 @@ assert 'homeMiddleGapEquality?.isActive = false' in vc
 assert 'homeSplitActive != next.split' in vc and 'homeSplitActive != presentation.split' in vc
 assert 'positive(safeWidth) > h * 1.2 && w >= 400' in shell
 assert 'elasticHomeTitleLabel?.transform = CGAffineTransform(scaleX: scale, y: scale)' in vc
-assert 'derPlayShell.setDashboardLayoutHeight(presentation.informationHeight)' in vc
+assert 'derPlayShell.setDashboardLayoutHeight(presentation.information)' in vc
 assert 'onLuminance(maximum)' in backdrop and 'updateTitleOpacity(next.titleOpacity)' in backdrop
 assert 'parent?.view.setNeedsLayout()' in shell
 import subprocess, sys
@@ -262,9 +262,9 @@ assert 'refreshHomeControlProgress()\n        derPlayShell.scheduleDashboardStat
 # Only the authenticated CarPlay receiver may drive album-art backgrounds.
 assert 'MPNowPlayingInfoCenter.default().nowPlayingInfo' not in vc
 assert 'sameDevice.onArtwork = ' in vc and 'nativeArtworkWireData != data' in vc
-assert 'let data = fixedTheme ? nil : (useArtwork ? nativeArtworkData : customHomeBackdrop)' in vc
-assert 'let useArtwork = !fixedTheme && theme != "custom" && nativeArtworkImage != nil' in vc
-assert 'renderedHomeTheme != theme' in vc
+assert 'let data = useArtwork ? nativeArtworkData : (theme == "custom" ? customHomeBackdrop : nil)' in vc
+assert 'let useArtwork = homeMusicFollows && running && nativeArtworkImage != nil' in vc
+assert 'renderedHomeTheme != renderTheme' in vc
 assert 'nativeArtworkData != normalized' in vc
 assert 'renderedBackdropData != data' in vc and 'CGImageSourceCreateThumbnailAtIndex' in vc
 assert 'UIViewPropertyAnimator(duration: 0.8, curve: .easeInOut)' in backdrop
@@ -382,3 +382,5 @@ subprocess.run([sys.executable, str(root / "Tools/test_build281_shared_card_touc
 subprocess.run([sys.executable, str(root / "Tools/test_build286_glass_settings.py")], check=True)
 
 subprocess.run([sys.executable, str(root / "Tools/test_build287_grouped_themes.py")], check=True)
+# Pending post-288 changes: exercise independent theme/music selection and deferred Wi-Fi drafts.
+subprocess.run([sys.executable, str(root / "Tools/test_pending288_theme_wifi.py")], check=True)

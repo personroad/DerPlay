@@ -77,8 +77,8 @@ with tempfile.TemporaryDirectory() as tmp:
     t=Path(tmp);(t/'main.swift').write_text(fixture)
     subprocess.run(['swiftc','-swift-version','5',str(t/'main.swift'),'-o',str(t/'test')],check=True,timeout=90)
     subprocess.run([str(t/'test')],check=True,timeout=15)
-assert 'reportedScreen = next' in s and 'var next = CarScreenStore.record(display)' in s
-assert 'return reportedScreen ?? CarScreenStore.preferred()' in s
+assert 'reportedScreen = next' in s and 'var next = CarScreen.reported(display)' in s
+assert 'return reportedScreen' in s and 'CarScreenStore' not in s
 assert 'config.rawFPS = plan.rawFPS == plan.fps' in s
 assert 'self.localStartupID == session, self.screenAdaptationID == ticket' in s
 assert 'if running && !pendingConnectionSettings.isEmpty' in s

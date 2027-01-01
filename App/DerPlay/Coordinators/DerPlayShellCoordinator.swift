@@ -54,8 +54,8 @@ final class PersistentVideoHost: UIView {
     }
 }
 
-// Home-only layout policy. Inputs are safe-area geometry and natural content
-// measurements, never the last compressed viewport (which would cause feedback).
+// Home-only layout policy. Inputs are safe-area geometry, text metrics and
+// content capacity, never the previous compressed viewport (no feedback).
 struct DerPlayHomeElasticLayout: Equatable {
     let ratio: CGFloat
     let rotated = false
@@ -64,37 +64,49 @@ struct DerPlayHomeElasticLayout: Equatable {
     let split: Bool
     let titleSize: CGFloat
     let titleTop: CGFloat
-    let informationHeight: CGFloat
+    struct Information: Equatable {
+        let rows: Int
+        let rowHeight: CGFloat
+        let actionHeight: CGFloat
+        let actionCount: Int
+        var height: CGFloat { max(8, CGFloat(rows) * rowHeight + CGFloat(actionCount) * actionHeight + 8) }
+    }
+    let information: Information
+    var informationHeight: CGFloat { information.height }
     let cardBottom: CGFloat
 
     var titleHeight: CGFloat { titleSize + 8 }
 
     static func resolve(aspect: CGFloat, columnWidth: CGFloat, safeWidth: CGFloat,
-                        safeHeight: CGFloat, cardHeight: CGFloat, naturalInformation: CGFloat,
-                        minimumInformation: CGFloat, vehicleHeight: CGFloat) -> Self {
+                        safeHeight: CGFloat, cardHeight: CGFloat, informationRowHeight: CGFloat,
+                        maximumInformationRows: Int, informationActions: Int, vehicleHeight: CGFloat) -> Self {
         let a = aspect.isFinite && aspect > 0 ? max(0.001, min(1000, aspect)) : 1
         func positive(_ x: CGFloat) -> CGFloat { x.isFinite ? max(0, x) : 0 }
         let w = positive(columnWidth), h = positive(safeHeight)
-        let floor = max(44, positive(minimumInformation))
-        var info = max(floor, 96, positive(naturalInformation))
+        let rowHeight = max(28, ceil(positive(informationRowHeight)))
+        let limit = max(0, min(4, maximumInformationRows))
+        let actions = max(0, min(2, informationActions))
+        let actionHeight = max(44, rowHeight)
+        let minimumRows = limit > 0 ? 1 : 0
+        let floor = Information(rows: minimumRows, rowHeight: rowHeight,
+                                actionHeight: actionHeight, actionCount: actions).height
         var title: CGFloat = 32, top: CGFloat = 24, bottom: CGFloat = 48
         let fixed = positive(cardHeight) + positive(vehicleHeight) + 36 + 8
-        // Try the full-width preview first. Spend slack on the preferred
-        // header, information and raised card; compress them before the video.
-        var deficit = max(0, fixed + title + top + info + bottom + w * a - h)
+        // Try the full-width preview with one readable row and pinned actions.
+        // Only compress external chrome when that minimum cannot fit.
+        var deficit = max(0, fixed + title + top + floor + bottom + w * a - h)
         func reclaim(_ value: inout CGFloat, minimum: CGFloat) {
             let amount = min(deficit, max(0, value - minimum))
             value -= amount; deficit -= amount
         }
         reclaim(&top, minimum: 8)
         reclaim(&title, minimum: 20)
-        reclaim(&info, minimum: floor)
         reclaim(&bottom, minimum: 12)
         // Avoid subpixel churn when UIKit reports a slightly different fit.
         title = title.rounded(.down); top = top.rounded(.down)
-        info = max(floor, info.rounded(.down)); bottom = bottom.rounded(.down)
+        bottom = bottom.rounded(.down)
         let viewport = max(0, h - positive(cardHeight) - bottom - top - title - 8)
-        let budget = max(0, viewport - info - positive(vehicleHeight) - 36)
+        let budget = max(0, viewport - floor - positive(vehicleHeight) - 36)
         // Side-by-side is reserved for genuinely wide device viewports, not
         // merely a tall CarPlay source. A narrow portrait phone stays vertical.
         let split = a > 1 && positive(safeWidth) > h * 1.2 && w >= 400 && w * a > budget
@@ -102,8 +114,18 @@ struct DerPlayHomeElasticLayout: Equatable {
         let videoBudget = split ? max(0, viewport - positive(vehicleHeight) - 24) : budget
         // The scroll fallback retains a usable preview on very short screens.
         let fitted = min(cap, max(min(cap, split ? 80 : 120), videoBudget / a))
+        // Fix the external margins and preview first. Fill only whole lyric
+        // rows, reserving three equal flexible gaps (36pt preferred, 12pt min).
+        // A side-by-side viewport uses its own vertical budget, not three gaps.
+        let preferredBudget = split
+            ? min(max(0, viewport - positive(vehicleHeight) - 24), fitted * a)
+            : max(0, viewport - positive(vehicleHeight) - fitted * a - 108)
+        let extra = max(0, preferredBudget - floor)
+        let rows = minimumRows + Int(min(CGFloat(limit - minimumRows), (extra / rowHeight).rounded(.down)))
+        let information = Information(rows: rows, rowHeight: rowHeight,
+                                      actionHeight: actionHeight, actionCount: actions)
         return Self(ratio: 1/a, rowAspect: a, rowWidth: fitted, split: split,
-                    titleSize: title, titleTop: top, informationHeight: info, cardBottom: bottom)
+                    titleSize: title, titleTop: top, information: information, cardBottom: bottom)
     }
 }
 
@@ -130,14 +152,16 @@ struct DerPlayHomeElasticLayout: Equatable {
     private var homePreviewAnimationID: UUID?
     private var homeLayoutTransactionActive = false
     var isAnimatingHomePreview: Bool { homePreviewAnimationID != nil }
-    // The natural measurement is independent of the compressed viewport.
-    var dashboardNaturalHeight: CGFloat { max(96, dashboardHost?.naturalHeight ?? 96) }
+    // The information budget is derived from current content capabilities,
+    // never from the rendered or animated viewport (no layout feedback loop).
+    var dashboardMaximumRows: Int { DerPlayHomeViewModel.informationRowLimit(lineCount: dashboardState.scrollingLines.count) }
+    var dashboardActionCount: Int { (dashboardState.needsCertificate ? 1 : 0) + (dashboardState.browserCopyAddress != nil ? 1 : 0) }
     private weak var homeTitle: UILabel?
     private var titleOpacity: CGFloat = 0.72
 
-    func setDashboardLayoutHeight(_ height: CGFloat) {
-        dashboardHost?.setLayoutHeight(height)
-        if abs(dashboardState.informationHeight - height) > 0.5 { dashboardState.informationHeight = height }
+    func setDashboardLayoutHeight(_ information: DerPlayHomeElasticLayout.Information) {
+        dashboardHost?.setLayoutHeight(information.height)
+        if dashboardState.informationLayout != information { dashboardState.informationLayout = information }
     }
     func finishDashboardHeightAnimation() { dashboardHost?.finishHeightAnimation() }
     func setDashboardRootTransitionActive(_ active: Bool) { dashboardHost?.setRootTransitionActive(active) }
@@ -377,9 +401,13 @@ struct DerPlayHomeElasticLayout: Equatable {
             }
             content.browserCopyAddressLabel = address.map { CWL("访问地址：{1}", [$0]) }
             guard content != self.dashboardState.content else { return }
-            // Publish the status atomically without a second SwiftUI layout
-            // animation. The measured row height drives the single viewport.
+            let oldRows = self.dashboardMaximumRows
+            let oldActions = self.dashboardActionCount
+            // Publish atomically; only a changed capacity requests UIKit layout.
             self.dashboardState.content = content
+            if oldRows != self.dashboardMaximumRows || oldActions != self.dashboardActionCount {
+                self.dashboardHost?.requestContentLayout()
+            }
         }
     }
 
@@ -397,16 +425,14 @@ struct DerPlayHomeElasticLayout: Equatable {
         }
     }
 
-    func makeDashboard(on owner: UIViewController, canAnimate: @escaping () -> Bool, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {
+    func makeDashboard(on owner: UIViewController, actions: DerPlayHomeActions) -> UIHostingController<DerPlayGlassDashboard> {
         let host = HomeDashboardHostingController(rootView: DerPlayGlassDashboard(state: dashboardState,
             importCertificate: actions.importCertificate,
-            copyBrowserAddress: actions.copyBrowserAddress,
-            onMeasured: { [weak self] in self?.dashboardHost?.receiveMeasurement($0) }))
+            copyBrowserAddress: actions.copyBrowserAddress))
         dashboardHost = host
         owner.addChild(host)
-        host.canAnimate = canAnimate
         // The UIKit home column already owns safe-area/scroll geometry.
-        // Do not let hosting safe areas change the measured card viewport.
+        // Do not let hosting safe areas change the allocated information viewport.
         if #available(iOS 16.4, macCatalyst 16.4, *) { host.safeAreaRegions = [] }
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
@@ -479,7 +505,7 @@ struct DerPlayHomeElasticLayout: Equatable {
         refreshIdleArtworkVisibility()
         guard button.configuration != nil else { return }
         let active = model.playbackIsActive(running: running, waitingForNetwork: waitingForNetwork)
-        let color = refreshPending ? DerPlayGlassPalette.refreshBlue : (active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
+        let color = refreshPending ? DerPlayGlassPalette.refreshYellow : (active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
         button.configuration?.baseBackgroundColor = color
         // Tint the existing configuration without replacing the native material
         // or painting an opaque rectangular UIView background.
@@ -511,6 +537,10 @@ struct DerPlayHomeElasticLayout: Equatable {
         root.overrideUserInterfaceStyle = .dark
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.usesEmbeddedSettings = true
+        navigation.onClose = onClose
+        navigation.canRequestBack = { [weak layer] in layer?.acceptsMenuBack == true }
+        layer.onExteriorCloseRequest = onClose
+        layer.onBackRequest = { [weak navigation] in navigation?.requestBackOrClose() ?? false }
         navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in onClose() })
         owner.addChild(navigation)
@@ -524,6 +554,8 @@ struct DerPlayHomeElasticLayout: Equatable {
     }
 
     func detachConnectionSettings(_ navigation: UINavigationController, layer: ConnectionControlLayer?) {
+        layer?.onBackRequest = nil
+        layer?.onExteriorCloseRequest = nil
         navigation.view.endEditing(true)
         navigation.willMove(toParent: nil)
         // Let the visible SettingsPageController run its existing onLeave
@@ -539,15 +571,12 @@ struct DerPlayHomeElasticLayout: Equatable {
 // as the preview/title/card. SwiftUI reports the natural rows, even when its
 // viewport scrolls. No second height animator can fight the root geometry.
 @MainActor private final class HomeDashboardHostingController: UIHostingController<DerPlayGlassDashboard> {
-    var canAnimate: () -> Bool = { false }
-    private(set) var naturalHeight: CGFloat = 96
     private var heightConstraint: NSLayoutConstraint?
-    private var pendingMeasurement: DerPlayDashboardMeasurement?
-    private var measurementScheduled = false
+    private var pendingContentLayout = false
     private var rootTransitionActive = false
 
     func installHeightConstraint() {
-        let constraint = view.heightAnchor.constraint(equalToConstant: 96)
+        let constraint = view.heightAnchor.constraint(equalToConstant: 40)
         constraint.isActive = true
         heightConstraint = constraint
     }
@@ -558,37 +587,18 @@ struct DerPlayHomeElasticLayout: Equatable {
         constraint.constant = height
     }
 
-    func receiveMeasurement(_ measurement: DerPlayDashboardMeasurement) {
-        pendingMeasurement = measurement
-        guard !rootTransitionActive, !measurementScheduled else { return }
-        measurementScheduled = true
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.measurementScheduled = false
-            guard !self.rootTransitionActive, let measurement = self.pendingMeasurement else { return }
-            self.pendingMeasurement = nil
-            self.applyMeasurement(measurement)
-        }
+    func requestContentLayout() {
+        if rootTransitionActive { pendingContentLayout = true; return }
+        parent?.view.setNeedsLayout()
     }
 
     func setRootTransitionActive(_ active: Bool) {
         guard rootTransitionActive != active else { return }
         rootTransitionActive = active
-        if !active, let measurement = pendingMeasurement {
-            pendingMeasurement = nil
-            applyMeasurement(measurement)
+        if !active, pendingContentLayout {
+            pendingContentLayout = false
+            requestContentLayout()
         }
-    }
-
-    private func applyMeasurement(_ measurement: DerPlayDashboardMeasurement) {
-        guard measurement.rowsSize.height.isFinite, measurement.rowsSize.height > 0,
-              measurement.rowsSize.width.isFinite, measurement.rowsSize.width > 0,
-              abs(measurement.rowsSize.width - view.bounds.width) <= 1 else { return }
-        let scale = max(1, view.traitCollection.displayScale)
-        let height = ceil(measurement.rowsSize.height * scale) / scale
-        guard abs(height - naturalHeight) > 0.5 else { return }
-        naturalHeight = height
-        parent?.view.setNeedsLayout()
     }
 
     // Kept as a lifecycle boundary for the existing fullscreen/root handoff.

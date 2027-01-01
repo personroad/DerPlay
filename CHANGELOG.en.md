@@ -1,3 +1,9 @@
+## 0.9.9 Build289
+
+- Integrate pending compact settings, independent default themes and music following, staged Wi-Fi edits, BMS overlay retirement and full local BMS settings, adaptive lyric-style status, edge navigation and outside-tap dismissal.
+- Reorder picture quality, codec and frame rate; match generic vehicle artwork; retire browser screen-history management and CarLink legacy handlebar settings.
+- Targeted Linux regressions passed; Apple Full and device acceptance pending.
+
 ## 0.9.9 Build288
 
 - Fix the Build287 theme interpolation actor-isolation compilation failure and strengthen actor-aware semantic tests. No visual changes. Apple Full rerun pending.

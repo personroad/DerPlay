@@ -213,20 +213,7 @@ final class NativeReceiver {
         queue.async { [weak self] in self?.zeeho.discardRenderCaches() }
     }
 
-    /// BMS updates are serialized with output startup; CoreGraphics images are
-    /// immutable and reused by the instrument encoder until the next update.
     private var declaredJPEG: DeclaredJPEGOutput { runtime.outputResources.declaredJPEG }
-
-    func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-        queue.async { [weak self] in
-            guard let self else { return }
-            self.videoOutput.updateMapCard(image, configuration: configuration)
-            self.declaredJPEG.setBMSOverlay(image, configuration: configuration)
-            self.ninebot.setBMSOverlay(image, configuration: configuration)
-            self.zeeho.setBMSOverlay(image, configuration: configuration)
-            self.zeeho62.setBMSOverlay(image, configuration: configuration)
-        }
-    }
 
     /// 手动重置 ZXMOTO EYLink 链路（设置页「重置 EYLink 连接」按钮）。
     func reconnectEylinkLink() {
@@ -1043,7 +1030,7 @@ final class NativeReceiver {
                 self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
                                        width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
                                        performance: configuration.browserPerformance, showTouches: configuration.showTouches,
-                                       preferredViewer: preferredViewer, browserAudio: configuration.effectiveBrowserAudio, mapEnabled: configuration.externalMapEnabled,
+                                       preferredViewer: preferredViewer, browserAudio: configuration.effectiveBrowserAudio,
                                        configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
             }
         }

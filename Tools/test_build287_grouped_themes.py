@@ -18,7 +18,27 @@ assert 'SettingsSection(networkRows)' in vc and 'SettingsSection(CWL("CarPlay шо
 assert 'UIBackgroundConfiguration.listGroupedCell()' in settings
 assert 'UIColor.black.withAlphaComponent(0.25)' in ui
 assert 'UITraitCollection(userInterfaceStyle: .dark)' in settings
-assert 'SettingsIcon.image(icon.0, icon.1, traits: iconTraits)' in settings
+assert 'SettingsIcon.image(icon.0, icon.1, traits: iconTraits,' in settings
+assert 'tileSide: usesSharedMenuInk ? SettingsMenuMetrics.iconSide : 32)' in settings
+# Pending post-288 compact menu: retain self sizing and all native control padding.
+for metric in ('minimumRowHeight: CGFloat = 52', 'iconSide: CGFloat = 28',
+               'imageToTextPadding: CGFloat = 12', 'rowVerticalMargin: CGFloat = 8',
+               'sectionGapHalf: CGFloat = 12'):
+    assert metric in settings
+assert 'tableView.rowHeight = UITableView.automaticDimension' in settings
+assert 'content.directionalLayoutMargins = insets' in settings
+assert 'content.imageToTextPadding = SettingsMenuMetrics.imageToTextPadding' in settings
+assert 'greaterThanOrEqualToConstant: SettingsMenuMetrics.minimumRowHeight' in settings
+assert 'equalToConstant: SettingsMenuMetrics.minimumRowHeight' not in settings
+assert 'content.textProperties.numberOfLines = 0' in settings
+assert 'content.secondaryTextProperties.numberOfLines = 0' in settings
+assert 'if usesSharedMenuInk, sections[section].header == nil { return SettingsMenuMetrics.sectionGapHalf }' in settings
+assert 'if usesSharedMenuInk, sections[section].footer == nil { return SettingsMenuMetrics.sectionGapHalf }' in settings
+assert 'tile.useCompactLayout(usesSharedMenuInk)' in settings
+assert 'greaterThanOrEqualToConstant: 44' in settings
+assert 'SharedGlassSwitchAccessory(toggle)' in settings and 'control.frame = CGRect(x: 6, y: 4' in settings
+assert 'row.previewImage ?? SettingsIcon.image' in settings
+assert settings.count('\\(traits.displayScale)|\\(tileSide)') == 2
 assert 'root.overrideUserInterfaceStyle = .dark' in coordinator
 assert 'if usesEmbeddedSettings { viewController.overrideUserInterfaceStyle = .dark }' in ui
 assert 'panel.isHidden = !open' in ui and 'grabber.isHidden = !open' in ui
@@ -26,15 +46,15 @@ assert 'for child in panel.subviews where child !== grabber { child.isHidden = !
 assert 'if dragging { panel.isHidden = progress < 0.18 }' in ui
 assert 'logView.backgroundColor = .clear; logView.isOpaque = false' in vc
 assert 'DerPlayGlassPalette.settingsGroupSurface' in support
-assert 'qr.setImage(UIImage(named: "ProjectAuthorDouyin"), for: .normal)' in support
+assert 'qr.setImage(Self.circularCodeDisplay(original), for: .normal)' in support
 assert 'PHAssetChangeRequest.creationRequestForAsset(from: image)' in support
 assert 'private static let homeThemeKey = "derplay.homeTheme.v287"' in vc
-assert '?? "automatic"' in vc and 'renderedHomeTheme != theme' in vc
-assert 'let useArtwork = !fixedTheme && theme != "custom" && nativeArtworkImage != nil' in vc
-assert 'let data = fixedTheme ? nil : (useArtwork ? nativeArtworkData : customHomeBackdrop)' in vc
+assert '?? "automatic"' in vc and 'renderedHomeTheme != renderTheme' in vc
+assert 'let useArtwork = homeMusicFollows && running && nativeArtworkImage != nil' in vc
+assert 'let data = useArtwork ? nativeArtworkData : (theme == "custom" ? customHomeBackdrop : nil)' in vc
 assert 'row.previewImage = UIGraphicsImageRenderer(size: size)' in vc
-assert 'DerPlayGlassPalette.themeColors(theme.id)' in vc and 'DerPlayGlassPalette.themeColors(theme)' in vc
-assert 'selectHomeTheme("custom")' in vc and 'selectHomeTheme("automatic")' in vc
+assert 'DerPlayGlassPalette.themeColors(theme.id)' in vc and 'DerPlayGlassPalette.themeColors(renderTheme)' in vc
+assert 'selectHomeTheme("custom")' in vc and 'Self.homeMusicFollowsKey' in vc
 assert 'UIGlassEffect(style: regular ? .regular : .clear)' in ui
 assert 'glass.tintColor' not in ui and 'readabilityBackdrop' not in ui
 # Extract production interpolation, including the actual actor isolation of the palette.

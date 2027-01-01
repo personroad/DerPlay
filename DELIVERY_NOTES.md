@@ -1,3 +1,7 @@
+# Build289
+
+详见 `docs/Build289-Tasks.md` 与 `docs/Build288-Pending-Changes.md`。本轮累计交付，Linux定向回归及Swift语法通过；Apple Full及真机待验，无正式IPA。原38项正式任务不变。
+
 # Build288
 
 详见 `docs/Build288-Tasks.md`。Build287 真正 Apple Full 编译失败；Build288 定向修复及 Linux 语义检查通过，正式 Apple Full 与 IPA 待验。

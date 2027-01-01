@@ -7,14 +7,6 @@ import VideoToolbox
 final class DeclaredJPEGOutput {
     private var session: Session?
     func outputPictureSnapshot() -> OutputPictureSnapshot? { session?.outputPictureSnapshot() }
-    private var overlay: CGImage?
-    private var overlayConfiguration = ANTBMSCardConfiguration()
-
-    func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-        overlay = image
-        overlayConfiguration = configuration
-        session?.setBMSOverlay(image, configuration: configuration)
-    }
 
     func start(local: String, preset: VehiclePreset, state: @escaping (String) -> Void,
                keyframe: @escaping () -> Void) {
@@ -23,7 +15,7 @@ final class DeclaredJPEGOutput {
               let videoPort = preset.videoPort else { return }
         let next = Session(passthrough: rules.passthroughH264 == true, state: state, keyframe: keyframe)
         session = next
-        next.setBMSOverlay(overlay, configuration: overlayConfiguration)
+
         next.connect(local: local, target: preset.address, control: controlPort, video: videoPort, rules: rules)
     }
 
@@ -194,10 +186,6 @@ final class DeclaredJPEGOutput {
                     self.keyframe()
                 }
             }
-        }
-
-        func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-            queue.async { [self] in canvas.setBMSOverlay(image, configuration: configuration) }
         }
 
         func stop() {

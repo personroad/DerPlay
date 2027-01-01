@@ -86,7 +86,7 @@ import CoreImage
     }
     static let startGreen = UIColor.systemGreen
     static let stopRed = UIColor.systemRed
-    static let refreshBlue = UIColor.systemBlue
+    static let refreshYellow = UIColor.systemYellow
     // Keep old SDKs and iOS 16–25 on the original controls.
     static var usesNativeButtonGlass: Bool {
         #if compiler(>=6.2)
@@ -655,7 +655,7 @@ private enum DerPlayArtworkColorField {
     }
     @Published var mode = ""
     @Published var splitPreview = false
-    @Published var informationHeight: CGFloat = 96
+    @Published var informationLayout = DerPlayHomeElasticLayout.Information(rows: 1, rowHeight: 32, actionHeight: 44, actionCount: 0)
     @Published var locked = false
     @Published var content = Content()
     struct Backdrop {
@@ -665,6 +665,10 @@ private enum DerPlayArtworkColorField {
     }
     @Published var backdrop = Backdrop(image: nil, colors: DerPlayGlassPalette.homeGradientColors)
     var statusLines: [String] { content.statusLines }
+    var scrollingLines: [String] {
+        if content.showsIdleLyrics { return DerPlayHomeViewModel.idleLyrics }
+        return statusLines.filter { !(needsCertificate && $0 == CWL("需要导入 MFi 证书")) }
+    }
     var needsCertificate: Bool { content.needsCertificate }
     var browserCopyAddress: String? { content.browserCopyAddress }
     var browserCopyAddressLabel: String? { content.browserCopyAddressLabel }
@@ -681,23 +685,6 @@ private extension UIView {
             if let match = subview.firstSubview(of: type) { return match }
         }
         return nil
-    }
-}
-
-// Measure the natural, un-clipped rows. The hosting controller is the only
-// owner of the visible height; neither the material nor intrinsic sizing can
-// independently resize the UIKit stack during a status transition.
-struct DerPlayDashboardMeasurement: Equatable {
-    var baseHeight: CGFloat = 0
-    var rowsSize: CGSize = .zero
-}
-
-private struct DerPlayDashboardMeasurementKey: PreferenceKey {
-    static let defaultValue = DerPlayDashboardMeasurement()
-    static func reduce(value: inout DerPlayDashboardMeasurement, nextValue: () -> DerPlayDashboardMeasurement) {
-        let next = nextValue()
-        if next.baseHeight > 0 { value.baseHeight = next.baseHeight }
-        if next.rowsSize.width > 0 { value.rowsSize = next.rowsSize }
     }
 }
 
@@ -793,58 +780,64 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
     }
 }
 
-// Fixed-height, purely presentational lyric viewport. Time determines positions
-// directly, so the dashboard's existing no-layout-animation transaction stays intact.
-@MainActor private struct DerPlayIdleLyrics: View {
+// One bounded, lyric-style viewport for idle and live status. The UIKit layout
+// selects whole rows, while the time-based offsets never affect its geometry.
+@MainActor private struct DerPlayInformationLyrics: View {
+    let lines: [String]
+    let rowCount: Int
+    let rowHeight: CGFloat
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt = Date()
-    var singleLine = false
-    private let rowHeight: CGFloat = 44
-    var viewportHeight: CGFloat = 88
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? DerPlayHomeViewModel.idleLyricInterval : 1.0 / 30.0,
-                                paused: scenePhase != .active)) { context in
-            let position = DerPlayHomeViewModel.idleLyricPosition(elapsed: context.date.timeIntervalSince(startedAt))
-            let lyrics = DerPlayHomeViewModel.idleLyrics
-            let progress = reduceMotion ? 0 : CGFloat(position.progress)
-            ZStack {
-                ForEach(-1..<3, id: \.self) { relative in
-                    let index = (position.index + relative + lyrics.count) % lyrics.count
-                    let distance = CGFloat(relative) - progress
-                    Group {
-                        if singleLine {
-                            DerPlayHomeMarquee(text: lyrics[index], font: .subheadline.weight(.medium), color: .white, fast: true)
-                                .id(index)
-                        } else {
-                            Text(lyrics[index])
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.white)
-                                .multilineTextAlignment(.center)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.7)
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .frame(height: rowHeight)
-                        .opacity(reduceMotion ? (relative == 0 ? 1 : 0) : Double(max(0, 1 - abs(distance) * 0.72)))
-                        .offset(y: distance * rowHeight)
-                }
-            }
+    private var viewportHeight: CGFloat { CGFloat(rowCount) * rowHeight }
+
+    private func line(_ text: String) -> some View {
+        DerPlayHomeMarquee(text: text, font: .subheadline.weight(.medium), color: .white.opacity(0.86), fast: true)
             .frame(maxWidth: .infinity)
-            .frame(height: viewportHeight)
-            .clipped()
-            .mask {
-                LinearGradient(stops: [.init(color: .clear, location: 0),
-                                       .init(color: .black, location: viewportHeight < 64 ? 0.04 : 0.25),
-                                       .init(color: .black, location: viewportHeight < 64 ? 0.96 : 0.75),
-                                       .init(color: .clear, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
+            .frame(height: rowHeight)
+    }
+
+    private func frame(at date: Date) -> some View {
+        let position = DerPlayHomeViewModel.informationPosition(elapsed: date.timeIntervalSince(startedAt), lineCount: lines.count)
+        let progress = reduceMotion ? 0 : CGFloat(position.progress)
+        return ZStack {
+            ForEach(-1...rowCount, id: \.self) { relative in
+                let index = ((position.index + relative) % lines.count + lines.count) % lines.count
+                let distance = CGFloat(relative) - progress - CGFloat(rowCount - 1) / 2
+                line(lines[index])
+                    .id(index)
+                    .offset(y: distance * rowHeight)
             }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: viewportHeight)
+        .clipped()
+        .mask {
+            let edge = min(0.5, 0.35 / CGFloat(max(1, rowCount)))
+            LinearGradient(stops: [.init(color: .clear, location: 0),
+                                   .init(color: .black, location: edge),
+                                   .init(color: .black, location: 1 - edge),
+                                   .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if lines.count == 1 {
+                line(lines[0])
+            } else if !lines.isEmpty && rowCount > 0 {
+                TimelineView(.animation(minimumInterval: reduceMotion ? DerPlayHomeViewModel.idleLyricInterval : 1.0 / 30.0,
+                                        paused: scenePhase != .active)) { context in
+                    frame(at: context.date)
+                }
+            }
+        }
+        .frame(height: viewportHeight)
+        .clipped()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(DerPlayHomeViewModel.idleLyrics.joined()))
+        .accessibilityLabel(Text(lines.joined(separator: "\n")))
     }
 }
 
@@ -852,37 +845,35 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
     @ObservedObject var state: DerPlayGlassDashboardState
     let importCertificate: () -> Void
     let copyBrowserAddress: (String) -> Void
-    let onMeasured: (DerPlayDashboardMeasurement) -> Void
 
-    private var rows: some View {
-        VStack(alignment: .center, spacing: 6) {
-            // The selected mode now lives in the player control card; avoid
-            // repeating it in the status area, including split portrait mode.
-            ForEach(Array(state.statusLines.enumerated()), id: \.offset) { _, line in
-                if state.needsCertificate && line == CWL("需要导入 MFi 证书") {
-                    Button(action: importCertificate) {
-                        DerPlayHomeMarquee(text: line, font: .subheadline)
-                            .padding(.horizontal, 16)
-                            .overlay(alignment: .trailing) {
-                                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                            }
-                        .foregroundStyle(.white.opacity(0.78))
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    DerPlayHomeMarquee(text: line, font: .subheadline)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
+    var body: some View {
+        let layout = state.informationLayout
+        VStack(spacing: 0) {
+            if layout.rows > 0 && !state.scrollingLines.isEmpty {
+                DerPlayInformationLyrics(lines: state.scrollingLines, rowCount: layout.rows, rowHeight: layout.rowHeight)
+                    .id(state.scrollingLines)
             }
-            // Browser-only action follows the three canonical status rows.
+            // Real actions never ride the lyric carousel or disappear behind
+            // its edge mask. Preserve their labels, hit targets and callbacks.
+            if state.needsCertificate {
+                Button(action: importCertificate) {
+                    DerPlayHomeMarquee(text: CWL("需要导入 MFi 证书"), font: .subheadline)
+                        .padding(.horizontal, 16)
+                        .overlay(alignment: .trailing) {
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(.white.opacity(0.86))
+                        .frame(maxWidth: .infinity, minHeight: layout.actionHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             if let address = state.browserCopyAddress, let label = state.browserCopyAddressLabel {
                 Button {
                     copyBrowserAddress(address)
                 } label: {
                     DerPlayHomeMarquee(text: state.browserAddressCopied ? CWL("访问地址已复制") : label, font: .subheadline)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
+                        .frame(maxWidth: .infinity, minHeight: layout.actionHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -891,52 +882,13 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
-        .frame(minHeight: 24, alignment: .top)
-        .background {
-            Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                value: DerPlayDashboardMeasurement(baseHeight: 24))
-        }
-    }
-
-    var body: some View {
-        // Natural measurement is independent of the UIKit-owned viewport.
-        // When compressed, status/actions remain reachable by vertical scroll;
-        // horizontal marquees retain their own long-text behavior.
-        Group {
-            if state.content.showsIdleLyrics {
-                DerPlayIdleLyrics(singleLine: state.splitPreview,
-                    viewportHeight: max(44, state.informationHeight - 8))
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 4)
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                                value: DerPlayDashboardMeasurement(baseHeight: 24,
-                                    rowsSize: CGSize(width: proxy.size.width, height: 96)))
-                        }
-                    }
-            } else {
-                ScrollView(.vertical, showsIndicators: true) {
-                    rows
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .top)
-                        .background {
-                            GeometryReader { proxy in
-                                Color.clear.preference(key: DerPlayDashboardMeasurementKey.self,
-                                    value: DerPlayDashboardMeasurement(rowsSize: proxy.size))
-                            }
-                        }
-                }
-            }
-        }
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
-               alignment: .top)
+               alignment: .center)
         .clipped()
         .transaction { transaction in
             transaction.animation = nil
             transaction.disablesAnimations = true
         }
-        .onPreferenceChange(DerPlayDashboardMeasurementKey.self, perform: onMeasured)
     }
 }
 
@@ -951,6 +903,8 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
 // controls, alerts, file pickers, keyboard and callbacks intact.
 final class DerPlayGlassNavigationController: UINavigationController, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
     var onClose: (() -> Void)?
+    var canRequestBack: (() -> Bool)?
+    private lazy var rootBackEdge = UIPanGestureRecognizer(target: self, action: #selector(handleMenuBackEdge(_:)))
     var onContentHeightChanged: (() -> Void)?
     var usesEmbeddedSettings = false
     private var contentHeight: CGFloat = 0
@@ -1001,6 +955,13 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         navigationBar.prefersLargeTitles = false
         additionalSafeAreaInsets.top = 8
         interactivePopGestureRecognizer?.delegate = self
+        if usesEmbeddedSettings {
+            // Preserve native left-edge pop in children. At the root, the
+            // same left-to-right direction closes the card instead.
+            rootBackEdge.delegate = self
+            rootBackEdge.maximumNumberOfTouches = 1
+            view.addGestureRecognizer(rootBackEdge)
+        }
         // UIKit owns the modal sheet material. The embedded connection sheet
         // owns one system content material below this transparent navigation.
         view.backgroundColor = DerPlayGlassPalette.settingsSurface
@@ -1064,8 +1025,40 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         page.navigationItem.compactAppearance = appearance
         page.navigationItem.compactScrollEdgeAppearance = appearance
     }
+    private var acceptsMenuBack: Bool {
+        guard transitionCoordinator == nil, presentedViewController == nil,
+              topViewController?.presentedViewController == nil else { return false }
+        return !usesEmbeddedSettings || canRequestBack?() == true
+    }
+    @discardableResult
+    func requestBackOrClose() -> Bool {
+        guard usesEmbeddedSettings, acceptsMenuBack, !viewControllers.isEmpty else { return false }
+        view.endEditing(true)
+        if viewControllers.count > 1 {
+            popViewController(animated: true)
+        } else {
+            guard let onClose else { return false }
+            onClose()
+        }
+        return true
+    }
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1 && transitionCoordinator == nil
+        guard acceptsMenuBack else { return false }
+        if gestureRecognizer === interactivePopGestureRecognizer { return viewControllers.count > 1 }
+        guard usesEmbeddedSettings, !viewControllers.isEmpty else { return false }
+        guard gestureRecognizer === rootBackEdge,
+              let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+        let velocity = pan.velocity(in: view)
+        let startX = pan.location(in: view).x - pan.translation(in: view).x
+        guard abs(velocity.x) > abs(velocity.y) else { return false }
+        return viewControllers.count == 1 && startX <= view.bounds.minX + 24 && velocity.x > 0
+    }
+    @objc private func handleMenuBackEdge(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .ended, gesture === rootBackEdge, viewControllers.count == 1 else { return }
+        let distance = gesture.translation(in: view).x
+        let speed = gesture.velocity(in: view).x
+        guard distance >= 64 || (distance >= 20 && speed >= 500) else { return }
+        requestBackOrClose()
     }
     @objc private func refreshNavigationMaterials() {
         if usesEmbeddedSettings { overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance }
@@ -1163,10 +1156,19 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
 
 }
 
+/// Transparent hit target covering only the exterior of the shared card.
+/// In-card bottom controls must continue reaching their original sibling views.
+final class DerPlayMenuExteriorControl: UIControl {
+    var excludedCardFrame: CGRect = .zero
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        super.point(inside: point, with: event) && !excludedCardFrame.contains(point)
+    }
+}
+
 /// Persistent L2 layer. The button and panel are siblings; neither is reparented.
 final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     let panel = UIView()
-    let backdrop = UIControl()
+    let backdrop = DerPlayMenuExteriorControl()
     let grabber = UIView()
     private let button: UIButton
     private weak var homeSlot: UIView?
@@ -1190,6 +1192,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var motionContentHeight: NSLayoutConstraint?
     private var targetOpen = false
     var onClosed: (() -> Void)?
+    var onBackRequest: (() -> Bool)?
+    var onExteriorCloseRequest: (() -> Void)?
     var canDrag: (() -> Bool)?
     var isHomeLayoutAnimating: (() -> Bool)?
     // A single session uses a stable height. Content changes scroll inside it.
@@ -1233,6 +1237,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var layoutReconciliationSuspended = false
     private var rootTransitionLayoutActive = false
     private lazy var headerPan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
+    private lazy var exteriorBackEdge = UIPanGestureRecognizer(target: self, action: #selector(backFromExteriorEdge(_:)))
 
     init(button: UIButton, homeSlot: UIView, homeCard: DerPlayHomeControlCard, homeRow: UIView,
          progressLine: UIView, homeInfo: UIView, homeInfoTap: UIView) {
@@ -1247,6 +1252,12 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdrop.isAccessibilityElement = false
         backdrop.addTarget(self, action: #selector(closeFromBackdrop), for: .touchUpInside)
         addSubview(backdrop)
+        // The inset card does not receive touches on the physical left edge.
+        // Route that exterior edge into the same guarded back/close operation.
+        exteriorBackEdge.delegate = self
+        exteriorBackEdge.maximumNumberOfTouches = 1
+        exteriorBackEdge.cancelsTouchesInView = true
+        backdrop.addGestureRecognizer(exteriorBackEdge)
         panel.backgroundColor = .clear
         panel.layer.cornerRadius = 32
         panel.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
@@ -1271,7 +1282,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         button.configuration?.title = nil
         button.configurationUpdateHandler = { [weak self] button in
             guard let self else { return }
-            let color = self.refreshPending ? DerPlayGlassPalette.refreshBlue : (self.active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
+            let color = self.refreshPending ? DerPlayGlassPalette.refreshYellow : (self.active ? DerPlayGlassPalette.stopRed : DerPlayGlassPalette.startGreen)
             if var configuration = button.configuration, configuration.baseBackgroundColor != color {
                 configuration.baseBackgroundColor = color
                 button.configuration = configuration
@@ -1294,6 +1305,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     }
     var acceptsPlaybackTap: Bool { !layoutReconciliationSuspended && animator == nil && !dragging }
     var isExpandedOrMoving: Bool { targetOpen || progress > 0 || animator != nil || dragging }
+    var acceptsMenuBack: Bool {
+        targetOpen && progress == 1 && acceptsPlaybackTap && canDrag?() != false
+    }
 
     /// Freeze the manually positioned home button while UIKit rotates
     /// the owning root view. The button then participates in the same system
@@ -1402,9 +1416,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     }
 
     override func accessibilityPerformEscape() -> Bool {
-        guard isExpandedOrMoving, canDrag?() != false, !dragging else { return false }
-        setExpanded(false)
-        return true
+        guard acceptsMenuBack else { return false }
+        return onBackRequest?() ?? false
     }
     private func updatePlaybackBacking() {
         button.layer.cornerRadius = button.bounds.height / 2
@@ -1455,9 +1468,10 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         if let homeCard, let parent = homeCard.superview {
             homeCard.setSurfaceFrame(convert(frame, to: parent))
         }
-        // Backdrop and menu stop ABOVE the fixed progress line and control row.
-        backdrop.frame = CGRect(x: geometry.bounds.minX, y: geometry.bounds.minY,
-                                width: geometry.bounds.width, height: max(0, geometry.menuBottom - geometry.bounds.minY))
+        // Cover all exterior space, including the side and bottom gaps,
+        // but never consume touches inside the actual shared card.
+        backdrop.frame = geometry.bounds
+        backdrop.excludedCardFrame = frame.offsetBy(dx: -geometry.bounds.minX, dy: -geometry.bounds.minY)
         panel.frame = geometry.menuFrame(at: progress)
         // Keep native menu controls at full opacity throughout the reveal.
         panel.alpha = 1
@@ -1560,10 +1574,23 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         makeTransition(to: destination).startAnimation()
     }
     @objc private func closeFromBackdrop() {
-        guard canDrag?() != false, !dragging else { return }
-        setExpanded(false)
+        guard acceptsMenuBack else { return }
+        onExteriorCloseRequest?()
+    }
+    @objc private func backFromExteriorEdge(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .ended, acceptsMenuBack else { return }
+        let distance = gesture.translation(in: backdrop).x
+        let speed = gesture.velocity(in: backdrop).x
+        guard distance >= 64 || (distance >= 20 && speed >= 500) else { return }
+        _ = onBackRequest?()
     }
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer === exteriorBackEdge {
+            guard acceptsMenuBack else { return false }
+            let velocity = exteriorBackEdge.velocity(in: backdrop)
+            let start = exteriorBackEdge.location(in: backdrop).x - exteriorBackEdge.translation(in: backdrop).x
+            return start <= backdrop.bounds.minX + 24 && velocity.x > abs(velocity.y)
+        }
         guard let pan = gestureRecognizer as? UIPanGestureRecognizer, canDrag?() != false, !dragging else { return false }
         let velocity = pan.velocity(in: self)
         guard abs(velocity.y) > abs(velocity.x) else { return false }

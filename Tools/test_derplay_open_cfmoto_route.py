@@ -114,7 +114,7 @@ assert ".save(output: scope)" not in coordinator
 # Build279 already delegates save to the current-scope controller closure.
 # Assert the real ownership guard and both immediate/deferred save targets instead.
 assert "guard isCurrent(snapshot), let settings" in coordinator
-area_save = controller[controller.index('    fileprivate func viewAreaPage()'):controller.index('    fileprivate func screensPage()')]
+area_save = controller[controller.index('    fileprivate func viewAreaPage()'):controller.index('    private func savedSwitch(')]
 assert "snapshot.accepts(current: self.currentAreaEditSnapshot(), editable: self.canEditNextConnectionSettings)" in area_save
 assert "let output = self.outputMode.rawValue, instrument = self.motoplaySettingsKey" in area_save
 assert "$0.save(output: output, instrument: instrument)" in area_save

@@ -11,7 +11,9 @@ shell=(root/'App/DerPlay/Coordinators/DerPlayShellCoordinator.swift').read_text(
 refresh=host.split('private func refreshCarPlayWithPendingSettings()',1)[1].split('private var fetchingNetwork',1)[0]
 assert refresh.index('pendingSettingsError()') < refresh.index('stop(reason: "settings-refresh")') < refresh.index('pendingSettingsRefreshID = token') < refresh.index('self.applyPendingConnectionSettings()') < refresh.index('self.toggleReceiver()')
 assert 'self.localStartupID == token' in refresh and '!self.isCallTransitionProtected' in refresh
-assert 'guard !running, !waitingForNetwork, !pendingConnectionSettings.isEmpty' in host
+assert 'guard !running, !waitingForNetwork else { return false }' in host
+assert 'guard !pendingConnectionSettings.isEmpty else { return true }' in host
+assert 'guard persistPendingWiFiEdits(edits) else { return false }' in host
 assert 'pendingConnectionSettings.take()' in host
 assert 'refreshPending ? CWL("刷新 CarPlay")' in glass
 assert '刷新 CarPlay 后修改生效' in host and '取消待应用的修改' in host

@@ -642,11 +642,12 @@ final class ProjectAuthorContactViewController: UIViewController {
         stack.addArrangedSubview(emailCard)
         let qrCard = card()
         let qr = UIButton(type: .custom)
-        qr.setImage(UIImage(named: "ProjectAuthorDouyin"), for: .normal)
+        if let original = UIImage(named: "ProjectAuthorDouyin") {
+            qr.setImage(Self.circularCodeDisplay(original), for: .normal)
+        }
         qr.imageView?.contentMode = .scaleAspectFit
-        qr.layer.cornerRadius = 20
-        qr.layer.cornerCurve = .continuous
-        qr.clipsToBounds = true
+        qr.backgroundColor = .clear
+        qr.clipsToBounds = false
         qr.accessibilityLabel = CWL("抖音二维码，点击保存到相册")
         qr.addAction(UIAction { [weak self] _ in self?.saveCode() }, for: .touchUpInside)
         qr.heightAnchor.constraint(equalTo: qr.widthAnchor).isActive = true
@@ -658,6 +659,29 @@ final class ProjectAuthorContactViewController: UIViewController {
         refreshSharedGlass()
         NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
+    }
+
+    // Mask only the dark square corners for display. The slight inset retains
+    // the complete off-centre Douyin badge and all original code marks.
+    private static func circularCodeDisplay(_ image: UIImage) -> UIImage {
+        let side = max(image.size.width, image.size.height)
+        let size = CGSize(width: side, height: side)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let circle = CGRect(origin: .zero, size: size)
+            UIBezierPath(ovalIn: circle).addClip()
+            UIColor(white: 0.15, alpha: 1).setFill()
+            UIBezierPath(ovalIn: circle).fill()
+            let scale: CGFloat = 0.96
+            let width = image.size.width * scale, height = image.size.height * scale
+            image.draw(in: CGRect(x: (side-width)/2, y: (side-height)/2, width: width, height: height))
+            UIColor(white: 0.40, alpha: 1).setStroke()
+            let outline = UIBezierPath(ovalIn: circle.insetBy(dx: side*0.005, dy: side*0.005))
+            outline.lineWidth = side*0.01
+            outline.stroke()
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     private func card() -> UIStackView {

@@ -24,7 +24,7 @@ print('PASS: actual host/RTSP/media SDK milestone wiring, Core startup state and
 # A local source may have delivered video while the phone preview is suspended.
 first_video = host.split("receiver.onProjectionVideoReady =", 1)[1].split("receiver.onListening =", 1)[0]
 startup_watch = host.split("private func watchStartupAddress(", 1)[1].split("private func checkAccessoryRecovery(", 1)[0]
-probe_finished = host.split("sameDevice.onFinished =", 1)[1].split("#if DEBUG", 1)[0]
+probe_finished = host.split("sameDevice.onFinished =", 1)[1].split("wifiPathMonitor.pathUpdateHandler =", 1)[0]
 assert "self.sameDevice.didReceiveVideo()" in first_video
 assert "self.networkStartupTask?.cancel()" in first_video
 assert "!self.sourceVideoReadyForAutomation" in startup_watch
@@ -74,13 +74,13 @@ assert "keepAliveSwitch" not in host and 'forKey: "backgroundKeepAlive"' not in 
 assert 'if !keepAlive.isRunning, keepAlive.start()' in host
 assert 'if running { keepAlive.start() }' in host
 assert 'CWL("后台与画中画")' not in host
-general_rows = host.split("let generalRows: [SettingsRow] = [", 1)[1].split("// R518 checked list", 1)[0]
+general_rows = host.split("let guideRows: [SettingsRow] = [", 1)[1].split("// R518 checked list", 1)[0]
 assert all(label not in general_rows for label in ("关注作者", "请我喝杯咖啡", "反馈与建议", "电池与 BMS", "诊断与实验"))
 # Build024 UI-only change: use the native switch after PiP; move battery fields into connection settings.
 assert general_rows.index('CWL("使用说明")') < general_rows.index('CWL("画中画")')
 assert 'CWL("深色模式")' not in general_rows and 'CWL("启动按钮玻璃")' not in general_rows
 assert "SettingsSection(generalRows)" in general_rows
-assert general_rows.index('CWL("画中画")') < general_rows.index('] + projectionActivitySettingsRow() + [') < general_rows.index('CWL("主页背景")') < general_rows.index('CWL("MFi 证书管理")') < general_rows.index('CWL("关于")')
+assert general_rows.index('CWL("主题")') < general_rows.index('CWL("画中画")') < general_rows.index('] + projectionActivitySettingsRow()') < general_rows.index('CWL("MFi 证书管理")') < general_rows.index('CWL("关于")')
 assert 'CWL("车机自动启动（实验）")' not in general_rows
 activity = host.split("private func projectionActivitySettingsRow()", 1)[1].split("private func projectionActivityBatterySections()", 1)[0]
 assert '#available(iOS 16.2, *)' in activity and 'return []' in activity
@@ -94,15 +94,15 @@ assert 'savedSwitch(projectionBatteryOutputKey, defaultValue: projectsBatteryToA
 assert 'projectionBatteryFields.map' in battery and 'savedSwitch("projectionActivityBMS." + field.rawValue)' in battery
 assert 'SettingsSection(CWL("BMS 显示内容")' in battery and '.control(CWL("在实时活动显示 BMS")' in battery
 root_settings = host.split("fileprivate func rootSettingsPage(", 1)[1].split("// R518 checked list", 1)[0]
-assert root_settings.index('if connectionOnly {') < root_settings.index('batterySettingsRow(includeDeviceSettings: batteryDeviceSettings)') < root_settings.index('return sections') < root_settings.index('let generalRows: [SettingsRow]')
+assert root_settings.index('if connectionOnly {') < root_settings.index('batterySettingsRow()') < root_settings.index('return sections') < root_settings.index('let generalRows: [SettingsRow]')
 assert 'projectionActivityBatterySections()' not in general_rows and 'projectionActivitySettingsPage' not in host
 assert 'liveActivityRows' not in host and 'liveActivityRows' not in text('App/ANTBMSController.swift')
 saved_switch = host.split('private func savedSwitch(', 1)[1].split('private func projectionActivitySettingsRow()', 1)[0]
 assert 'let control = UISwitch()' in saved_switch and 'UserDefaults.standard.object(forKey: key) as? Bool ?? defaultValue' in saved_switch
 assert 'UserDefaults.standard.set(control.isOn, forKey: key)' in saved_switch
 connection_rows = host.split("fileprivate func headUnitPage()", 1)[1].split("private func reloadVehiclePresets()", 1)[0]
-assert "outputMode.usesInstrumentWiFi && outputMode != .automotiveEasyConn" in root_settings
-assert "SettingsSection([batterySettingsRow(includeDeviceSettings: batteryDeviceSettings)])" in root_settings
+assert "if localOnly || outputMode.isDedicatedBMSMode" in root_settings
+assert "SettingsSection([batterySettingsRow()])" in root_settings
 assert "sections.append(contentsOf: projectionActivityBatterySections())" not in root_settings
 assert 'self.page(CWL("BMS 显示内容"))' in host
 assert "extraDisplayRow" in text("App/ANTBMSController.swift")
@@ -112,10 +112,11 @@ instrument = host.split("private func instrumentAutoStartSection(control: UISwit
 assert 'CWL("车机自动启动（实验）")' in instrument and 'CWL("检测到车机后自动启动")' in instrument
 assert 'for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch]' in host
 assert 'control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)' in host
-vehicle_rows = root_settings.split("carPlayRows.append(contentsOf: pictureSections.flatMap", 1)[1].split("var upstreamNetwork", 1)[0]
+vehicle_rows = root_settings.split("let pictureRows = pictureSections.flatMap", 1)[1].split("var upstreamNetwork", 1)[0]
 assert vehicle_rows.index('CWL("车辆设置")') < vehicle_rows.index('CWL("车辆按键")')
 coordinator = text("App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift")
-connection_additions = coordinator.split("static func connection(", 1)[1].split("static func region(", 1)[0]
+connection_additions = coordinator.split("static func append(", 1)[1].split("static func region(", 1)[0]
+assert "static func connection(" not in coordinator
 assert all(label not in connection_additions for label in ("CarPlay 外观", "驾驶位", "车把按键"))
 assert 'CWL("显示车辆按钮")' not in host and "carButtonSwitch" not in host
 assert "config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()" in host

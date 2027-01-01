@@ -30,13 +30,24 @@ struct DerPlayHomeViewModel {
     static let idleLyricInterval: TimeInterval = 3.2
     static let idleLyricTravel: TimeInterval = 0.65
 
-    static func idleLyricPosition(elapsed: TimeInterval) -> (index: Int, progress: Double) {
+    // Temporary presentation policy: preserve all source text, cycle it without
+    // inventing content. One status remains still; longer sets may repeat.
+    static func informationRowLimit(lineCount: Int) -> Int {
+        lineCount <= 0 ? 0 : (lineCount == 1 ? 1 : 4)
+    }
+
+    static func informationPosition(elapsed: TimeInterval, lineCount: Int) -> (index: Int, progress: Double) {
+        guard lineCount > 1 else { return (0, 0) }
         let time = elapsed.isFinite ? max(0, elapsed) : 0
-        let cycle = time.truncatingRemainder(dividingBy: idleLyricInterval * Double(idleLyrics.count))
-        let index = min(idleLyrics.count - 1, Int(cycle / idleLyricInterval))
+        let cycle = time.truncatingRemainder(dividingBy: idleLyricInterval * Double(lineCount))
+        let index = min(lineCount - 1, Int(cycle / idleLyricInterval))
         let phase = cycle - Double(index) * idleLyricInterval
         let t = max(0, min(1, (phase - idleLyricInterval + idleLyricTravel) / idleLyricTravel))
         return (index, t * t * (3 - 2 * t))
+    }
+
+    static func idleLyricPosition(elapsed: TimeInterval) -> (index: Int, progress: Double) {
+        informationPosition(elapsed: elapsed, lineCount: idleLyrics.count)
     }
 
     enum ConnectionKind: Equatable { case browser, carLife, carLink, easyConn, instrument }

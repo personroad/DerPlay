@@ -152,3 +152,35 @@ assert 'Startup observation: no source/preview after 10s' in controller
 assert 'Artwork backdrop render mainMs=' in ui
 assert 'Glass menu motion begin targetOpen=' in ui and 'Glass menu motion settled open=' in ui
 print('PASS: no backing, native untinted styles, direct drag and geometric reveal, native switch padding, shared appearance and bounded diagnostic source checks; actual UIKit pending')
+
+# Pending288: all embedded roots use one guarded back/close route. Keep
+# UIKit child-pop, add card-edge fallback at root, and don't steal row swipes.
+nav=part(ui,'final class DerPlayGlassNavigationController:', 'final class DerPlayMenuExteriorControl:')
+back=part(nav,'func requestBackOrClose()', 'func gestureRecognizerShouldBegin(')
+assert 'guard usesEmbeddedSettings, acceptsMenuBack, !viewControllers.isEmpty' in back
+assert 'if viewControllers.count > 1' in back and 'popViewController(animated: true)' in back and 'onClose()' in back
+assert 'interactivePopGestureRecognizer?.isEnabled = viewControllers.count > 1' in nav
+assert 'gestureRecognizer === interactivePopGestureRecognizer { return viewControllers.count > 1 }' in nav
+assert 'viewControllers.count == 1 && startX <= view.bounds.minX + 24 && velocity.x > 0' in nav
+assert 'abs(velocity.x) > abs(velocity.y)' in nav
+assert 'leftwardBackEdge' not in nav and 'headerBackSwipe' not in nav
+assert 'backdrop.addGestureRecognizer(exteriorBackEdge)' in layer
+assert 'start <= backdrop.bounds.minX + 24 && velocity.x > abs(velocity.y)' in layer
+assert '_ = onBackRequest?()' in part(layer,'private func backFromExteriorEdge(', 'override func gestureRecognizerShouldBegin(')
+assert 'guard gesture.state == .ended' in nav and 'distance >= 64 || (distance >= 20 && speed >= 500)' in nav
+assert 'transitionCoordinator == nil, presentedViewController == nil' in nav
+assert 'topViewController?.presentedViewController == nil' in nav
+assert 'targetOpen && progress == 1 && acceptsPlaybackTap && canDrag?() != false' in layer
+assert 'backdrop.frame = geometry.bounds' in layer
+assert 'backdrop.excludedCardFrame = frame.offsetBy(dx: -geometry.bounds.minX, dy: -geometry.bounds.minY)' in layer
+assert '!excludedCardFrame.contains(point)' in ui
+assert 'backdrop.isHidden = !open' in layer
+assert 'onExteriorCloseRequest?()' in part(layer,'private func closeFromBackdrop()', 'private func backFromExteriorEdge(')
+assert 'onBackRequest' not in part(layer,'private func closeFromBackdrop()', 'private func backFromExteriorEdge(')
+assert 'layer.onExteriorCloseRequest = onClose' in shell and 'layer?.onExteriorCloseRequest = nil' in shell
+assert 'return onBackRequest?() ?? false' in part(layer,'override func accessibilityPerformEscape()', 'private func updatePlaybackBacking()')
+assert 'navigation.onClose = onClose' in shell
+assert 'navigation.canRequestBack = { [weak layer] in layer?.acceptsMenuBack == true }' in shell
+assert 'layer.onBackRequest = { [weak navigation] in navigation?.requestBackOrClose() ?? false }' in shell
+assert 'layer?.onBackRequest = nil' in shell
+print('PASS: embedded menu edge back/root close, exterior tap/escape routing, modal/animation guards and bottom control passthrough (source checks only)')

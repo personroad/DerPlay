@@ -17,8 +17,8 @@ head = section('fileprivate func headUnitPage()', 'private func reloadVehiclePre
 browser = section('private func browserOutputSections()', 'private func browserPlayerStatsPage()')
 car_life = section('private func carLifeOutputSections()', 'private func carLinkDirectSections()')
 mode = section('private func interconnectPage()', 'private func originalPictureRatioMenu()')
-assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('batterySettingsRow(includeDeviceSettings:')
-assert 'carPlayRows.append(contentsOf: pictureSections.flatMap(\\.rows))' in main
+assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(CWL("CarPlay 设置")') < main.index('SettingsSection(CWL("连接与输出")') < main.index('batterySettingsRow()')
+assert 'carPlayRows.insert(contentsOf: pictureRows.prefix(3), at: 1)' in main and 'carPlayRows.append(contentsOf: pictureRows.dropFirst(3))' in main
 assert 'pictureSections.compactMap { $0.footer }' in main
 assert 'SettingsSection(CWL("车辆设置")' not in main
 assert '.page(CWL("车辆设置"), icon: vehicleSettingsIcon)' in main
@@ -39,13 +39,16 @@ for token in ['self.viewAreaPage()', 'iconSizeControl', 'autoRestartSwitch', 'br
 for token in ['frameRateControl', 'codecControl', 'resolutionControl', 'automotiveChoiceMenu', 'carLifeAddressField', 'self.screensPage()', 'autoRestartSwitch']:
     assert token not in main, token
 assert 'let localOnly = outputMode == .browser && !videoOutputSwitch.isOn' in main
+assert 'if localOnly || outputMode.isDedicatedBMSMode' in main
 assert 'if !localOnly {\n                    carPlayRows.append(.control(CWL("副屏地图")' in main
 assert 'if !localOnly {\n                    upstreamNetwork.append' in main
 assert 'if outputMode == .browser {\n                        upstreamNetwork.append(.page(CWL("HTTPS 设置")' in main
-assert 'pendingConnectionSettings.value("pictureRatio", fallback: followsCarScreen ? 0 : aspectRatioControl.selectedSegmentIndex + 1) == 0 && outputMode == .browser && videoOutputSwitch.isOn' in video
-assert 'if outputMode == .browser {\n            videoRows.append(.control(CWL("视频编码")' in video
-assert 'if outputMode == .carLinkDirect {\n            videoRows.append(.info(CWL("视频帧率")' in video
-assert 'videoRows.append(.info(CWL("视频编码"), "H.264"))' in video
+assert 'screensPage' not in host and 'CarScreenStore' not in host
+assert 'CWL("画质")' in video and video.index('CWL("画质")') < video.index('CWL("编码")') < video.index('CWL("帧率")')
+assert 'CWL("低清"), CWL("标清"), CWL("高清")' in host
+assert 'if outputMode == .browser {\n            videoRows.append(.control(CWL("编码")' in video
+assert 'if outputMode == .carLinkDirect {\n            videoRows.append(.info(CWL("帧率")' in video
+assert 'videoRows.append(.info(CWL("编码"), "H.264"))' in video
 assert 'importedVehicle.engine.usesDeclaredProtocol' in video
 assert 'if let profile = eylinkProfile' in video
 assert 'carLifeAddressField' in car_life and 'carLifeDirectionControl' in car_life
@@ -85,8 +88,24 @@ assert host.count("private var motoplaySettingsKey: String? {") == 1
 assert 'outputMode.motorcycleProfile?.motoplaySettingsKey(ssid: ssidField.text ?? "")' in host
 assert host.count("motoplaySettingsKey") >= 10
 strings = json.loads((root / 'App/Localization/Localizable.xcstrings').read_text())['strings']
-for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '视频帧率', '分辨率'):
+for key in ('车机设置', '配对说明', '画面设置', '连接与输出', '车辆设置', '帧率', '画质', '编码', '标清', 'CarPlay 车辆图标'):
     assert strings[key]['localizations']['en']['stringUnit']['value'], key
+# Generic vehicle artwork is shared by the selector, settings and native OEM icon.
+import struct, hashlib
+names=['Night','Browser','CarLink','CarLife','EasyConn']
+images=[]
+for name in names:
+    asset=root/'App/Assets.xcassets'/('DerPlayVehicle'+name+'.imageset')
+    meta=json.loads((asset/'Contents.json').read_text())
+    png=(asset/meta['images'][0]['filename']).read_bytes()
+    assert png[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',png[16:24])==(120,120), name
+    images.append(hashlib.sha256(png).hexdigest())
+    assert 'DerPlayVehicle'+name in mode, name
+assert len(set(images))==len(names)
+assert 'UIImage(named: genericVehicleArtwork)?.pngData()' in host
+assert 'config.oemIconPNG = customVehicleIcon ?? defaultVehicleIcon()' in host
+assert 'case .browser, .carLinkDirect, .carLife,' in section('private var permitsLegacyHandlebar:', 'private func refreshHandlebarBluetooth()')
+assert 'CarPlay 车辆图标' in host
 print('PASS: canonical settings groups, inline picture sections, unique edit routes, mode-scoped display/connection entries, fixed-protocol labels, retained dedicated controls and English labels (static).')
 
 # Build260: preserve the original layout gate and run the actual deferred-settings model.
