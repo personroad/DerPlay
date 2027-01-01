@@ -7,8 +7,8 @@ import subprocess, tempfile
 r=Path(__file__).resolve().parents[1]
 b=(r/'App/Protocols/EasyConn/EasyConnPxcBridge.swift').read_text()
 accessors=b[b.index('    var mediaSize: ProjectionVideoFormat'):b.index('    var hasWrittenVideo: Bool')]
-assert 'case .canvas(let value):\n            acknowledgedCanvas = value' in b
-assert 'if rawGenericCanvas, case .reconnecting = state { acknowledgedCanvas = nil; requestedH264 = nil }' in b
+canvas_case=b[b.index('case .canvas(let value):'):b.index('case .mediaStarted:')]; assert 'acknowledgedCanvas = value' in canvas_case and 'touchState.reset()' in canvas_case
+reconnect=b[b.index('if rawGenericCanvas, case .reconnecting = state {'):b.index('message = "[EasyConn 阶段]')]; assert 'acknowledgedCanvas = nil; requestedH264 = nil' in reconnect and 'touchState.reset()' in reconnect
 prepare=b[b.index('    func prepare(canvas next:'):b.index('    private func resetMediaLocked')]
 assert 'acknowledgedCanvas' not in prepare
 fixture='''import Foundation

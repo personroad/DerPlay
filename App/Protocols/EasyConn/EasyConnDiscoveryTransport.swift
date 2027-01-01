@@ -49,12 +49,39 @@ struct EasyConnNormalizedTouch: Equatable, Sendable {
 /// The returned array is a full source snapshot, so a removed pointer becomes a HID release.
 struct EasyConnTouchState {
     private var active: [Int: DashTouch] = [:]
+    private var rejected = Set<Int>()
 
-    mutating func update(_ touch: DashTouch, canvas: VideoCanvas) -> [EasyConnNormalizedTouch]? {
+    static func inside(_ touch: DashTouch, canvas: VideoCanvas) -> Bool {
+        touch.x >= 0 && touch.y >= 0 && touch.x < canvas.width && touch.y < canvas.height
+    }
+    mutating func update(_ touch: DashTouch, canvas: VideoCanvas, strictBounds: Bool = false) -> [EasyConnNormalizedTouch]? {
         guard canvas.width > 0, canvas.height > 0 else { return nil }
-        switch touch.action {
-        case .down, .move: active[touch.pointerId] = touch
-        case .up: active.removeValue(forKey: touch.pointerId)
+        if strictBounds {
+            let id = touch.pointerId
+            switch touch.action {
+            case .down:
+                rejected.remove(id)
+                guard Self.inside(touch, canvas: canvas) else {
+                    rejected.insert(id)
+                    return active.removeValue(forKey: id) == nil ? nil : snapshot(canvas: canvas)
+                }
+                active[id] = touch
+            case .move:
+                guard !rejected.contains(id), active[id] != nil else { return nil }
+                guard Self.inside(touch, canvas: canvas) else {
+                    rejected.insert(id); active.removeValue(forKey: id)
+                    return snapshot(canvas: canvas)
+                }
+                active[id] = touch
+            case .up:
+                rejected.remove(id)
+                guard active.removeValue(forKey: id) != nil else { return nil }
+            }
+        } else {
+            switch touch.action {
+            case .down, .move: active[touch.pointerId] = touch
+            case .up: active.removeValue(forKey: touch.pointerId)
+            }
         }
         return snapshot(canvas: canvas)
     }
@@ -70,7 +97,7 @@ struct EasyConnTouchState {
         }
     }
 
-    mutating func reset() { active.removeAll() }
+    mutating func reset() { active.removeAll(); rejected.removeAll() }
     var count: Int { active.count }
 }
 

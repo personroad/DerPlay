@@ -490,8 +490,11 @@ struct DerPlayHomeElasticLayout: Equatable {
         else if !model.playbackActionTitle.isEmpty { button.accessibilityLabel = model.playbackActionTitle }
     }
 
-    func installConnectionLayer(in homeContainer: UIView, button: UIButton, homeSlot: UIView) -> ConnectionControlLayer {
-        let connectionLayer = ConnectionControlLayer(button: button, homeSlot: homeSlot)
+    func installConnectionLayer(in homeContainer: UIView, button: UIButton, homeSlot: UIView,
+                                homeCard: DerPlayHomeControlCard, homeRow: UIView, progressLine: UIView,
+                                homeInfo: UIView, homeInfoTap: UIView) -> ConnectionControlLayer {
+        let connectionLayer = ConnectionControlLayer(button: button, homeSlot: homeSlot, homeCard: homeCard,
+            homeRow: homeRow, progressLine: progressLine, homeInfo: homeInfo, homeInfoTap: homeInfoTap)
         connectionLayer.translatesAutoresizingMaskIntoConstraints = false
         homeContainer.addSubview(connectionLayer)
         NSLayoutConstraint.activate([
@@ -524,7 +527,7 @@ struct DerPlayHomeElasticLayout: Equatable {
     func embedConnectionSettings(root: UIViewController, on owner: UIViewController, layer: ConnectionControlLayer,
                                  onClose: @escaping () -> Void) -> DerPlayGlassNavigationController {
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
-        navigation.reservesConnectionPlayback = true
+        navigation.usesEmbeddedSettings = true
         navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in onClose() })
         owner.addChild(navigation)
@@ -532,8 +535,6 @@ struct DerPlayHomeElasticLayout: Equatable {
         // presentation. Forward appearance when mounting into the visible home.
         navigation.beginAppearanceTransition(true, animated: false)
         layer.installContent(navigation.view)
-        layer.playbackSlot = { [weak navigation] in navigation?.playbackSlot }
-        navigation.onPlaybackSlotChanged = { [weak layer] in layer?.setNeedsLayout() }
         navigation.didMove(toParent: owner)
         navigation.endAppearanceTransition()
         return navigation
@@ -545,8 +546,6 @@ struct DerPlayHomeElasticLayout: Equatable {
         // Let the visible SettingsPageController run its existing onLeave
         // (e.g. saving a Wi-Fi preset) before the navigation session is removed.
         navigation.beginAppearanceTransition(false, animated: false)
-        (navigation as? DerPlayGlassNavigationController)?.onPlaybackSlotChanged = nil
-        layer?.playbackSlot = nil
         layer?.uninstallContent(navigation.view)
         navigation.endAppearanceTransition()
         navigation.removeFromParent()

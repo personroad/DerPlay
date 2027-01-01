@@ -92,7 +92,7 @@ assert 'startButton.configuration?.contentInsets = .zero' in vc
 assert 'playbackHomeSlot.widthAnchor.constraint(equalToConstant: 150)' in vc
 assert 'playbackHomeSlot.heightAnchor.constraint(equalToConstant: Self.homeControlMetrics(compact: false).buttonHeight)' in vc
 assert 'private let playbackTitle' not in view and 'playbackTitle' not in playback
-assert 'pointSize: 30' in playback and 'let iconSize = 30 - 6 * p' in playback
+assert 'pointSize: 30' in playback and 'let iconSize: CGFloat = 30' in playback
 assert 'button.accessibilityLabel = refreshPending ? CWL("刷新 CarPlay") : (active ? CWL("停止 CarPlay") : CWL("启动 CarPlay"))' in playback
 assert 'button.backgroundColor = .clear' in playback and 'startButton.configuration = .filled()' in vc
 assert 'UIColor.systemGreen' in view and 'UIColor.systemRed' in view
@@ -146,8 +146,14 @@ assert 'playbackRow.isLayoutMarginsRelativeArrangement = true' in vc
 assert 'playbackRow.insetsLayoutMarginsFromSafeArea = false' in vc
 assert 'playbackRow.directionalLayoutMargins = Self.homeControlMetrics(compact: false).margins' in vc
 assert vc.index('homeContainer.addSubview(controlCard)') < vc.index('homeContainer.addSubview(playbackRow)')
-for edge in ('top', 'bottom', 'leading', 'trailing'):
-    assert f'controlCard.{edge}Anchor.constraint(equalTo: playbackRow.{edge}Anchor)' in vc
+assert 'controlCard.translatesAutoresizingMaskIntoConstraints = true' in vc
+assert 'let card = homeRow.convert(homeRow.bounds, to: self)' in playback
+assert 'homeCard.frame = convert(frame, to: parent)' in playback
+assert 'button.frame = geometry.home' in playback
+assert 'panel.frame = geometry.menuFrame(at: progress)' in playback
+assert 'progressLine.convert(progressLine.bounds, to: self).minY - 8' in playback
+assert 'panelMaterial' not in playback and 'playbackSlot' not in playback
+assert 'UIBlurEffect(style: .systemMaterial)' in card
 for button in ('connectionButton', 'settingsButton'):
     assert f'{button}.widthAnchor.constraint(equalToConstant: 52)' in vc
     assert f'{button}.heightAnchor.constraint(equalToConstant: 52)' in vc
@@ -243,7 +249,7 @@ print('PASS: taller player card with live mode heading, short primary and two ic
 
 # Lock-screen card wiring and source-limited artwork fallback.
 assert 'openInterconnectSettingsFromHomeCard()' not in vc
-assert 'let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,\n            action: { [weak self] in self?.revealSettings() })' in vc
+assert 'let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,\n            action: { [weak self] in self?.openHomeSettings(connectionOnly: false) })' in vc
 assert 'let connectionHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: true,\n            action: { [weak self] in self?.openConnectionLayer() })' in vc
 assert 'UIStackView(arrangedSubviews: [settingsButton, leftControlGap, playbackHomeSlot, rightControlGap, connectionButton])' in vc
 assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }, for: .touchUpInside)' in vc
@@ -365,3 +371,6 @@ print("PASS: actual Swift artwork color field, \\(count) uniform RGB fixtures + 
         subprocess.run([str(executable)],check=True)
 else:
     print('NOT RUN: actual Swift artwork color arithmetic; swiftc unavailable')
+
+# Exercise the real shared-card geometry and strict touch state.
+subprocess.run([sys.executable, str(root / "Tools/test_build281_shared_card_touch.py")], check=True)

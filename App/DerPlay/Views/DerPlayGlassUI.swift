@@ -117,11 +117,12 @@ import CoreImage
 }
 
 // One native glass surface for the home controls. Do not fake optical edges.
-// The controls remain siblings so the moving playback slot retains its geometry.
+// The controls remain siblings so the fixed playback slot retains its geometry.
 @MainActor final class DerPlayHomeControlCard: UIView {
     static let regularGlassPreferenceKey = "derplay.homeRegularGlass"
     private let material = UIVisualEffectView(effect: nil)
     private let radius: CGFloat = 32
+    private var settingsExpanded = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -141,14 +142,40 @@ import CoreImage
         ])
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
+            name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
         refreshMaterial()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func refreshGlassStyle() { refreshMaterial() }
+    func setSettingsExpanded(_ expanded: Bool) {
+        guard settingsExpanded != expanded else { return }
+        settingsExpanded = expanded
+        refreshMaterial()
+    }
 
     @objc private func refreshMaterial() {
+        if settingsExpanded {
+            overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+            layer.cornerRadius = 34
+            layer.masksToBounds = true
+            material.layer.cornerRadius = 34
+            material.layer.cornerCurve = .continuous
+            material.clipsToBounds = true
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, macCatalyst 26.0, *) {
+                material.cornerConfiguration = .corners(radius: .fixed(34))
+            }
+            #endif
+            backgroundColor = DerPlayGlassPalette.settingsSurface
+            material.effect = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? nil : UIBlurEffect(style: .systemMaterial)
+            return
+        }
+        overrideUserInterfaceStyle = .unspecified
+        layer.cornerRadius = radius
+        layer.masksToBounds = false
         let reduced = UIAccessibility.isReduceTransparencyEnabled
         backgroundColor = .clear
         #if compiler(>=6.2)
@@ -882,13 +909,7 @@ private struct HomeMarqueeWidthKey: PreferenceKey {
 final class DerPlayGlassNavigationController: UINavigationController, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
     var onClose: (() -> Void)?
     var onContentHeightChanged: (() -> Void)?
-    var reservesConnectionPlayback = false
-    var onPlaybackSlotChanged: (() -> Void)?
-    var playbackSlot: UIView? {
-        topViewController?.navigationItem.rightBarButtonItems?.first {
-            $0.accessibilityIdentifier == "derplay.connection.slot"
-        }?.customView
-    }
+    var usesEmbeddedSettings = false
     private var contentHeight: CGFloat = 0
     private var lastResolvedHeight: CGFloat?
     private var heightLocked = false
@@ -957,7 +978,6 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
     }
     func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
         interactivePopGestureRecognizer?.isEnabled = viewControllers.count > 1
-        onPlaybackSlotChanged?()
     }
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
         // Keep the same sheet position for every push, pop and interactive back.
@@ -1092,31 +1112,7 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         let items = (page.navigationItem.rightBarButtonItems ?? []).filter {
             $0.accessibilityIdentifier != "derplay.navigation.playback" && $0.accessibilityIdentifier != "derplay.close.settings" && $0.accessibilityIdentifier != "derplay.connection.slot"
         }
-        if reservesConnectionPlayback {
-            // Preserve the existing anchor across repeated willShow callbacks.
-            if let existing = page.navigationItem.rightBarButtonItems?.first(where: {
-                $0.accessibilityIdentifier == "derplay.connection.slot" && $0.customView != nil
-            }) {
-                page.navigationItem.rightBarButtonItems = [existing] + items
-                return
-            }
-            let anchor = UIView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
-            anchor.isUserInteractionEnabled = false
-            anchor.isAccessibilityElement = false
-            anchor.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([anchor.widthAnchor.constraint(equalToConstant: 44), anchor.heightAnchor.constraint(equalToConstant: 44)])
-            let slot = UIBarButtonItem(customView: anchor)
-            slot.width = 44
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, macCatalyst 26.0, *) {
-                slot.hidesSharedBackground = true
-            }
-            #endif
-            slot.accessibilityIdentifier = "derplay.connection.slot"
-            page.navigationItem.rightBarButtonItems = [slot] + items
-        } else {
-            page.navigationItem.rightBarButtonItems = items.isEmpty ? nil : items
-        }
+        page.navigationItem.rightBarButtonItems = items.isEmpty ? nil : items
     }
 
 }
@@ -1124,12 +1120,16 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
 /// Persistent L2 layer. The button and panel are siblings; neither is reparented.
 final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     let panel = UIView()
-    private let panelMaterial = UIVisualEffectView(effect: nil)
     let backdrop = UIControl()
     private let backdropTint = UIView()
     let grabber = UIView()
     private let button: UIButton
     private weak var homeSlot: UIView?
+    private weak var homeCard: DerPlayHomeControlCard?
+    private weak var homeRow: UIView?
+    private weak var progressLine: UIView?
+    private weak var homeInfo: UIView?
+    private weak var homeInfoTap: UIView?
     private var animator: UIViewPropertyAnimator?
     private var generation = 0
     private(set) var progress: CGFloat = 0
@@ -1140,8 +1140,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var contentConstraints: [NSLayoutConstraint] = []
     private var keyboardLimit: NSLayoutConstraint?
     private var targetOpen = false
-    var playbackSlot: (() -> UIView?)?
-    var onBeginOpening: (() -> Bool)?
     var onClosed: (() -> Void)?
     var canDrag: (() -> Bool)?
     var isHomeLayoutAnimating: (() -> Bool)?
@@ -1151,7 +1149,16 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         let bounds: CGRect
         let height: CGFloat
         let home: CGRect
-        let end: CGRect
+        let card: CGRect
+        let menuBottom: CGFloat
+        func cardFrame(at progress: CGFloat) -> CGRect {
+            let top = card.minY - height * progress
+            return CGRect(x: card.minX, y: top, width: card.width, height: card.maxY - top)
+        }
+        func menuFrame(at progress: CGFloat) -> CGRect {
+            let top = cardFrame(at: progress).minY
+            return CGRect(x: card.minX, y: top, width: card.width, height: max(0, menuBottom - top))
+        }
     }
     private var motionGeometry: MotionGeometry?
     var active = false { didSet { if active != oldValue { updateButtonAppearance() } } }
@@ -1163,12 +1170,14 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var pendingLayout = false
     private var layoutReconciliationSuspended = false
     private var rootTransitionLayoutActive = false
-    private lazy var buttonPan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
     private lazy var headerPan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
 
-    init(button: UIButton, homeSlot: UIView) {
+    init(button: UIButton, homeSlot: UIView, homeCard: DerPlayHomeControlCard, homeRow: UIView,
+         progressLine: UIView, homeInfo: UIView, homeInfoTap: UIView) {
         self.button = button
         self.homeSlot = homeSlot
+        self.homeCard = homeCard; self.homeRow = homeRow; self.progressLine = progressLine
+        self.homeInfo = homeInfo; self.homeInfoTap = homeInfoTap
         super.init(frame: .zero)
         backgroundColor = .clear
         // Keep the hit-test surface active even at the first frame of expansion.
@@ -1181,17 +1190,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdropTint.isUserInteractionEnabled = false
         backdropTint.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backdrop.addSubview(backdropTint)
-        panel.backgroundColor = DerPlayGlassPalette.settingsSurface
-        panelMaterial.isUserInteractionEnabled = false
-        panelMaterial.frame = panel.bounds
-        panelMaterial.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        panel.addSubview(panelMaterial)
-        refreshPanelMaterial()
-        NotificationCenter.default.addObserver(self, selector: #selector(refreshPanelMaterial),
-            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(refreshPanelMaterial),
-            name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
+        panel.backgroundColor = .clear
         panel.layer.cornerRadius = 34
+        panel.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         panel.layer.cornerCurve = .continuous
         panel.clipsToBounds = true
         addSubview(panel)
@@ -1222,25 +1223,22 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             self.playbackIcon.alpha = alpha
         }
         updateButtonAppearance()
-        for gesture in [buttonPan, headerPan] {
-            gesture.delegate = self
-            gesture.cancelsTouchesInView = true
-        }
-        button.addGestureRecognizer(buttonPan)
+        headerPan.delegate = self
+        headerPan.cancelsTouchesInView = true
         panel.addGestureRecognizer(headerPan)
         panel.isHidden = true
         backdrop.isHidden = true
         button.accessibilityIdentifier = "derplay.connection.playback"
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    @objc private func refreshPanelMaterial() {
-        panel.backgroundColor = DerPlayGlassPalette.settingsSurface
-        panelMaterial.effect = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? nil : UIBlurEffect(style: .systemMaterial)
+    func refreshAppearance() {
+        panel.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+        homeCard?.refreshGlassStyle()
     }
     var acceptsPlaybackTap: Bool { !layoutReconciliationSuspended && animator == nil && !dragging }
     var isExpandedOrMoving: Bool { targetOpen || progress > 0 || animator != nil || dragging }
 
-    /// Freeze the manually positioned home/toolbar button while UIKit rotates
+    /// Freeze the manually positioned home button while UIKit rotates
     /// the owning root view. The button then participates in the same system
     /// coordinate transform instead of being independently remeasured.
     func setLayoutReconciliationSuspended(_ suspended: Bool) {
@@ -1255,13 +1253,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         setNeedsLayout()
         layoutIfNeeded()
         reconcileSettledLayout()
-    }
-    // Match the inset appearance of a floating sheet without moving the shared
-    // playback button into a second controller or changing vertical drag travel.
-    private var settingsPanelInset: CGFloat { min(8, max(0, bounds.width / 40)) }
-    private var effectiveHeight: CGFloat {
-        let maximum = max(1, bounds.height - safeAreaInsets.top - 8)
-        return min(maximum, max(1, panelHeight > 0 ? panelHeight : maximum * 0.86))
     }
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -1278,7 +1269,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         guard !layoutReconciliationSuspended else { pendingLayout = true; return }
         if animator != nil || dragging { pendingLayout = true; return }
         UIView.performWithoutAnimation {
-            preparePanelGeometry()
             render(progress)
         }
     }
@@ -1289,7 +1279,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         guard !layoutReconciliationSuspended, animator == nil, !dragging else {
             pendingLayout = true; return
         }
-        preparePanelGeometry()
         render(progress)
     }
     // Reconcile the final home geometry while input is still suspended.
@@ -1298,7 +1287,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         guard animator == nil, !dragging else { pendingLayout = true; return }
         rootTransitionLayoutActive = true
         defer { rootTransitionLayoutActive = false }
-        preparePanelGeometry()
         render(progress)
         pendingLayout = false
     }
@@ -1352,80 +1340,66 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         button.accessibilityLabel = refreshPending ? CWL("刷新 CarPlay") : (active ? CWL("停止 CarPlay") : CWL("启动 CarPlay"))
         // Model progress is already the destination during a property animation.
         // Do not overwrite in-flight foreground geometry on a network state update.
-        if animator == nil { layoutPlaybackContent(progress) }
+        if animator == nil { layoutPlaybackContent() }
         else { pendingLayout = true }
     }
-    private func layoutPlaybackContent(_ value: CGFloat) {
-        let p = min(1, max(0, value))
+    private func layoutPlaybackContent() {
         playbackContent.frame = button.bounds
-        let width = playbackContent.bounds.width
-        let height = playbackContent.bounds.height
-        let iconSize = 30 - 6 * p
+        let iconSize: CGFloat = 30
         playbackIcon.image = UIImage(systemName: playbackSymbol,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: iconSize, weight: .semibold))
-        playbackIcon.frame = CGRect(x: (width - iconSize) / 2,
-                                    y: (height - iconSize) / 2,
+        playbackIcon.frame = CGRect(x: (button.bounds.width - iconSize) / 2,
+                                    y: (button.bounds.height - iconSize) / 2,
                                     width: iconSize, height: iconSize)
         playbackIcon.alpha = button.isEnabled ? (button.isHighlighted ? 0.75 : 1) : 0.45
     }
     private func captureGeometry() -> MotionGeometry? {
-        guard let homeSlot, let window, homeSlot.window === window,
-              homeSlot.bounds.width > 0, homeSlot.bounds.height > 0,
+        guard let homeSlot, let homeRow, let progressLine, let window,
+              homeSlot.window === window, homeSlot.bounds.width > 0, homeSlot.bounds.height > 0,
               bounds.width > 0, bounds.height > 0 else { return nil }
         let home = homeSlot.convert(homeSlot.bounds, to: self)
-        guard home.minX.isFinite, home.minY.isFinite,
-              bounds.insetBy(dx: -1, dy: -1).contains(home) else { return nil }
-        let height = effectiveHeight
-        let inset = settingsPanelInset
-        let fallback = CGRect(x: bounds.width - max(inset, safeAreaInsets.right) - 16 - 44,
-                              y: bounds.maxY - height + 20, width: 44, height: 44)
-        var end = fallback
-        if let slot = playbackSlot?(), slot.window === window {
-            // Measure in panel coordinates, independent of its current animation position.
-            let local = slot.convert(slot.bounds, to: panel)
-            if local.width > 0, local.height > 0, local.midX.isFinite, local.midY.isFinite,
-               panel.bounds.contains(CGPoint(x: local.midX, y: local.midY)) {
-                end = CGRect(x: inset + local.midX - 22, y: bounds.maxY - height + local.midY - 22,
-                             width: 44, height: 44)
-            }
-        }
-        return MotionGeometry(bounds: bounds, height: height,
-            home: home, end: end)
+        let card = homeRow.convert(homeRow.bounds, to: self)
+        let menuBottom = progressLine.convert(progressLine.bounds, to: self).minY - 8
+        guard home.minX.isFinite, home.minY.isFinite, card.width > 0, card.height > 0,
+              menuBottom > card.minY, bounds.insetBy(dx: -1, dy: -1).contains(home) else { return nil }
+        let availableTop = safeAreaInsets.top + 8
+        let desiredHeight = panelHeight > 0 ? panelHeight : bounds.height * 0.86
+        let expandedTop = min(card.minY, max(availableTop, menuBottom - desiredHeight))
+        return MotionGeometry(bounds: bounds, height: max(1, card.minY - expandedTop),
+                              home: home, card: card, menuBottom: menuBottom)
     }
     private func render(_ value: CGFloat) {
         progress = min(1, max(0, value))
         guard !layoutReconciliationSuspended || rootTransitionLayoutActive else { pendingLayout = true; return }
         guard let geometry = motionGeometry ?? captureGeometry() else { return }
-        let height = geometry.height
-        let top = geometry.bounds.maxY - height * progress
-        backdrop.frame = geometry.bounds
-        backdropTint.frame = backdrop.bounds
+        let frame = geometry.cardFrame(at: progress)
+        let top = frame.minY
+        // The material surface is the original home card, not a second sheet.
+        if let homeCard, let parent = homeCard.superview {
+            homeCard.frame = convert(frame, to: parent)
+            homeCard.layoutIfNeeded()
+        }
+        // Backdrop and menu stop ABOVE the fixed progress line and control row.
+        backdrop.frame = CGRect(x: geometry.bounds.minX, y: geometry.bounds.minY,
+                                width: geometry.bounds.width, height: max(0, geometry.menuBottom - geometry.bounds.minY))
+        backdropTint.frame = CGRect(x: 0, y: 0, width: backdrop.bounds.width, height: max(0, top - backdrop.frame.minY))
         backdropTint.alpha = 0.12 * progress
-        let inset = min(8, max(0, geometry.bounds.width / 40))
-        panel.frame = CGRect(x: inset, y: top, width: max(0, geometry.bounds.width - 2 * inset), height: height)
+        panel.frame = geometry.menuFrame(at: progress)
         grabber.frame = CGRect(x: (panel.bounds.width - 40) / 2, y: 6, width: 40, height: 4)
-        let home = geometry.home
-        let end = geometry.end
-        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b-a)*progress }
-        button.frame = CGRect(x: mix(home.minX, end.minX), y: mix(home.minY, end.minY), width: mix(home.width, end.width), height: mix(home.height, end.height))
+        homeInfo?.alpha = 1 - progress
+        homeInfoTap?.isUserInteractionEnabled = progress == 0 && !targetOpen
+        homeInfoTap?.accessibilityElementsHidden = progress > 0 || targetOpen
+        // Playback is always the same slot, with the same icon and dimensions.
+        button.frame = geometry.home
         updatePlaybackBacking()
-        layoutPlaybackContent(progress)
-    }
-    private func preparePanelGeometry() {
-        guard motionGeometry == nil else { return }
-        // Establish the actual navigation bar layout before freezing motion endpoints.
-        let inset = settingsPanelInset
-        panel.frame = CGRect(x: inset, y: bounds.maxY - effectiveHeight * progress,
-                             width: max(0, bounds.width - 2 * inset), height: effectiveHeight)
-        panel.setNeedsLayout()
-        panel.layoutIfNeeded()
+        layoutPlaybackContent()
     }
     private func interrupt() {
         guard let animator else { return }
         // Sample once on interruption, never continuously track a separate animation.
         let y = panel.layer.presentation()?.frame.minY ?? panel.frame.minY
         let geometry = motionGeometry ?? captureGeometry()
-        let current = geometry.map { ($0.bounds.maxY-y)/$0.height } ?? progress
+        let current = geometry.map { ($0.card.minY-y)/$0.height } ?? progress
         generation += 1
         animator.stopAnimation(true)
         self.animator = nil
@@ -1439,9 +1413,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         targetOpen = open
         keyboardLimit?.isActive = false
         if !open { endEditing(true) }
-        accessibilityViewIsModal = true
+        accessibilityViewIsModal = false
         UIView.performWithoutAnimation {
-            preparePanelGeometry()
             if motionGeometry == nil { motionGeometry = captureGeometry() }
             render(progress)
         }
@@ -1453,10 +1426,16 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             panel.isHidden = true
             backdrop.isHidden = true
             accessibilityViewIsModal = false
+            homeCard?.setSettingsExpanded(false)
+            homeInfo?.alpha = 1
+            homeInfoTap?.isUserInteractionEnabled = true
+            homeInfoTap?.accessibilityElementsHidden = false
             onClosed?()
             setNeedsLayout()
             return
         }
+        homeCard?.setSettingsExpanded(true)
+        homeInfoTap?.isUserInteractionEnabled = false
         panel.isHidden = false
         backdrop.isHidden = false
         generation += 1
@@ -1468,12 +1447,14 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             self.motionGeometry = nil
             self.progress = destination
             UIView.performWithoutAnimation {
-                self.preparePanelGeometry()
                 self.render(destination)
                 self.panel.isHidden = !open
                 self.backdrop.isHidden = !open
             }
-            self.accessibilityViewIsModal = open
+            self.accessibilityViewIsModal = false
+            self.homeCard?.setSettingsExpanded(open)
+            self.homeInfoTap?.isUserInteractionEnabled = !open
+            self.homeInfoTap?.accessibilityElementsHidden = open
             self.keyboardLimit?.isActive = open
             if self.pendingLayout { self.pendingLayout = false; self.setNeedsLayout() }
             if !open { self.onClosed?() }
@@ -1497,7 +1478,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         let velocity = pan.velocity(in: self)
         guard abs(velocity.y) > abs(velocity.x) else { return false }
         // Allow reversal during an in-flight spring, not two simultaneous pans.
-        if pan === buttonPan { return animator != nil || (isExpandedOrMoving ? velocity.y > 0 : velocity.y < 0) }
         // Restrict panel dragging to the header; the list retains native scrolling.
         return isExpandedOrMoving && (animator != nil || velocity.y > 0) && pan.location(in: panel).y <= 64
     }
@@ -1505,14 +1485,13 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         switch gesture.state {
         case .began:
             guard !dragging else { return }
-            if !isExpandedOrMoving, onBeginOpening?() != true { return }
+            guard isExpandedOrMoving else { return }
             dragReturnOpen = targetOpen
             interrupt()
             keyboardLimit?.isActive = false
             endEditing(true)
-            accessibilityViewIsModal = true
+            accessibilityViewIsModal = false
             UIView.performWithoutAnimation {
-                preparePanelGeometry()
                 if motionGeometry == nil { motionGeometry = captureGeometry() }
                 render(progress)
             }
@@ -1529,13 +1508,13 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             gesture.setTranslation(.zero, in: self)
         case .changed:
             guard dragging, dragOwner === gesture else { return }
-            render(dragStart - gesture.translation(in: self).y/(motionGeometry?.height ?? effectiveHeight))
+            render(dragStart - gesture.translation(in: self).y/(motionGeometry?.height ?? 1))
         case .ended, .cancelled, .failed:
             guard dragging, dragOwner === gesture else { return }
             dragOwner = nil
             dragging = false
             let velocity = gesture.velocity(in: self).y
-            let open = gesture.state == .ended ? (progress - velocity * 0.18/(motionGeometry?.height ?? effectiveHeight) > 0.5) : dragReturnOpen
+            let open = gesture.state == .ended ? (progress - velocity * 0.18/(motionGeometry?.height ?? 1) > 0.5) : dragReturnOpen
             setExpanded(open)
         default: break
         }

@@ -4,7 +4,15 @@ from pathlib import Path
 import subprocess,tempfile
 r=Path(__file__).resolve().parents[1]
 h=(r/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
-branch=h[h.index('            if profile.isAutomotiveEasyConn {',h.index('private func planDisplay(')):h.index('            let learned = profile.motoplaySourceCanvas',h.index('private func planDisplay('))]
+def part(a,b):
+ i=h.index(a,h.index('private func planDisplay('));return h[i:h.index(b,i)]
+legacy=part('            if profile.isGenericEasyConn {','            let learned = profile.motoplaySourceCanvas')
+autoBranch=part('        if genericEasyConn, followsCarScreen, legacyGenericEasyConnRaster == nil {','        if let raster = reportedRaster {')
+manualBranch=part('        if !followsCarScreen, let ratio = selectedAspectRatio {','        // R518 automatic local geometry')
+fpsBranch=part('        if genericEasyConn {\n            let automotive =','        let hasReportedFPS')
+legacyRaster=h[h.index('    private var legacyGenericEasyConnRaster:'):h.index('    private func retireLegacyGenericEasyConnRaster()')]
+branch=legacy
+
 profile=(r/'App/VehicleProfiles/MotorcycleProfile.swift').read_text()
 profile=profile[profile.index('enum MotorcycleProfile:'):profile.index('    private var derPlayDefinition:')]+'}\n'
 cache=(r/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift').read_text()
@@ -26,6 +34,8 @@ extension MotorcycleProfile {
 }
 struct Field { var text:String? }
 struct ProjectionVideoFormat { let width:Int; let height:Int; let fps:Int }
+enum Mode:Equatable { case browser, carLife, motorcycle(MotorcycleProfile); var motorcycleProfile:MotorcycleProfile? { if case .motorcycle(let p)=self {return p};return nil } }
+struct ReceiverConfiguration { static func fixedDisplaySize(area:Int,ratio:ProjectionConfigurationPolicy.AspectRatio,maxWidth:Int,maxHeight:Int)->(Int,Int){ProjectionConfigurationPolicy.fixedDisplaySize(area:area,ratio:ratio,maxWidth:maxWidth,maxHeight:maxHeight)} }
 struct Host {
  var easyConnCurrentRequest: ProjectionVideoFormat?
  var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .autoMatch
@@ -35,17 +45,38 @@ struct Host {
  var genericEasyConnCanvas: EasyConnGenericCanvas = .autoMatch
  var genericEasyConnFPSLimit=30
  var ssidField:Field
+ var followsCarScreen=true
+ var selectedAspectRatio:ProjectionConfigurationPolicy.AspectRatio? = .init(width:16,height:9)
+ var outputMode:Mode { Mode.motorcycle(profile) }
+ var profile:MotorcycleProfile = .easyConnGeneric
+'''+legacyRaster+'''
  func genericNativeCodecDecision()->(codec:Codec,reason:String) { (.h264,"baseline") }
- func plan(_ profile:MotorcycleProfile)->DisplayPlan? { let icon=200
-'''+branch+'''
+ func plan(_ profile:MotorcycleProfile)->DisplayPlan? {
+ var host=self;host.profile=profile;return host.planCurrent()
+ }
+ func planCurrent()->DisplayPlan? { let icon=200
+ let genericEasyConn=profile.usesGenericEasyConnMedia
+ if !genericEasyConn {
+'''+legacy+'''
  return nil
+ }
+ let cap=ProjectionConfigurationPolicy.fallbackRaster(tier:selectedResolutionTier)
+ let capArea=cap.width*cap.height
+ var (width,height)=(cap.width,cap.height),usesRequestedFullAreas=false
+ var reportedRaster:(width:Int,height:Int)?
+'''+autoBranch+'''
+ if let raster=reportedRaster {(width,height)=(raster.width,raster.height)}
+'''+manualBranch+'''
+ var rawFPS:Int?;var fps=30
+'''+fpsBranch+'''
+ return DisplayPlan(width:width,height:height,fps:fps,codec:.h264,physicalWidthMM:icon,usesRequestedFullAreas:usesRequestedFullAreas,rawFPS:rawFPS)
  }
 }
 let network=UUID().uuidString
 var h=Host(ssidField:.init(text:network))
 let profileValue=MotorcycleProfile.automotiveEasyConn
-precondition(h.plan(profileValue)!.width==2016 && h.plan(profileValue)!.height==752 && !h.plan(profileValue)!.usesRequestedFullAreas)
-for (w,ht,fps,ew,eh,valid) in [(1080,2340,0,1080,2340,true),(2017,757,59,2016,752,true),(4097,301,90,2016,752,false),(160,160,24,2016,752,false)] {
+precondition(h.plan(profileValue)!.width==1280 && h.plan(profileValue)!.height==720 && !h.plan(profileValue)!.usesRequestedFullAreas)
+for (w,ht,fps,ew,eh,valid) in [(1080,2340,0,1080,2340,true),(2017,757,59,2016,752,true),(4097,301,90,1280,720,false),(160,160,24,1280,720,false)] {
  EasyConnGenericCanvasMemory.save(width:w,height:ht,ssid:network,rawRequest:true)
  EasyConnGenericCanvasMemory.saveRequestedFPS(fps,ssid:network)
  let p=h.plan(profileValue)!
@@ -101,7 +132,7 @@ for legacy in [MotorcycleProfile.easyConnGenericLegacy,.easyConnGenericAuto] {
  let p=h.plan(legacy)!; precondition(p.width==1024 && p.height==600 && p.rawFPS==nil && !p.usesRequestedFullAreas)
 }
 EasyConnGenericCanvasMemory.save(width:65535,height:1,ssid:network,rawRequest:true)
-precondition(h.plan(.easyConnGeneric)!.width==800 && h.plan(.easyConnGeneric)!.rawFPS==nil)
+precondition(h.plan(.easyConnGeneric)!.width==1280 && h.plan(.easyConnGeneric)!.rawFPS==nil)
 h.genericEasyConnCanvas = .hd
 precondition(h.plan(.easyConnGeneric)!.width==1280 && h.plan(.easyConnGeneric)!.height==720)
 h.genericEasyConnCanvas = .autoMatch; h.automotiveCanvas = .autoMatch
@@ -121,6 +152,20 @@ h.genericEasyConnCanvas = .hd; h.automotiveCanvas = .hd
 for mode in [MotorcycleProfile.automotiveEasyConn,.easyConnGeneric] {
  let p=h.plan(mode)!; precondition(p.width==1280 && p.height==720 && p.fps==25)
 }
+h.genericEasyConnCanvas = .autoMatch;h.automotiveCanvas = .autoMatch
+h.followsCarScreen=false
+for mode in [MotorcycleProfile.automotiveEasyConn,.easyConnGeneric] {
+ for tier in ProjectionConfigurationPolicy.ResolutionTier.allCases {
+  h.selectedResolutionTier=tier
+  for ratio in ProjectionConfigurationPolicy.aspectRatios {
+   h.selectedAspectRatio=ratio
+   let p=h.plan(mode)!,cap=ProjectionConfigurationPolicy.fallbackRaster(tier:tier)
+   let e=ProjectionConfigurationPolicy.fixedDisplaySize(area:cap.width*cap.height,ratio:ratio,maxWidth:3840,maxHeight:3840)
+   precondition((p.width,p.height)==e && !p.usesRequestedFullAreas)
+  }
+ }
+}
+print("PASS: actual common ratio/tier branch for both generic entries, legacy and current evidence preserved")
 print("PASS: current negotiated raster beats history; zero FPS never inherits stale report; manual raster retained")
 print("PASS: generic scope uses raw valid bounded raster, legacy/auto dedicated variants retain existing canvas")
 print("PASS: automotive actual auto/manual PXC-compatible raster branch, raw FPS/transport FPS separation, cache scope and media profile isolation")

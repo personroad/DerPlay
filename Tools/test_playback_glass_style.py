@@ -28,7 +28,7 @@ assert 'layer?.active = active' in refresh
 assert "configuration.baseBackgroundColor != color" in palette
 assert "button.backgroundColor = .clear" in palette.split("private func updatePlaybackBacking()", 1)[1].split("func updateButtonAppearance()", 1)[0]
 assert "private let playbackTitle" not in palette and "playbackTitle" not in palette
-assert "let iconSize = 30 - 6 * p" in palette
+assert "let iconSize: CGFloat = 30" in palette
 assert "button.setNeedsUpdateConfiguration()" in palette
 assert "playbackContent.alpha =" not in palette
 app = plistlib.loads((root / 'App/Info.plist').read_bytes())

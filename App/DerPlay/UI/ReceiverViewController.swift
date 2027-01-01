@@ -748,7 +748,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let connectionProfiles = DerPlayConnectionProfileStore()
     private var profileRefreshWork: DispatchWorkItem?
     private weak var profileNavigation: DerPlayGlassNavigationController?
-    private var opensSoftwareAfterConnectionClose = false
+    private var settingsLayerConnectionOnly = true
     private let homeControlProgressView = DerPlayHomeConnectionProgressView()
     private let homeControlModeTapButton = UIButton(type: .system)
     // One real, live home composition. UIKit rotates its ancestor; only its
@@ -1190,7 +1190,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var identity: AccessoryIdentity?
     private weak var derPlayIdentityPicker: UIDocumentPickerViewController?
     private var derPlayIdentityImporting = false
-    private var opensCertificateAfterConnectionClose = false
     private var running = false {
         didSet {
             if running { runningSince = ProcessInfo.processInfo.systemUptime }
@@ -1803,7 +1802,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         homeContainer.addSubview(scroll); scroll.addSubview(stack)
         playbackHomeSlot.translatesAutoresizingMaskIntoConstraints = false
         let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,
-            action: { [weak self] in self?.revealSettings() })
+            action: { [weak self] in self?.openHomeSettings(connectionOnly: false) })
         let connectionHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: true,
             action: { [weak self] in self?.openConnectionLayer() })
         let connectionButton = connectionHost.view!
@@ -1826,7 +1825,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         playbackRow.translatesAutoresizingMaskIntoConstraints = false
         let controlCard = DerPlayHomeControlCard(frame: .zero)
         homeControlCard = controlCard
-        controlCard.translatesAutoresizingMaskIntoConstraints = false
+        controlCard.translatesAutoresizingMaskIntoConstraints = true
         homeContainer.addSubview(controlCard)
         homeContainer.addSubview(playbackRow)
         // The control card mirrors the lock-screen player hierarchy: current
@@ -1895,10 +1894,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             rightControlGap.heightAnchor.constraint(equalToConstant: 1),
             leftControlGap.widthAnchor.constraint(greaterThanOrEqualToConstant: 12),
             rightControlGap.widthAnchor.constraint(equalTo: leftControlGap.widthAnchor),
-            controlCard.topAnchor.constraint(equalTo: playbackRow.topAnchor),
-            controlCard.bottomAnchor.constraint(equalTo: playbackRow.bottomAnchor),
-            controlCard.leadingAnchor.constraint(equalTo: playbackRow.leadingAnchor),
-            controlCard.trailingAnchor.constraint(equalTo: playbackRow.trailingAnchor)
+            // The existing card's frame is driven by the shared layer, anchored to playbackRow.
         ])
         connectionHost.didMove(toParent: self)
         settingsHost.didMove(toParent: self)
@@ -1955,14 +1951,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             homeColumnWidth
         ])
         // R518 persistent L2: one playback button, one panel, same upstream session.
-        homeContainer.addSubview(derPlayShell.persistentVideoHost)
-        let connectionLayer = derPlayShell.installConnectionLayer(in: homeContainer, button: startButton, homeSlot: playbackHomeSlot)
+        // Video remains above the scroll but below the expandable card and fixed controls.
+        homeContainer.insertSubview(derPlayShell.persistentVideoHost, belowSubview: controlCard)
+        let connectionLayer = derPlayShell.installConnectionLayer(in: homeContainer, button: startButton, homeSlot: playbackHomeSlot,
+            homeCard: controlCard, homeRow: playbackRow, progressLine: homeControlProgressView,
+            homeInfo: modeInfo, homeInfoTap: homeControlModeTapButton)
         connectionControlLayer = connectionLayer
         connectionLayer.isHomeLayoutAnimating = { [weak self] in self?.derPlayShell.isAnimatingHomePreview == true }
-        connectionLayer.onBeginOpening = { [weak self] in self?.prepareConnectionLayer() ?? false }
         connectionLayer.onClosed = { [weak self] in self?.finishConnectionLayer() }
         connectionLayer.canDrag = { [weak self] in
-            guard let self, !self.physicalSafeArea.isCalibrating, !self.opensCertificateAfterConnectionClose, self.presentedViewController == nil, self.fullscreenContainer == nil,
+            guard let self, !self.physicalSafeArea.isCalibrating, self.presentedViewController == nil, self.fullscreenContainer == nil,
                   self.pendingRootFullscreenEntry == nil, self.inlineGeometryTransitionID == nil else { return false }
             guard let navigation = self.settingsNavigation else { return true }
             return navigation.parent === self && navigation.presentedViewController == nil && navigation.transitionCoordinator == nil
@@ -2438,7 +2436,30 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return stored
     }
 
-    private func genericEasyConnCanvasMenu() -> ChoiceMenu {
+    // Old fixed rasters remain readable so existing favourites retain their exact geometry.
+    // The first explicit shared picture edit retires only the active mode's legacy override.
+    private var legacyGenericEasyConnRaster: (width: Int, height: Int)? {
+        guard let profile = outputMode.motorcycleProfile, profile.usesGenericEasyConnMedia else { return nil }
+        if profile.isAutomotiveEasyConn {
+            return automotiveCanvas == .autoMatch ? nil : automotiveCanvas.dimensions
+        }
+        return genericEasyConnCanvas == .autoMatch ? nil : genericEasyConnCanvas.dimensions
+    }
+    private func retireLegacyGenericEasyConnRaster() {
+        guard let profile = outputMode.motorcycleProfile, profile.usesGenericEasyConnMedia else { return }
+        if profile.isAutomotiveEasyConn {
+            UserDefaults.standard.set(AutomotiveEasyConnAdapter.Canvas.autoMatch.rawValue, forKey: AutomotiveEasyConnAdapter.canvasKey)
+        } else {
+            UserDefaults.standard.set(EasyConnGenericCanvas.autoMatch.rawValue, forKey: "derplay.genericEasyConn.canvas.\(outputMode.rawValue)")
+        }
+    }
+    @objc private func sharedRasterSettingChanged() {
+        guard !running, !waitingForNetwork else { return }
+        retireLegacyGenericEasyConnRaster()
+        displaySettingChanged()
+    }
+
+    private func legacyEasyConnCanvasMenu() -> ChoiceMenu {
         let mode = outputMode
         let menu = ChoiceMenu(items: EasyConnGenericCanvas.allCases.map(\.title))
         menu.selectedSegmentIndex = genericEasyConnCanvas.rawValue
@@ -2555,23 +2576,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             })]
         }
     }
-    private func automotiveChoiceMenu(canvas: Bool) -> ChoiceMenu {
-        let menu = ChoiceMenu(items: canvas ? AutomotiveEasyConnAdapter.Canvas.allCases.map(\.title) : ["30 FPS", "60 FPS", "自动匹配帧率"], wrapsTitle: canvas)
-        if canvas { menu.leadingGroups = [.init(title: "", indices: [AutomotiveEasyConnAdapter.Canvas.autoMatch.rawValue])] }
-        menu.selectedSegmentIndex = canvas ? automotiveCanvas.rawValue : (automotiveAutomaticFPS ? 2 : (automotiveFPS == 60 ? 1 : 0))
+    private func automotiveFPSMenu() -> ChoiceMenu {
+        let menu = ChoiceMenu(items: ["30 FPS", "60 FPS", "自动匹配帧率"])
+        menu.selectedSegmentIndex = automotiveAutomaticFPS ? 2 : (automotiveFPS == 60 ? 1 : 0)
         menu.isEnabled = connectionSettingsEditable
         menu.addAction(UIAction { [weak self, weak menu] _ in
             guard let self, let menu, self.connectionSettingsEditable, self.outputMode == .automotiveEasyConn else { return }
-            if canvas {
-                guard let value = AutomotiveEasyConnAdapter.Canvas(rawValue: menu.selectedSegmentIndex) else { return }
-                UserDefaults.standard.set(value.rawValue, forKey: AutomotiveEasyConnAdapter.canvasKey)
-            } else {
-                UserDefaults.standard.set(menu.selectedSegmentIndex == 2 ? 0 : (menu.selectedSegmentIndex == 1 ? 60 : 30), forKey: AutomotiveEasyConnAdapter.fpsKey)
-            }
+            UserDefaults.standard.set(menu.selectedSegmentIndex == 2 ? 0 : (menu.selectedSegmentIndex == 1 ? 60 : 30), forKey: AutomotiveEasyConnAdapter.fpsKey)
             self.updateVideoAspect()
             self.reloadVisibleSettings()
         }, for: .valueChanged)
-        return pendingChoice(menu, key: "automotiveCanvas.\(canvas)")
+        return pendingChoice(menu, key: "automotiveCanvas.false")
     }
 
     // CarLife reports its requested raster after the source has started on
@@ -2634,49 +2649,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
             return DisplayPlan(width: 800, height: 400, fps: 30, codec: .h264, physicalWidthMM: icon)
         }
-        if let profile = outputMode.motorcycleProfile {
+        let genericEasyConn = outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true
+        if let profile = outputMode.motorcycleProfile, !genericEasyConn {
             let icon = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
-            if profile.isAutomotiveEasyConn {
-                // Keep the peer's raw request as evidence, but match the actual PXC
-                // negotiated raster where possible to avoid a known second scaling pass.
-                let raw = automotiveCanvas == .autoMatch
-                    ? EasyConnGenericCanvasMemory.learned(ssid: ssidField.text, rawRequest: true) : nil
-                let matched = automotiveCanvas == .autoMatch && easyConnCurrentRequest != nil
-                    ? easyConnCurrentRequest.map { (width: $0.width, height: $0.height) }
-                    : raw.flatMap { request in
-                        EasyConnGenericCanvasMemory.captureRaster(requestedWidth: request.width, requestedHeight: request.height)
-                    }
-                let peerSize = matched ?? (raw == nil ? AutomotiveEasyConnAdapter.resolvedCanvas(automotiveCanvas) : automotiveCanvas.dimensions)
-                let size = automotiveCanvas == .autoMatch
-                    ? (ProjectionConfigurationPolicy.tieredRaster(width: peerSize.width, height: peerSize.height, tier: selectedResolutionTier) ?? peerSize)
-                    : peerSize
-                let rawFPS = (matched != nil || automotiveAutomaticFPS) && automotiveCanvas != .experimental4032
-                    ? (easyConnCurrentRequest != nil ? easyConnCurrentRequest.flatMap { $0.fps > 0 ? $0.fps : nil }
-                       : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
-                let fpsLimit = automotiveCanvas.sourceFPS(preferred: automotiveFPS)
-                let fps = min(fpsLimit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: fpsLimit))
-                return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: genericNativeCodecDecision().codec, physicalWidthMM: icon,
-                    usesRequestedFullAreas: matched != nil, rawFPS: rawFPS)
-            }
             if profile.isGenericEasyConn {
-                let raw = profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch
-                    ? EasyConnGenericCanvasMemory.learned(ssid: ssidField.text, rawRequest: true) : nil
-                let matched = profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch && easyConnCurrentRequest != nil
-                    ? easyConnCurrentRequest.map { (width: $0.width, height: $0.height) }
-                    : raw.flatMap { request in
-                        EasyConnGenericCanvasMemory.captureRaster(requestedWidth: request.width, requestedHeight: request.height)
-                    }
-                let peerSize = matched ?? (profile == .easyConnGeneric ? genericEasyConnCanvas.dimensions : genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text))
-                let size = profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch
-                    ? (ProjectionConfigurationPolicy.tieredRaster(width: peerSize.width, height: peerSize.height, tier: selectedResolutionTier) ?? peerSize)
-                    : peerSize
-                let rawFPS = profile == .easyConnGeneric && (matched != nil || genericEasyConnAutomaticFPS)
-                    ? (easyConnCurrentRequest != nil ? easyConnCurrentRequest.flatMap { $0.fps > 0 ? $0.fps : nil }
-                       : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
-                let fpsLimit = profile == .easyConnGeneric ? genericEasyConnFPSLimit : 30
-                let fps = min(fpsLimit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: fpsLimit))
-                return DisplayPlan(width: size.width, height: size.height, fps: fps, codec: profile == .easyConnGeneric ? genericNativeCodecDecision().codec : .h264, physicalWidthMM: icon,
-                    usesRequestedFullAreas: matched != nil, rawFPS: rawFPS)
+                // Named legacy/auto compatibility configurations keep their old raster and 30 FPS.
+                let size = genericEasyConnCanvas.resolvedDimensions(ssid: ssidField.text)
+                return DisplayPlan(width: size.width, height: size.height, fps: 30, codec: .h264, physicalWidthMM: icon)
             }
             let learned = profile.motoplaySourceCanvas(ssid: ssidField.text ?? "")
             return DisplayPlan(width: learned?.width ?? profile.width, height: learned?.height ?? profile.height, fps: 30, codec: .h264, physicalWidthMM: icon)
@@ -2722,7 +2701,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         var capArea = cap.width * cap.height
         if lightLevel >= 2 { capArea = min(capArea, 1280 * 720) }
         // The preset/fallback budget is not the automatic reported raster limit.
-        if outputMode != .browser && outputMode != .carLife { capArea = min(capArea, 1920 * 1080) }
+        if outputMode != .browser && outputMode != .carLife && !genericEasyConn { capArea = min(capArea, 1920 * 1080) }
         var usesRequestedFullAreas = false
         var usesReportedRaster = false
         var reportedRaster: (width: Int, height: Int)?
@@ -2744,6 +2723,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 usesRequestedFullAreas = true
             }
         }
+        if genericEasyConn, followsCarScreen, legacyGenericEasyConnRaster == nil {
+            let current = easyConnCurrentRequest.map { (width: $0.width, height: $0.height) }
+            let learned = EasyConnGenericCanvasMemory.learned(ssid: ssidField.text, rawRequest: true)
+            if let peer = current ?? learned,
+               let capture = EasyConnGenericCanvasMemory.captureRaster(requestedWidth: peer.width, requestedHeight: peer.height),
+               let raster = ProjectionConfigurationPolicy.tieredRaster(width: capture.width, height: capture.height, tier: selectedResolutionTier) {
+                reportedRaster = raster
+                usesRequestedFullAreas = true
+            }
+        }
         if let raster = reportedRaster {
             // Do not apply a manual pixel budget or the landscape 1080 ceiling
             // to a known compatible automatic report.
@@ -2758,7 +2747,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 width = screen.width; height = screen.height
             }
             var scale = min(1, (Double(capArea) / Double(width * height)).squareRoot(), 3840 / Double(max(width, height)))
-            if outputMode != .browser && outputMode != .carLife {
+            if outputMode != .browser && outputMode != .carLife && !genericEasyConn {
                 scale = min(scale, 1920 / Double(width), 1080 / Double(height))
             }
             width = max(320, Int(Double(width) * scale) / 2 * 2); height = max(320, Int(Double(height) * scale) / 2 * 2)
@@ -2769,8 +2758,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         if !followsCarScreen, let ratio = selectedAspectRatio {
             (width, height) = ReceiverConfiguration.fixedDisplaySize(area: capArea, ratio: ratio,
-                maxWidth: outputMode == .browser || outputMode == .carLife ? 3840 : 1920,
-                maxHeight: outputMode == .browser || outputMode == .carLife ? 3840 : 1080)
+                maxWidth: outputMode == .browser || outputMode == .carLife || genericEasyConn ? 3840 : 1920,
+                maxHeight: outputMode == .browser || outputMode == .carLife || genericEasyConn ? 3840 : 1080)
+        }
+        if genericEasyConn, let legacy = legacyGenericEasyConnRaster {
+            (width, height) = (legacy.width, legacy.height)
+            usesRequestedFullAreas = false
         }
         // R518 automatic local geometry: canvas ratio comes from the screen,
         // even before an inset measurement. Original ratio fitter, local only.
@@ -2818,7 +2811,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
         }
         if lightLevel >= 1 { fps = min(fps, 30) }
-        if outputMode != .browser && outputMode != .carLife { fps = min(fps, 30) }
+        if outputMode != .browser && outputMode != .carLife && !genericEasyConn { fps = min(fps, 30) }
+        if genericEasyConn {
+            let automotive = outputMode.motorcycleProfile?.isAutomotiveEasyConn == true
+            let limit = automotive ? automotiveCanvas.sourceFPS(preferred: automotiveFPS) : genericEasyConnFPSLimit
+            let automatic = automotive ? automotiveAutomaticFPS : genericEasyConnAutomaticFPS
+            rawFPS = (automatic || reportedRaster != nil) && (!automotive || automotiveCanvas != .experimental4032)
+                ? (easyConnCurrentRequest != nil ? easyConnCurrentRequest.flatMap { $0.fps > 0 ? $0.fps : nil }
+                   : EasyConnGenericCanvasMemory.requestedFPS(ssid: ssidField.text)) : nil
+            fps = min(limit, ProjectionConfigurationPolicy.preferredReportedFPS(rawFPS, fallback: limit))
+        }
         let hasReportedFPS = rawFPS.map { $0 > 0 } ?? false
         let codec = genericNativeCodecDecision().codec
         let iconWidth = ProjectionDisplayCompatibility.defaultWidthPhysicalMM
@@ -3502,8 +3504,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 config.genericEasyConnAutomaticFPS = automotiveAutomaticFPS && automotiveCanvas != .experimental4032
             }
             if profile.usesGenericEasyConnMedia {
-                let autoMatch = profile.isAutomotiveEasyConn ? automotiveCanvas == .autoMatch
-                    : (profile == .easyConnGeneric && genericEasyConnCanvas == .autoMatch)
+                let autoMatch = followsCarScreen && legacyGenericEasyConnRaster == nil
                 config.easyConnCanvasPreflightEnabled = modeControl.selectedSegmentIndex == 1 && autoMatch
                 config.easyConnResolutionTier = selectedResolutionTier
             }
@@ -5957,9 +5958,12 @@ extension ReceiverViewController {
             BrowserPerformance(rawValue: display.browserPerformance) ?? .auto) ?? 0
         autoRestartSwitch.isOn = display.autoRestart
         showTouchesSwitch.isOn = display.showTouches
-        let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl,
+        let displayControls: [UIControl] = [frameRateControl, codecControl,
                                             performanceControl, autoRestartSwitch, showTouchesSwitch]
-        if installActions { displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) } }
+        if installActions {
+            displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) }
+            [resolutionControl, aspectRatioControl, sizeModeControl].forEach { $0.addTarget(self, action: #selector(sharedRasterSettingChanged), for: .valueChanged) }
+        }
         passwordField.isSecureTextEntry = true
         httpsMode.selectedSegmentIndex = HTTPSConfiguration.mode.rawValue
         if installActions { httpsMode.addTarget(self, action: #selector(httpsModeChanged), for: .valueChanged) }
@@ -6390,8 +6394,7 @@ extension ReceiverViewController {
         UserDefaults.standard.set(nameField.text ?? "DerPlay", forKey: "receiverName")
     }
 
-    /// General settings stay in L3. Connection repair and its deep links belong
-    /// to the existing R518 L2 layer, using the original upstream settings pages.
+    /// Both settings roots and their deep links use the same expanded home card.
     func revealSettings(wifi: Bool = false, output: Bool = false, vehicle: Bool = false,
                         connection: Bool = false, certificate: Bool = false) {
         guard !physicalSafeArea.isCalibrating, fullscreenContainer == nil, viewIfLoaded?.window != nil else { return }
@@ -6417,8 +6420,9 @@ extension ReceiverViewController {
         switch action {
         case .none: return
         case .closeConnectionForCertificate:
-            opensCertificateAfterConnectionClose = true
-            closeConnectionLayer()
+            guard let navigation, navigation.topViewController?.title != CWL("MFi 证书管理") else { return }
+            switchSettingsRoot(connectionOnly: false, navigation: navigation)
+            navigation.pushViewController(derPlayIdentityPage(), animated: true)
         case .pushCertificate:
             guard let navigation else { return }
             navigation.view.endEditing(true)
@@ -6427,7 +6431,8 @@ extension ReceiverViewController {
         case .showConnection(let target, let embedded):
             guard let navigation else { return }
             navigation.view.endEditing(true)
-            navigation.popToRootViewController(animated: false)
+            if embedded { switchSettingsRoot(connectionOnly: true, navigation: navigation) }
+            else { navigation.popToRootViewController(animated: false) }
             if let page = destination(target) { navigation.pushViewController(page, animated: true) }
             else if !embedded { navigation.pushViewController(rootSettingsPage(connectionOnly: true), animated: true) }
         case .openConnection(let target):
@@ -6435,12 +6440,9 @@ extension ReceiverViewController {
             if let page = destination(target) { navigation.pushViewController(page, animated: false) }
             connectionControlLayer?.setExpanded(true)
         case .openGeneral(let certificate):
-            view.endEditing(true)
-            let navigation = derPlayShell.makeSettingsSheet(root: rootSettingsPage())
-            navigation.presentationController?.delegate = self
+            guard prepareConnectionLayer(connectionOnly: false), let navigation = settingsNavigation else { return }
             if certificate { navigation.pushViewController(derPlayIdentityPage(), animated: false) }
-            settingsNavigation = navigation
-            present(navigation, animated: true)
+            connectionControlLayer?.setExpanded(true)
         }
     }
 
@@ -6759,20 +6761,39 @@ extension ReceiverViewController {
         }
     }
 
-    private func openConnectionLayer() {
-        if prepareConnectionLayer() { connectionControlLayer?.setExpanded(true) }
+    private func openConnectionLayer() { openHomeSettings(connectionOnly: true) }
+
+    private func openHomeSettings(connectionOnly: Bool) {
+        guard activeWiFiForm == nil, !physicalSafeArea.isCalibrating, fullscreenContainer == nil,
+              presentedViewController == nil else { return }
+        if let navigation = settingsNavigation {
+            guard navigation.parent === self, navigation.presentedViewController == nil,
+                  navigation.transitionCoordinator == nil, connectionControlLayer?.acceptsPlaybackTap == true else { return }
+            if settingsLayerConnectionOnly == connectionOnly { closeConnectionLayer() }
+            else { switchSettingsRoot(connectionOnly: connectionOnly, navigation: navigation) }
+        } else if prepareConnectionLayer(connectionOnly: connectionOnly) { connectionControlLayer?.setExpanded(true) }
     }
 
-    private func prepareConnectionLayer() -> Bool {
+    private func switchSettingsRoot(connectionOnly: Bool, navigation: UINavigationController) {
+        navigation.view.endEditing(true)
+        settingsLayerConnectionOnly = connectionOnly
+        let root = rootSettingsPage(connectionOnly: connectionOnly)
+        root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.closeConnectionLayer() })
+        navigation.setViewControllers([root], animated: false)
+    }
+
+    private func prepareConnectionLayer(connectionOnly: Bool = true) -> Bool {
         guard !physicalSafeArea.isCalibrating, settingsNavigation == nil, presentedViewController == nil,
               fullscreenContainer == nil, let layer = connectionControlLayer else { return false }
         view.endEditing(true)
-        let root = rootSettingsPage(connectionOnly: true)
+        settingsLayerConnectionOnly = connectionOnly
+        let root = rootSettingsPage(connectionOnly: connectionOnly)
         let navigation = derPlayShell.embedConnectionSettings(root: root, on: self, layer: layer) { [weak self] in
             self?.closeConnectionLayer()
         }
         settingsNavigation = navigation
-        layer.panelHeight = navigation.resolvedHeight(maximum: max(1, view.bounds.height - view.safeAreaInsets.top))
+        // Both roots and every child scroll inside the same safe-area envelope.
+        layer.panelHeight = max(1, view.bounds.height - view.safeAreaInsets.top)
         return true
     }
 
@@ -6788,16 +6809,6 @@ extension ReceiverViewController {
         derPlayShell.detachConnectionSettings(navigation, layer: connectionControlLayer)
         settingsNavigation = nil
         settingsDismissed()
-        if opensSoftwareAfterConnectionClose {
-            opensSoftwareAfterConnectionClose = false
-            revealSettings()
-            return
-        }
-        if opensCertificateAfterConnectionClose {
-            opensCertificateAfterConnectionClose = false
-            revealSettings(certificate: true)
-            return
-        }
         if pendingFullscreenAfterConnectionClose {
             pendingFullscreenAfterConnectionClose = false
             if running, displayedVideo { showFullscreen() }
@@ -7095,8 +7106,9 @@ extension ReceiverViewController {
                     .action(CWL("软件设置"), icon: ("gearshape", .systemGray)) { [unowned self] in
                         if self.settingsNavigation?.parent === self {
                             guard self.settingsNavigation?.transitionCoordinator == nil, self.settingsNavigation?.presentedViewController == nil else { return }
-                            self.opensSoftwareAfterConnectionClose = true
-                            self.closeConnectionLayer()
+                            if let navigation = self.settingsNavigation {
+                                self.switchSettingsRoot(connectionOnly: false, navigation: navigation)
+                            }
                         } else { self.settingsNavigation?.popToRootViewController(animated: true) }
                     }
                 ]))
@@ -7203,7 +7215,7 @@ extension ReceiverViewController {
             guard let self, let menu, !self.running, !self.waitingForNetwork else { return }
             self.sizeModeControl.selectedSegmentIndex = menu.selectedSegmentIndex == 0 ? 0 : 1
             if menu.selectedSegmentIndex > 0 { self.aspectRatioControl.selectedSegmentIndex = menu.selectedSegmentIndex - 1 }
-            self.displaySettingChanged()
+            self.sharedRasterSettingChanged()
         }, for: .valueChanged)
         return pendingChoice(menu, key: "pictureRatio")
     }
@@ -7359,6 +7371,7 @@ extension ReceiverViewController {
 
     private func applySoftwareAppearance() {
         derPlayAppearance.applySoftwareAppearance(to: self, settings: settingsNavigation)
+        connectionControlLayer?.refreshAppearance()
     }
 
     private func setPlaybackActionTitle(_ title: String) {
@@ -7563,20 +7576,13 @@ extension ReceiverViewController {
             let canvas = importedVehicle.declaredSourceCanvas
             return [SettingsSection(importedVehicle.displayName, [.info(CWL("车机画面"), "\(canvas.width)×\(canvas.height) · H.264")])]
         }
-        if let profile = outputMode.motorcycleProfile {
+        let genericEasyConn = outputMode.motorcycleProfile?.usesGenericEasyConnMedia == true
+        if let profile = outputMode.motorcycleProfile, !genericEasyConn {
             var rows: [SettingsRow] = [.info(CWL("车机画面"), profile.detail)]
-            if profile.isAutomotiveEasyConn {
-                rows = [.info("亿连画面", profile.detail)]
-                rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), automotiveChoiceMenu(canvas: true)))
-                rows.append(.control("亿连协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), automotiveChoiceMenu(canvas: false)))
-            }
             if profile.isGenericEasyConn {
-                rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), genericEasyConnCanvasMenu()))
+                rows.append(.control("初始 CarPlay 画布", icon: ("rectangle", .systemBlue), legacyEasyConnCanvasMenu()))
             }
-            if profile == .easyConnGeneric {
-                rows.append(.control("亿连协商帧率上限", icon: ("gauge.with.dots.needle.67percent", .systemOrange), pendingChoice(easyConnFPSControl)))
-            }
-            return [SettingsSection(profile.title, footer: profile.isAutomotiveEasyConn ? CWL("自动画布在首次协商后、下次正常启动时生效。") : nil, rows)]
+            return [SettingsSection(profile.title, rows)]
         }
         if let cfmoto = cfmotoProfile {
             let name = outputMode == .cfmoto5 ? CWL("春风 5 寸") : CWL("春风 6.2 寸")
@@ -7651,6 +7657,19 @@ extension ReceiverViewController {
         if UIDevice.current.userInterfaceIdiom == .pad, modeControl.selectedSegmentIndex != 2 {
             size.append(.control(CWL("CarPlay 方向"), icon: ("rotate.right.fill", .systemGreen), pendingChoice(orientationControl)))
         }
+        if genericEasyConn, let legacy = legacyGenericEasyConnRaster {
+            size.append(.info("旧版固定画布", "\(legacy.width)×\(legacy.height)"))
+            size.append(.action("使用通用画面设置", icon: ("arrow.uturn.backward", .systemBlue)) { [weak self] in
+                guard let self, self.canEditNextConnectionSettings else { return }
+                if self.usesPendingConnectionSettings {
+                    let mode = self.outputMode
+                    self.stageConnectionSetting("sharedRaster.\(mode.rawValue)", current: false, value: true) { [weak self] _ in
+                        guard let self, self.outputMode == mode else { return }
+                        self.sharedRasterSettingChanged()
+                    }
+                } else { self.sharedRasterSettingChanged() }
+            })
+        }
         var videoRows: [SettingsRow] = []
         if outputMode == .browser {
             videoRows.append(.control(CWL("视频编码"), icon: ("film.fill", .systemIndigo), pendingChoice(codecControl)))
@@ -7659,6 +7678,10 @@ extension ReceiverViewController {
         }
         if outputMode == .carLinkDirect {
             videoRows.append(.info(CWL("视频帧率"), CWL("最高 30 FPS")))
+        } else if genericEasyConn {
+            let control = outputMode.motorcycleProfile?.isAutomotiveEasyConn == true
+                ? automotiveFPSMenu() : pendingChoice(easyConnFPSControl)
+            videoRows.append(.control(CWL("视频帧率"), icon: ("gauge.with.dots.needle.67percent", .systemOrange), control))
         } else {
             videoRows.append(.control(CWL("视频帧率"), icon: ("gauge.with.dots.needle.67percent", .systemOrange), pendingChoice(frameRateControl)))
         }
@@ -7670,7 +7693,7 @@ extension ReceiverViewController {
                 : usesLocalPhoneAutoGeometry ? CWL("本机屏幕自动匹配") : followsCarScreen
                 ? (outputMode == .carLinkDirect ? CWL("CarLink 使用本机画布预设；标准档以原有预设为基准。") : CWL("标准：使用车机上报尺寸；低清/高清：在同一分辨率等级中下调/上调一档，并保持画面比例。尚无有效报告时，以 720P 备用画布为标准档基准。"))
                 : CWL("标准档以当前基准分辨率为准；低清/高清上下调整一档并保持画面比例。2K/4K 会增加发热和带宽。"))
-                + (!followsCarScreen && outputMode != .browser && outputMode != .carLife ? CWL("\n此输出受 1920×1080 限制，较长的竖屏比例以实际尺寸为准。") : ""), size),
+                + (!followsCarScreen && outputMode != .browser && outputMode != .carLife && !genericEasyConn ? CWL("\n此输出受 1920×1080 限制，较长的竖屏比例以实际尺寸为准。") : ""), size),
             SettingsSection(videoRows)
         ]
         if let editingLockedFooter { sections.append(SettingsSection(footer: editingLockedFooter, [])) }

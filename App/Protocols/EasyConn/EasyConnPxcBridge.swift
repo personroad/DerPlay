@@ -54,6 +54,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private let automaticProfile: Bool
     private let usesAdvancedEasyConnProfile: Bool
     private let remembersGenericCanvas: Bool
+    private var invalidTouchReported = false
     private let rawGenericCanvas: Bool
     private let nativeCanvasSelection: (@Sendable (ProjectionVideoFormat) -> ProjectionVideoFormat)?
     private let legacyCaptureCanvas: ProjectionCanvas?
@@ -199,6 +200,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         // Sparse native CarPlay output must not drive an instrument stall watchdog.
         if rawGenericCanvas {
             options.reconnectOnMissingStreamingFrames = false
+            options.clampTouchesToCanvas = false // Reject malformed generic coordinates before HID; dedicated profiles unchanged.
             options.replyToEmptyVideoPull = true
             options.protectTelephonyLaneFromProgram = true
             log("亿连通用：114无新帧时采用AA-Bridge兼容零长度应答，非视频帧；Wi-Fi车机适用性待验证")
@@ -299,7 +301,11 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         switch event {
         case .state(let state):
             stateText = state.description
-            if rawGenericCanvas, case .reconnecting = state { acknowledgedCanvas = nil; requestedH264 = nil }
+            if rawGenericCanvas, case .reconnecting = state {
+                acknowledgedCanvas = nil; requestedH264 = nil; invalidTouchReported = false
+                touchState.reset()
+                if let canvas { touchUpdate = ([], canvas) }
+            }
             message = "[EasyConn 阶段] \(state.description)"
             if case .failed(let error) = state {
                 // OpenCfMoto deliberately re-arms dashNotFound/lostLink/local-network failures
@@ -321,16 +327,25 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 if let canvas { touchUpdate = ([], canvas) }
             }
         case .canvas(let value):
+            if rawGenericCanvas, acknowledgedCanvas != value {
+                if touchState.count > 0, let canvas { touchUpdate = ([], canvas) }
+                touchState.reset(); invalidTouchReported = false
+            }
             acknowledgedCanvas = value
             canvas = value
             learnedCanvas = value
         case .mediaStarted: started = true
         case .touch(let touch):
-            guard let canvas, let points = touchState.update(touch, canvas: canvas) else {
-                condition.unlock()
-                return
+            guard let canvas = rawGenericCanvas ? acknowledgedCanvas : canvas else { condition.unlock(); return }
+            if rawGenericCanvas, !invalidTouchReported, touch.action != .up, !EasyConnTouchState.inside(touch, canvas: canvas) {
+                invalidTouchReported = true
+                let signedX = Int(Int16(bitPattern: UInt16(truncatingIfNeeded: touch.x)))
+                let signedY = Int(Int16(bitPattern: UInt16(truncatingIfNeeded: touch.y)))
+                message = "亿连触摸坐标越界：raw=\(touch.x),\(touch.y) signed16=\(signedX),\(signedY) REQ16=\(canvas.requestedWidth)x\(canvas.requestedHeight) RLY17=\(canvas.width)x\(canvas.height)；拒绝无效触点，车机坐标变换未验证"
             }
-            touchUpdate = (points, canvas)
+            if let points = touchState.update(touch, canvas: canvas, strictBounds: rawGenericCanvas) {
+                touchUpdate = (points, canvas)
+            }
         case .steering(let action):
             condition.unlock()
             onSteering?(action)

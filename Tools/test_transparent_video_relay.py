@@ -18,7 +18,7 @@ assert branch.index('if coreOwnsGenericPulls { continue }') < branch.index('try 
 assert 'try conn.checkHealth()' in s[s.index('while active {',s.index('let usesPacedFrameReplies')):a]
 assert 'openCfMotoRevision: revision' in s[b:b+500]
 bridge=(r/'App/Protocols/EasyConn/EasyConnPxcBridge.swift').read_text()
-assert 'if rawGenericCanvas {\n            options.reconnectOnMissingStreamingFrames = false\n            options.replyToEmptyVideoPull = true' in bridge
+generic=bridge[bridge.index('if rawGenericCanvas {\n            options.reconnectOnMissingStreamingFrames'):bridge.index('if rawGenericCanvas, let select')]; assert 'options.reconnectOnMissingStreamingFrames = false' in generic and 'options.replyToEmptyVideoPull = true' in generic and 'options.clampTouchesToCanvas = false' in generic
 core=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link'
 handler=(core/'MediaChannelHandler.swift').read_text()
 assert 'min(framePullTimeout, 0.2)' in handler

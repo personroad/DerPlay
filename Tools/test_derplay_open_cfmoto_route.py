@@ -57,7 +57,7 @@ assert "resolving.isEmpty" in discovery and "endCollectionWindow()" in discovery
 assert "Bonjour + 网关探测 + 同网段备用端口扫描" in bridge
 assert "AutomotiveEasyConnAdapter.allowsOutput(width: next.width, height: next.height)" in bridge
 assert "240...2160" not in bridge
-assert "case .touch(let touch)" in bridge and "touchState.update(touch, canvas: canvas)" in bridge
+assert "case .touch(let touch)" in bridge and "touchState.update(touch, canvas: canvas, strictBounds: rawGenericCanvas)" in bridge
 assert "EasyConnGenericCanvasMemory.save" in bridge and "learnedCanvas.width" in bridge
 assert "ssid: configuration.ssid" in receiver
 assert "handleOpenCfMotoTouches" in output and "onEasyConnTouches" in output

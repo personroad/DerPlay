@@ -44,8 +44,14 @@ struct View { var window:Window? }
 struct Physical { var ratio:(width:Int,height:Int)?; func canvasRatio(scene:Scene?,localOnly:Bool,viewAreaIsFull:Bool)->(width:Int,height:Int)?{ratio} }
 struct Field { var text:String? }
 struct CarScreen { let width:Int; let height:Int; let refreshHz:Int; let supportsH265:Bool; let legacyWidthMM:Int? }
-enum Mode {case browser,carLife}
+enum Mode {case browser,carLife; var motorcycleProfile:MotorcycleProfile? {nil} }
+// Generic-only state is unreachable in this standard non-EasyConn fixture.
+struct EasyConnGenericCanvasMemory { static func learned(ssid:String?,rawRequest:Bool)->(width:Int,height:Int)? {nil}; static func requestedFPS(ssid:String?)->Int?{nil};static func captureRaster(requestedWidth:Int,requestedHeight:Int)->(width:Int,height:Int)?{nil} }
+enum AutoCanvas {case autoMatch,experimental4032;func sourceFPS(preferred:Int)->Int{preferred}}
+extension MotorcycleProfile {var isAutomotiveEasyConn:Bool {self == .automotiveEasyConn}}
 struct Host {
+ var genericEasyConn=false, legacyGenericEasyConnRaster:(width:Int,height:Int)?
+ var easyConnCurrentRequest:ProjectionVideoFormat?, automotiveCanvas=AutoCanvas.autoMatch, automotiveFPS=30, genericEasyConnFPSLimit=30, automotiveAutomaticFPS=false, genericEasyConnAutomaticFPS=false
  var outputMode=Mode.browser, isLocalCarPlayOnly=false, usesLocalPhoneAutoGeometry=false, followsCarScreen=true
  var reportedH264:Bool?=true, reportedH265:Bool?=true, reportedScreen:CarScreen?
  var carLifeCurrentRequest:ProjectionVideoFormat?

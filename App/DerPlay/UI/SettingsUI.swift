@@ -510,9 +510,9 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
               let navigation = navigationController as? DerPlayGlassNavigationController,
               navigation.topViewController === self else { return }
         let bar = navigation.navigationBar.convert(navigation.navigationBar.bounds, to: view)
-        // The embedded connection navigation starts below its custom grabber;
-        // the modal general navigation starts at the system sheet's content top.
-        let host = navigation.reservesConnectionPlayback ? navigation.view.superview : navigation.view
+        // Embedded settings start below the card grabber; other modal pages
+        // start at their system sheet content top.
+        let host = navigation.usesEmbeddedSettings ? navigation.view.superview : navigation.view
         guard let host, bar.height > 0 else { return }
         let headerTop = host.convert(CGPoint(x: host.bounds.minX, y: host.bounds.minY), to: view).y
         let safeTop = view.safeAreaLayoutGuide.layoutFrame.minY
