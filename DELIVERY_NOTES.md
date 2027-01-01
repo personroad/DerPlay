@@ -1,3 +1,7 @@
+# Build285
+
+原生 Clear 色调、保留主页背景元素、菜单原生开关候选修复与有界诊断。详见 `docs/Build285-Tasks.md`；正式编译和真机待验。
+
 # Build284 最新交付
 
 详见 `docs/Build284-Tasks.md`（原38项任务及历史状态不变）。

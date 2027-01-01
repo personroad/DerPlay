@@ -1,3 +1,8 @@
+## 0.9.9 Build285
+
+- Remove the failed local backing; retain one tinted native Clear glass surface and underlying home elements. Improve embedded menu contrast and native switch geometry.
+- Add bounded startup, artwork render and menu motion observations; Apple Full and device acceptance pending.
+
 ## 0.9.9 Build284
 
 - Keep the selected native glass style across expansion; add local adaptive contrast backing and stronger secondary menu ink.

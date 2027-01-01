@@ -36,8 +36,21 @@ import CoreImage
     static let glassMenuSecondaryInk = UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.92 : 0.08, alpha: 1)
     }
-    static let glassMenuBackdropTint = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .black : .white
+    // Native tint, not a literal opacity or a separate backing. Use the same
+    // tint on both endpoints so the material never changes during expansion.
+    static let clearGlassTint = UIColor.black.withAlphaComponent(0.15)
+    static var usesTintedClearHomeGlass: Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macCatalyst 26.0, *), !settingsNeedsOpaqueSurface {
+            return !UserDefaults.standard.bool(forKey: DerPlayHomeControlCard.regularGlassPreferenceKey)
+        }
+        #endif
+        return false
+    }
+    static var embeddedMenuAppearance: UIUserInterfaceStyle {
+        // The approved artwork field is dark; use semantic light ink for the
+        // tinted Clear menu only. Do not override the glass or root appearance.
+        usesTintedClearHomeGlass ? .dark : DerPlaySoftwareAppearance.saved().style
     }
     static var nativeSettingsNavigation: Bool {
         #if compiler(>=6.2)
@@ -128,7 +141,6 @@ import CoreImage
 @MainActor final class DerPlayHomeControlCard: UIView {
     static let regularGlassPreferenceKey = "derplay.homeRegularGlass"
     private let material = UIVisualEffectView(effect: nil)
-    private let readabilityBackdrop = UIView()
     private let radius: CGFloat = 32
     private var settingsExpanded = false
     private var materialTransitionActive = false
@@ -143,15 +155,6 @@ import CoreImage
         accessibilityElementsHidden = true
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
-        // One noninteractive, local contrast backing UNDER the glass, not an
-        // overlay over its optical edges or another visual effect view.
-        readabilityBackdrop.backgroundColor = DerPlayGlassPalette.glassMenuBackdropTint
-        readabilityBackdrop.isUserInteractionEnabled = false
-        readabilityBackdrop.accessibilityElementsHidden = true
-        readabilityBackdrop.layer.cornerRadius = 24
-        readabilityBackdrop.layer.cornerCurve = .continuous
-        readabilityBackdrop.alpha = 0
-        addSubview(readabilityBackdrop)
         material.isUserInteractionEnabled = false
         material.translatesAutoresizingMaskIntoConstraints = false
         addSubview(material)
@@ -171,15 +174,6 @@ import CoreImage
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func refreshGlassStyle() { refreshMaterial() }
-
-    func setMenuReadability(height: CGFloat, progress: CGFloat, appearance: UIUserInterfaceStyle) {
-        readabilityBackdrop.overrideUserInterfaceStyle = appearance
-        readabilityBackdrop.frame = CGRect(x: 8, y: 8, width: max(0, bounds.width - 16),
-                                           height: max(0, height - 16))
-        // Initial contrast budget for bright/dark artwork; actual optical output
-        // is system-dependent. Only the scrolling menu area is backed.
-        readabilityBackdrop.alpha = 0.62 * min(1, max(0, progress))
-    }
 
     // The same effect view and corner configuration survive both endpoints.
     // Call from the geometry animator, never before its first frame.
@@ -216,20 +210,20 @@ import CoreImage
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
             let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
-            readabilityBackdrop.isHidden = regular
             if nativeRegular == nil {
                 material.clipsToBounds = false
                 material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
             }
             if nativeRegular != regular {
-                material.effect = UIGlassEffect(style: regular ? .regular : .clear)
+                let glass = UIGlassEffect(style: regular ? .regular : .clear)
+                if !regular { glass.tintColor = DerPlayGlassPalette.clearGlassTint }
+                material.effect = glass
                 nativeRegular = regular
             }
             return
         }
         #endif
         // Older OS / accessibility fallback only; same radius at both endpoints.
-        readabilityBackdrop.isHidden = true
         nativeRegular = nil
         material.layer.cornerRadius = radius
         material.layer.cornerCurve = .continuous
@@ -517,6 +511,10 @@ private enum DerPlayArtworkColorField {
     }
 
     private static func blurredArtwork(_ image: UIImage, onLuminance: (Double) -> Void) -> UIImage? {
+        let started = ProcessInfo.processInfo.systemUptime
+        defer {
+            LocalDiagnosticLog.append(String(format: "Artwork backdrop render mainMs=%.1f", (ProcessInfo.processInfo.systemUptime - started) * 1000))
+        }
         // A bounded 8×8 color field samples both axes. Normalize UIImage
         // orientation before extracting, with opaque neutral for alpha images.
         let side = 8
@@ -1066,6 +1064,7 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
         viewControllers.count > 1 && transitionCoordinator == nil
     }
     @objc private func refreshNavigationMaterials() {
+        if usesEmbeddedSettings { overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance }
         view.backgroundColor = DerPlayGlassPalette.settingsSurface
         configureLegacyBarAppearance()
         for page in viewControllers {
@@ -1177,6 +1176,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var generation = 0
     private var animationStart: CGFloat = 0
     private var animationEnd: CGFloat = 1
+    private var menuMotionStarted: TimeInterval?
     private(set) var progress: CGFloat = 0
     private var dragStart: CGFloat = 0
     private var dragReturnOpen = false
@@ -1205,8 +1205,12 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             return CGRect(x: card.minX, y: top, width: card.width, height: card.maxY - top)
         }
         func menuFrame(at progress: CGFloat) -> CGRect {
-            let top = cardFrame(at: progress).minY
-            return CGRect(x: card.minX, y: top, width: card.width, height: max(0, menuBottom - top))
+            let p = min(1, max(0, progress))
+            let expandedTop = cardFrame(at: 1).minY
+            // Reveal menu geometrically rather than compositing its native
+            // switches and glass buttons through a partially transparent parent.
+            let revealHeight = max(0, menuBottom - expandedTop) * p
+            return CGRect(x: card.minX, y: menuBottom - revealHeight, width: card.width, height: revealHeight)
         }
     }
     private var motionGeometry: MotionGeometry?
@@ -1281,11 +1285,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     func refreshAppearance() {
-        panel.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+        panel.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
         homeCard?.refreshGlassStyle()
-        // Explicit appearance changes also update the sibling contrast backing.
-        homeCard?.setMenuReadability(height: panel.bounds.height, progress: progress,
-                                     appearance: panel.overrideUserInterfaceStyle)
     }
     var acceptsPlaybackTap: Bool { !layoutReconciliationSuspended && animator == nil && !dragging }
     var isExpandedOrMoving: Bool { targetOpen || progress > 0 || animator != nil || dragging }
@@ -1348,7 +1349,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         return hit
     }
     func installContent(_ content: UIView) {
-        panel.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+        panel.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
         panel.insertSubview(content, belowSubview: grabber)
         content.translatesAutoresizingMaskIntoConstraints = false
         let bottom = content.bottomAnchor.constraint(equalTo: panel.bottomAnchor)
@@ -1435,9 +1436,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdropTint.frame = CGRect(x: 0, y: 0, width: backdrop.bounds.width, height: max(0, top - backdrop.frame.minY))
         backdropTint.alpha = 0.12 * progress
         panel.frame = geometry.menuFrame(at: progress)
-        homeCard?.setMenuReadability(height: panel.frame.height, progress: progress,
-                                     appearance: panel.overrideUserInterfaceStyle)
-        panel.alpha = progress
+        // Keep native menu controls at full opacity throughout the reveal.
+        panel.alpha = 1
         grabber.frame = CGRect(x: (panel.bounds.width - 40) / 2, y: 6, width: 40, height: 4)
         homeInfo?.alpha = 1 - progress
         homeInfoTap?.isUserInteractionEnabled = progress == 0 && !targetOpen
@@ -1447,14 +1447,15 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         updatePlaybackBacking()
         layoutPlaybackContent()
     }
-    // One reversible animator drives geometry, content and local contrast backing.
+    // One reversible animator drives geometry and content reveal.
     // Native glass style remains fixed; legacy fallback can still animate.
     private func pauseTransition() {
         guard let animator else { return }
-        let y = panel.layer.presentation()?.frame.minY ?? panel.frame.minY
+        let visibleHeight = panel.layer.presentation()?.frame.height ?? panel.frame.height
         animator.pauseAnimation()
-        if let geometry = motionGeometry, geometry.height > 0 {
-            progress = min(1, max(0, (geometry.card.minY - y) / geometry.height))
+        if let geometry = motionGeometry {
+            let fullHeight = geometry.menuFrame(at: 1).height
+            if fullHeight > 0 { progress = min(1, max(0, visibleHeight / fullHeight)) }
         }
     }
     private func settle(_ open: Bool, materialAnimated: Bool) {
@@ -1475,11 +1476,17 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         homeInfoTap?.accessibilityElementsHidden = open
         keyboardLimit?.isActive = open
         if pendingLayout { pendingLayout = false; setNeedsLayout() }
+        if let started = menuMotionStarted {
+            menuMotionStarted = nil
+            LocalDiagnosticLog.append(String(format: "Glass menu motion settled open=%@ elapsedMs=%.1f", open ? "yes" : "no", (ProcessInfo.processInfo.systemUptime - started) * 1000))
+        }
         if !open { onClosed?() }
     }
     private func makeTransition(to destination: CGFloat) -> UIViewPropertyAnimator {
         animationStart = progress
         animationEnd = destination
+        menuMotionStarted = ProcessInfo.processInfo.systemUptime
+        LocalDiagnosticLog.append("Glass menu motion begin targetOpen=\(destination == 1)")
         homeCard?.beginMaterialTransition()
         generation += 1
         let ticket = generation
@@ -1506,7 +1513,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         if !open { endEditing(true) }
         accessibilityViewIsModal = false
         if let animator {
-            // Reversal continues the original geometry and contrast interpolation.
+            // Reversal continues the original geometry interpolation.
             if animator.isRunning { pauseTransition() }
             animator.isReversed = (open ? CGFloat(1) : CGFloat(0)) == animationStart
             if UIAccessibility.isReduceMotionEnabled {

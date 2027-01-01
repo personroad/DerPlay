@@ -210,6 +210,23 @@ enum SettingsIcon {
     }
 }
 
+// Give native switches room for their system-rendered thumb/highlight.
+// The wrapper is transparent, does not scale the switch or intercept its events.
+@MainActor private final class SharedGlassSwitchAccessory: UIView {
+    init(_ control: UISwitch) {
+        let size = control.intrinsicContentSize
+        super.init(frame: CGRect(origin: .zero, size: CGSize(width: max(1, size.width) + 12, height: max(1, size.height) + 8)))
+        backgroundColor = .clear
+        clipsToBounds = false
+        isAccessibilityElement = false
+        control.translatesAutoresizingMaskIntoConstraints = true
+        control.frame = CGRect(x: 6, y: 4, width: size.width, height: size.height)
+        control.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
+        addSubview(control)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+}
+
 struct SettingsRow {
     enum Kind {
         /// Opens another page.
@@ -739,7 +756,11 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 }
                 control.translatesAutoresizingMaskIntoConstraints = true
                 control.sizeToFit()
-                cell.accessoryView = control
+                if usesSharedMenuInk, let toggle = control as? UISwitch {
+                    cell.accessoryView = SharedGlassSwitchAccessory(toggle)
+                } else {
+                    cell.accessoryView = control
+                }
             case .action:
                 cell.selectionStyle = .default
                 if row.opensExternalLink {

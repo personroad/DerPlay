@@ -24,6 +24,8 @@ for (w,h) in sizes {
   precondition(c.minX == row.minX && c.width == row.width)
   precondition(abs(c.maxY - row.maxY) < 0.00001)
   precondition(abs(m.maxY - g.menuBottom) < 0.00001)
+  precondition(m.minY >= c.minY - 0.00001)
+  precondition(abs(m.height - g.menuFrame(at:1).height * p) < 0.00001)
   precondition(g.home == start && m.maxY <= start.minY)
  }
 }
@@ -95,10 +97,12 @@ assert 'self.render(destination)' in transition and 'self.homeCard?.setSettingsE
 assert 'UIViewPropertyAnimator(duration: 0.42, dampingRatio: 0.88)' in transition
 assert 'let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
 assert 'settingsExpanded ||' not in card
-assert card.index('addSubview(readabilityBackdrop)') < card.index('addSubview(material)')
-assert 'readabilityBackdrop.alpha = 0.62 * min(1, max(0, progress))' in card
-assert 'readabilityBackdrop.isHidden = regular' in card
-assert 'homeCard?.setMenuReadability(height: panel.frame.height, progress: progress' in layer
+assert 'readabilityBackdrop' not in ui and 'glassMenuBackdropTint' not in ui
+assert 'if !regular { glass.tintColor = DerPlayGlassPalette.clearGlassTint }' in card
+assert 'static let clearGlassTint = UIColor.black.withAlphaComponent(0.15)' in ui
+assert 'panel.alpha = progress' not in layer and 'panel.alpha = 1' in layer
+assert 'visibleHeight / fullHeight' in layer
+assert 'panel.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance' in layer
 assert 'if nativeRegular != regular' in card and 'UIVisualEffectView(effect: nil)' in card
 assert 'material.alpha' not in card and 'layer.cornerRadius = 34' not in card
 assert 'animator.pauseAnimation()' in layer and 'animator.isReversed' in layer and 'animator.fractionComplete =' in layer
@@ -113,18 +117,18 @@ assert 'embedConnectionSettings(root: root' in prepare and 'if profiles { profil
 assert 'profileNavigation = nil' in finish and 'detachConnectionSettings' in finish
 assert 'if wasProfiles { refreshConnectionProfilePresentation() }' in finish
 assert 'profileNavigation !== navigation && settingsLayerConnectionOnly == connectionOnly' in controller
-print('PASS: three shared roots, one reversible geometry/contrast animator, stable native glass, fallback/regular preference, profile teardown (source checks; not UIKit execution)')
-# Flat sRGB contrast model for the backing and secondary ink, not an assertion
-# about UIKit optical sampling or compositing. Check every gray background.
-def relative_luminance(v):
-    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-for dark in (False, True):
-    ink = relative_luminance(0.92 if dark else 0.08)
-    for i in range(256):
-        backdrop = relative_luminance((i / 255) * 0.38 + (0 if dark else 0.62))
-        assert (max(ink, backdrop)+0.05)/(min(ink, backdrop)+0.05) >= 4.5
-assert 'UIColor(white: traits.userInterfaceStyle == .dark ? 0.92 : 0.08, alpha: 1)' in ui
+print('PASS: three shared roots, one reversible geometry animator, stable native glass, fallback/regular preference, profile teardown (source checks; not UIKit execution)')
+# Retire the failed flat contrast model; it cannot establish UIKit optics.
 settings = (r/'App/DerPlay/UI/SettingsUI.swift').read_text()
 assert 'usesEmbeddedSettings == true' in settings and 'choice.setSecondaryInk(menuSecondaryInk)' in settings
 assert 'content.secondaryTextProperties.color = .tertiaryLabel' in settings
-print('PASS: 512 flat sRGB contrast cases and shared secondary ink wiring; actual glass optics pending')
+assert 'SharedGlassSwitchAccessory(toggle)' in settings
+assert 'let size = control.intrinsicContentSize' in settings and 'clipsToBounds = false' in settings
+assert 'addSubview(control)' in settings and 'control.frame = CGRect(x: 6, y: 4' in settings
+assert 'usesTintedClearHomeGlass ? .dark : DerPlaySoftwareAppearance.saved().style' in ui
+shell = (r/'App/DerPlay/Coordinators/DerPlayShellCoordinator.swift').read_text()
+assert 'navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance' in shell
+assert 'Startup observation: no source/preview after 10s' in controller
+assert 'Artwork backdrop render mainMs=' in ui
+assert 'Glass menu motion begin targetOpen=' in ui and 'Glass menu motion settled open=' in ui
+print('PASS: no backing, native tint, geometric reveal, native switch padding, shared appearance and bounded diagnostic source checks; actual UIKit pending')

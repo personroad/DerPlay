@@ -510,7 +510,7 @@ struct DerPlayHomeElasticLayout: Equatable {
                                  onClose: @escaping () -> Void) -> DerPlayGlassNavigationController {
         let navigation = DerPlayGlassNavigationController(rootViewController: root)
         navigation.usesEmbeddedSettings = true
-        navigation.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
+        navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
         root.navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in onClose() })
         owner.addChild(navigation)
         // The persistent R518 panel is a custom child container, not a modal

@@ -5141,11 +5141,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         networkStartupTask?.cancel()
         networkStartupTask = Task { [weak self] in
             var policy = NetworkStartupRecovery.Watch(initialAddress: initialAddress)
+            let started = ProcessInfo.processInfo.systemUptime
+            var reportedWaiting = false
             for _ in 0..<90 {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard !Task.isCancelled, let self, self.running, !self.sourceVideoReadyForAutomation, !self.displayedVideo else { return }
                 let address = self.localCarPlayAddress
                 self.refreshNetworkAddresses()
+                // Diagnostic only: no address, SSID or session identity in logs.
+                if !reportedWaiting, ProcessInfo.processInfo.systemUptime - started >= 10 {
+                    reportedWaiting = true
+                    self.log("Startup observation: no source/preview after 10s; addressPresent=\(address != nil), addressChanged=\(address != initialAddress)")
+                }
                 guard self.networkStartupRecovery.shouldRestart(watch: &policy, address: address,
                     foreground: UIApplication.shared.applicationState == .active) else { continue }
                 self.log(CWL("启动期间 Wi-Fi 已切换或恢复，使用当前地址重新连接 CarPlay"))
@@ -7355,6 +7362,10 @@ extension ReceiverViewController {
     private func applySoftwareAppearance() {
         derPlayAppearance.applySoftwareAppearance(to: self, settings: settingsNavigation)
         connectionControlLayer?.refreshAppearance()
+        if let navigation = settingsNavigation as? DerPlayGlassNavigationController, navigation.usesEmbeddedSettings {
+            navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
+        }
+        profileNavigation?.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance
     }
 
     private func setPlaybackActionTitle(_ title: String) {

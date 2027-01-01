@@ -132,7 +132,7 @@ assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in 
 # A noninteractive native material backing surrounds the three controls.
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
-assert 'material.effect = UIGlassEffect(style: regular ? .regular : .clear)' in card
+assert 'let glass = UIGlassEffect(style: regular ? .regular : .clear)' in card and 'material.effect = glass' in card
 assert 'UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
 assert 'homeControlCard?.refreshGlassStyle()' in vc
 assert 'material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))' in card
