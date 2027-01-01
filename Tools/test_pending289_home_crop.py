@@ -28,6 +28,22 @@ assert 'DerPlayHomeCropGeometry.resized(selection' in vc and 'view.addGestureRec
 assert 'source.cropping(to: rect)' in vc
 assert 'row.spaciousGuide, let subtitle' in ui and 'paragraph.lineSpacing = 3' in ui
 assert 'content.textToSecondaryTextVerticalPadding = 6' in ui and 'insets.top = 14; insets.bottom = 14' in ui
+# Build292 Apple SDK rejects attributedSecondaryText on UIListContentConfiguration.
+# Preserve guide/profile rich text and table selection using native UILabels.
+assert 'content.attributedSecondaryText' not in ui
+assert 'richSubtitle = NSAttributedString(string: subtitle' in ui
+assert 'var richSubtitle = attributedSubtitle' in ui
+assert 'installRichText(in: cell, row: row, content: content, subtitle: richSubtitle)' in ui
+rich=ui[ui.index('private func installRichText('):ui.index('private func hasLockedControl(')]
+for token in ('subtitleLabel.attributedText = subtitle', 'subtitleLabel.numberOfLines = 0',
+              'textStack.spacing = content.textToSecondaryTextVerticalPadding',
+              'cell.contentView.directionalLayoutMargins = content.directionalLayoutMargins',
+              'line.bottomAnchor.constraint(equalTo: margins.bottomAnchor)',
+              'cell.accessibilityValue = subtitle.string', 'cell.accessibilityTraits.insert(.selected)'):
+    assert token in rich, token
+assert 'row.attributedSubtitle = ' in vc
+assert 'UIFont.preferredFont(forTextStyle: .subheadline)' in vc and 'UIFont.preferredFont(forTextStyle: .footnote)' in vc
+
 assert vc.count('.spacedGuide(') == 9
 strings=json.loads((root/'App/Localization/Localizable.xcstrings').read_text())['strings']
 for key in ('调整预览窗图片','重新调整','拖动屏幕移动选框，双指缩放，拖动边角自由调整宽高。点击完成保存。'):

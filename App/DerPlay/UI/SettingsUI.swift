@@ -859,10 +859,10 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             }
             content.text = row.title
             content.textProperties.numberOfLines = 0
-            if let attributedSubtitle {
+            var richSubtitle = attributedSubtitle
+            if attributedSubtitle != nil {
                 content.textProperties.font = .preferredFont(forTextStyle: .headline, compatibleWith: tableView.traitCollection)
                 content.textToSecondaryTextVerticalPadding = 4
-                content.attributedSecondaryText = attributedSubtitle
             } else {
                 content.secondaryText = subtitle ?? row.detail?()
             }
@@ -882,7 +882,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 content.textToSecondaryTextVerticalPadding = 6
                 let paragraph = NSMutableParagraphStyle()
                 paragraph.lineSpacing = 3
-                content.attributedSecondaryText = NSAttributedString(string: subtitle, attributes: [
+                richSubtitle = NSAttributedString(string: subtitle, attributes: [
                     .font: font, .foregroundColor: menuSecondaryInk, .paragraphStyle: paragraph
                 ])
             }
@@ -945,7 +945,11 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 }
                 cell.accessibilityTraits.insert(.notEnabled)
             }
-            cell.contentConfiguration = content
+            if let richSubtitle {
+                installRichText(in: cell, row: row, content: content, subtitle: richSubtitle)
+            } else {
+                cell.contentConfiguration = content
+            }
         }
         // Disabled controls keep their native appearance; the cell receives the explanatory tap.
         if runtimeEditingLocked?() == true, hasLockedControl(row) {
@@ -953,6 +957,64 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         }
         cells[indexPath] = cell
         return cell
+    }
+
+    // UIListContentConfiguration has plain text only. Keep UIKit's normal
+    // cell/accessory and grouped surface, but render rich guide/profile text
+    // with native UILabels and a self-sizing stack inside the content view.
+    private func installRichText(in cell: UITableViewCell, row: SettingsRow,
+                                 content: UIListContentConfiguration, subtitle: NSAttributedString) {
+        let titleLabel = UILabel()
+        titleLabel.text = row.title
+        titleLabel.font = content.textProperties.font
+        titleLabel.textColor = content.textProperties.color
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.numberOfLines = 0
+        let subtitleLabel = UILabel()
+        subtitleLabel.numberOfLines = 0
+        subtitleLabel.lineBreakMode = .byWordWrapping
+        subtitleLabel.attributedText = subtitle
+        // Attributed runs have individual Dynamic Type fonts. The page's
+        // trait-change reload regenerates them rather than scaling twice.
+        let textStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+        textStack.axis = .vertical
+        textStack.alignment = .fill
+        textStack.spacing = content.textToSecondaryTextVerticalPadding
+        textStack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let tileSide = usesSharedMenuInk ? SettingsMenuMetrics.iconSide : 32
+        let tile = UIImageView(image: content.image)
+        tile.contentMode = .scaleAspectFit
+        tile.isAccessibilityElement = false
+        NSLayoutConstraint.activate([
+            tile.widthAnchor.constraint(equalToConstant: tileSide),
+            tile.heightAnchor.constraint(equalToConstant: tileSide)
+        ])
+        let line = UIStackView(arrangedSubviews: [tile, textStack])
+        line.axis = .horizontal
+        line.alignment = .center
+        line.spacing = content.imageToTextPadding
+        line.translatesAutoresizingMaskIntoConstraints = false
+        cell.contentView.directionalLayoutMargins = content.directionalLayoutMargins
+        cell.contentView.addSubview(line)
+        let margins = cell.contentView.layoutMarginsGuide
+        NSLayoutConstraint.activate([
+            line.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+            line.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+            line.topAnchor.constraint(equalTo: margins.topAnchor),
+            line.bottomAnchor.constraint(equalTo: margins.bottomAnchor)
+        ])
+        // VoiceOver reads the whole row once; native table selection remains.
+        titleLabel.isAccessibilityElement = false
+        subtitleLabel.isAccessibilityElement = false
+        cell.isAccessibilityElement = true
+        cell.accessibilityLabel = row.title
+        cell.accessibilityValue = subtitle.string
+        switch row.kind {
+        case .page, .action: cell.accessibilityTraits.insert(.button)
+        default: break
+        }
+        if row.checked?() == true { cell.accessibilityTraits.insert(.selected) }
     }
 
     private func hasLockedControl(_ row: SettingsRow) -> Bool {

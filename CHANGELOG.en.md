@@ -1,3 +1,9 @@
+# Build293
+
+Fix two Build292 Apple SDK compilation errors by replacing nonexistent UIListContentConfiguration.attributedSecondaryText with native UILabel attributed text and a self-sizing stack for rich guide/profile rows. Preserve the existing formatting, normal settings controls, profile persistence and protocols. Five targeted Linux checks passed; Apple Full and device validation pending. No standalone raw logs in delivery.
+
+---
+
 # Build292
 
 Fix missing conditional CoreGraphics imports in three geometry test fixtures after Build291 Apple Full attempt 2 failed before Xcode compilation. No production Swift changes; all four targeted local test scripts passed. No Apple SDK or production IPA verification. Standalone raw logs are omitted from delivery per user request; complete Git history and task documents remain.

@@ -137,3 +137,11 @@ assert 'homeControlModeTapButton.accessibilityHint = matched ? CWL("已收藏") 
 assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }' in vc
 assert 'derPlayShell.updateConnectionProfileTitle(profile.name)' in vc
 print('PASS: static host wiring, persistent native sheet, profile text entry and Xcode source membership (not UIKit execution)')
+# Build293: preserve rich subtitle rows without the nonexistent UIKit member.
+ui=(root/'App/DerPlay/UI/SettingsUI.swift').read_text()
+assert 'content.attributedSecondaryText' not in ui
+assert 'subtitleLabel.attributedText = subtitle' in ui
+assert 'installRichText(in: cell, row: row, content: content, subtitle: richSubtitle)' in ui
+assert 'row.attributedSubtitle = ' in vc
+assert 'cell.accessibilityValue = subtitle.string' in ui
+print('PASS: profile rich subtitle uses UILabel and preserves accessible row text (source checks)')
