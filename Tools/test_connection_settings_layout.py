@@ -21,6 +21,13 @@ assert main.index('SettingsSection(networkRows)') < main.index('SettingsSection(
 assert 'carPlayRows.append(contentsOf: pictureSections.flatMap(\\.rows))' in main
 assert 'pictureSections.compactMap { $0.footer }' in main
 assert 'SettingsSection(CWL("车辆设置")' not in main
+assert '.page(CWL("车辆设置"), icon: vehicleSettingsIcon)' in main
+assert 'page(CWL("车辆设置"))' in host
+assert '.field(CWL("车辆名称"), pendingField(nameField)' in host
+assert 'CWL("软件设置")' not in main
+assert 'let title = self.pendingWiFiPreset?.ssid ?? CWL("未选择")' in main
+assert 'self.pendingWiFiPreset != WiFiPresetStore.selected()' in main
+assert 'row.checked = { [weak self] in self?.pendingWiFiPreset?.ssid == preset.ssid }' in host
 assert 'if permitsLegacyHandlebar {' in main
 assert 'iconSizeControl' not in host and 'screenIconSizePage' not in host
 assert '智能显示缩放' in main

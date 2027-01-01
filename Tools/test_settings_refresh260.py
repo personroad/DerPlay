@@ -24,9 +24,19 @@ assert 'updateViewArea' not in host and 'viewAreaTransitionControl' not in host
 print('PASS: refresh ordering, call protection, single-button and system material wiring (static)')
 assert shutil.which('swiftc'), 'Swift compiler required for transaction gate'
 fixture=r'''
+import Foundation
 var draft = DerPlayPendingConnectionSettings()
 var events: [String] = []
 var live = 30
+// A missing transaction entry must not erase a stored Optional selection.
+precondition(draft.value("wifi", fallback: Optional("saved network")) == "saved network")
+precondition(draft.value("output", fallback: Optional(3)) == 3)
+precondition(draft.value("icon", fallback: Optional(Data([1, 2]))) == Data([1, 2]))
+precondition(draft.value("missing", fallback: Optional<String>.none) == nil)
+draft.stage("wifi", current: Optional("saved network"), value: Optional("other")) { _ in }
+precondition(draft.value("wifi", fallback: Optional("saved network")) == "other")
+draft.stage("wifi", current: Optional("saved network"), value: Optional("saved network")) { _ in }
+precondition(draft.isEmpty && draft.value("wifi", fallback: Optional("saved network")) == "saved network")
 for n in 1...1000 {
     draft.stage("fps", current: live, value: n) { live = $0 }
     precondition(live == 30)
@@ -46,7 +56,8 @@ batch()
 precondition(events == ["p-fps","p-mode","p-wifi","c-fps","c-mode","c-wifi"] && live == 60)
 draft.stage("fps", current: live, value: 90) { live = $0 }
 draft.clear(); draft.take()(); precondition(live == 60 && draft.isEmpty)
-print("PASS: Swift transaction — 1000 consecutive edits, reversal, optional removal, priority order, batch preparation, discard")
+precondition(draft.value("wifi", fallback: Optional("saved network")) == "saved network")
+print("PASS: Swift transaction — 1000 consecutive edits, absent optional fallback, staged optional nil, reversal, priority order, batch preparation, discard")
 '''
 with tempfile.TemporaryDirectory() as t:
     main=Path(t)/'main.swift'; exe=Path(t)/'fixture';main.write_text(fixture)

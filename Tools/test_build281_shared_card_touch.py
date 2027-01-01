@@ -12,14 +12,19 @@ touch=part(transport,'struct EasyConnNormalizedTouch:','#if canImport(Network)')
 core=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
 canvas=part((core/'Video/VideoTypes.swift').read_text(),'public struct VideoCanvas:','\n}',)+'\n}\n'
 dash=part((core/'Link/LinkTypes.swift').read_text(),'public struct DashTouch:','\n}')+'\n}\n'
-fixture='import Foundation\n'+geo+canvas+dash+touch+'''
-for (w,h) in [(320.0,568.0),(393,852),(852,393),(1024,1366),(1366,1024)] {
- let row=CGRect(x:(w-min(w-32,376))/2,y:h-200,width:min(w-32,376),height:168)
+fixture='import Foundation\n#if canImport(CoreGraphics)\nimport CoreGraphics\n#endif\n'+geo+canvas+dash+touch+'''
+let sizes: [(CGFloat, CGFloat)] = [(320,568),(393,852),(852,393),(1024,1366),(1366,1024)]
+for (w,h) in sizes {
+ let width = min(w - 32, CGFloat(376))
+ let row = CGRect(x: (w - width) / 2, y: h - 200, width: width, height: 168)
  let start=CGRect(x:row.midX-75,y:row.maxY-70,width:150,height:56)
  let g=MotionGeometry(bounds:CGRect(x:0,y:0,width:w,height:h),height:row.minY-12,home:start,card:row,menuBottom:row.midY-8)
  precondition(g.cardFrame(at:0)==row)
  for i in 0...100 {let p=CGFloat(i)/100;let c=g.cardFrame(at:p),m=g.menuFrame(at:p)
-  precondition(c.minX==row.minX && c.width==row.width && abs(c.maxY-row.maxY)<0.00001 && abs(m.maxY-g.menuBottom)<0.00001 && g.home==start && m.maxY<=start.minY)
+  precondition(c.minX == row.minX && c.width == row.width)
+  precondition(abs(c.maxY - row.maxY) < 0.00001)
+  precondition(abs(m.maxY - g.menuBottom) < 0.00001)
+  precondition(g.home == start && m.maxY <= start.minY)
  }
 }
 print("PASS: 505 model geometry states; fixed bottom/progress/primary slot")

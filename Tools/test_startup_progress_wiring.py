@@ -112,7 +112,7 @@ assert 'CWL("车机自动启动（实验）")' in instrument and 'CWL("检测到
 assert 'for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch]' in host
 assert 'control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)' in host
 vehicle_rows = root_settings.split("carPlayRows.append(contentsOf: pictureSections.flatMap", 1)[1].split("var upstreamNetwork", 1)[0]
-assert vehicle_rows.index('CWL("车辆名称")') < vehicle_rows.index('CWL("车辆按键")')
+assert vehicle_rows.index('CWL("车辆设置")') < vehicle_rows.index('CWL("车辆按键")')
 coordinator = text("App/DerPlay/Coordinators/DerPlaySettingsCoordinator.swift")
 connection_additions = coordinator.split("static func connection(", 1)[1].split("static func region(", 1)[0]
 assert all(label not in connection_additions for label in ("CarPlay 外观", "驾驶位", "车把按键"))

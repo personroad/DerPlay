@@ -260,7 +260,12 @@ struct DerPlayPendingConnectionSettings {
     private var order: [String] = []
     var isEmpty: Bool { entries.isEmpty }
     var count: Int { entries.count }
-    func value<T>(_ key: String, fallback: T) -> T { entries[key]?.value as? T ?? fallback }
+    func value<T>(_ key: String, fallback: T) -> T {
+        // Casting a missing entry to Optional<T> can succeed as .none.
+        // Distinguish absence from an explicitly staged nil before casting.
+        guard let entry = entries[key], let value = entry.value as? T else { return fallback }
+        return value
+    }
     mutating func stage<T: Equatable>(_ key: String, current: T, value: T, priority: Int = 0,
                                       prepare: @escaping (T) -> Void = { _ in }, commit: @escaping (T) -> Void) {
         if current == value {

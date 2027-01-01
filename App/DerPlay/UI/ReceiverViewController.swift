@@ -7062,7 +7062,7 @@ extension ReceiverViewController {
                 }
                 let pictureSections = displaySettingsSections()
                 carPlayRows.append(contentsOf: pictureSections.flatMap(\.rows))
-                carPlayRows.append(.page(CWL("车辆名称"), icon: vehicleSettingsIcon) { [unowned self] in self.vehiclePage() })
+                carPlayRows.append(.page(CWL("车辆设置"), icon: vehicleSettingsIcon) { [unowned self] in self.vehiclePage() })
                 if permitsLegacyHandlebar {
                     carPlayRows.append(.page(CWL("车辆按键"), icon: ("gamecontroller", .systemBlue)) { [unowned self] in self.handlebarPage() })
                 }
@@ -7102,16 +7102,6 @@ extension ReceiverViewController {
                 } else if modeControl.selectedSegmentIndex == 2 {
                     sections.append(SettingsSection([.view(receiverPicker)]))
                 }
-                sections.append(SettingsSection(CWL("软件设置"), [
-                    .action(CWL("软件设置"), icon: ("gearshape", .systemGray)) { [unowned self] in
-                        if self.settingsNavigation?.parent === self {
-                            guard self.settingsNavigation?.transitionCoordinator == nil, self.settingsNavigation?.presentedViewController == nil else { return }
-                            if let navigation = self.settingsNavigation {
-                                self.switchSettingsRoot(connectionOnly: false, navigation: navigation)
-                            }
-                        } else { self.settingsNavigation?.popToRootViewController(animated: true) }
-                    }
-                ]))
                 return sections
             }
             let appearanceRows: [SettingsRow] = [
@@ -7943,7 +7933,7 @@ extension ReceiverViewController {
     }
 
     fileprivate func vehiclePage() -> SettingsPageController {
-        page(CWL("车辆名称")) { [unowned self] in
+        page(CWL("车辆设置")) { [unowned self] in
             var sections: [SettingsSection] = []
             if modeControl.selectedSegmentIndex != 2 {
                 sections.append(SettingsSection(footer: CWL("车辆名称显示在 iPhone 的 CarPlay 车辆列表中。"), [
