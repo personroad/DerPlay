@@ -1,3 +1,9 @@
+## 0.9.9 Build286
+
+- Native Clear home and dark Regular menus; retire tint/opacity experiments.
+- Synchronize drag geometry, preserve the fixed controls, simplify settings and adapt feedback/contact pages. Artwork and playback glass are enabled by default.
+- Device optics and full Apple builds remain unverified.
+
 ## 0.9.9 Build285
 
 - Remove the failed local backing; retain one tinted native Clear glass surface and underlying home elements. Improve embedded menu contrast and native switch geometry.

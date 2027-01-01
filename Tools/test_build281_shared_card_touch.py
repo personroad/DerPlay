@@ -24,8 +24,8 @@ for (w,h) in sizes {
   precondition(c.minX == row.minX && c.width == row.width)
   precondition(abs(c.maxY - row.maxY) < 0.00001)
   precondition(abs(m.maxY - g.menuBottom) < 0.00001)
-  precondition(m.minY >= c.minY - 0.00001)
-  precondition(abs(m.height - g.menuFrame(at:1).height * p) < 0.00001)
+  precondition(abs(m.minY - c.minY) < 0.00001)
+  precondition(abs(m.height - (g.menuBottom - c.minY)) < 0.00001)
   precondition(g.home == start && m.maxY <= start.minY)
  }
 }
@@ -45,6 +45,18 @@ for (w,h) in sizes {
    for i in 0...100 {
     let c = g.cardFrame(at:CGFloat(i)/100)
     precondition(abs(c.maxY-row.maxY)<0.00001 && c.minY>=top-0.00001)
+   }
+   if g.height > 0 {
+    for j in -10...110 {
+     let p = g.dragProgress(from:1,translation:g.height * CGFloat(j)/100)
+     let c = g.cardFrame(at:p), m = g.menuFrame(at:p)
+     precondition(p >= 0 && p <= 1 && abs(c.maxY-row.maxY)<0.00001)
+     precondition(abs(m.minY-c.minY)<0.00001 && abs(m.maxY-g.menuBottom)<0.00001)
+     precondition(g.releaseOpen(progress:p,velocity:0,cancelled:true,returnOpen:true))
+     precondition(!g.releaseOpen(progress:p,velocity:0,cancelled:true,returnOpen:false))
+     precondition(g.releaseOpen(progress:p,velocity:0,cancelled:false,returnOpen:true) == (p > 0.5))
+    }
+    precondition(g.releaseOpen(progress:0.8,velocity:g.height*3,cancelled:false,returnOpen:true)==false)
    }
    gapCases += 1
   }
@@ -95,17 +107,25 @@ layer = part(ui, 'final class ConnectionControlLayer:', 'final class DerPlayPrev
 transition = part(layer, 'private func makeTransition(', 'func setExpanded(')
 assert 'self.render(destination)' in transition and 'self.homeCard?.setSettingsExpanded(destination == 1)' in transition
 assert 'UIViewPropertyAnimator(duration: 0.42, dampingRatio: 0.88)' in transition
-assert 'let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
-assert 'settingsExpanded ||' not in card
+assert 'let regular = settingsExpanded' in card
+assert 'material.overrideUserInterfaceStyle = .dark' in card
+assert 'regularGlassPreferenceKey' not in ui
 assert 'readabilityBackdrop' not in ui and 'glassMenuBackdropTint' not in ui
-assert 'if !regular { glass.tintColor = DerPlayGlassPalette.clearGlassTint }' in card
-assert 'static let clearGlassTint = UIColor.black.withAlphaComponent(0.15)' in ui
+assert 'glass.tintColor' not in card and 'clearGlassTint' not in ui and 'backdropTint' not in layer
 assert 'panel.alpha = progress' not in layer and 'panel.alpha = 1' in layer
-assert 'visibleHeight / fullHeight' in layer
+assert 'homeCard.setSurfaceFrame(convert(frame, to: parent))' in layer
+assert 'material.frame = bounds' in card and 'material.autoresizingMask = []' in card
+assert 'freezeMenuContent(geometry)' in layer and 'motionContentHeight?.isActive = true' in layer
+assert 'contentBottom?.isActive = false' in layer and 'thawMenuContent(open: true)' in layer
 assert 'panel.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance' in layer
 assert 'if nativeRegular != regular' in card and 'UIVisualEffectView(effect: nil)' in card
 assert 'material.alpha' not in card and 'layer.cornerRadius = 34' not in card
-assert 'animator.pauseAnimation()' in layer and 'animator.isReversed' in layer and 'animator.fractionComplete =' in layer
+assert 'animator.pauseAnimation()' not in layer and 'animator.fractionComplete' not in layer
+assert 'UIView.performWithoutAnimation { render(next) }' in layer
+assert 'geometry.dragProgress(from: dragStart' in layer and 'releaseOpen(progress: progress' in layer
+assert 'if dragging || animator != nil { queuedOpen = open; return }' in layer
+assert 'if let requested, requested != open { setExpanded(requested); return }' in layer
+assert 'targetOpen && progress == 1 && animator == nil' in layer
 assert 'animator.stopAnimation(true)' not in layer and 'MotionGeometry.expandedTop(bounds: bounds' in layer
 open_profiles=part(controller,'private func openConnectionProfiles()', 'private func connectionProfilesPage()')
 prepare=part(controller,'private func prepareConnectionLayer(', 'private func closeConnectionLayer()')
@@ -117,7 +137,7 @@ assert 'embedConnectionSettings(root: root' in prepare and 'if profiles { profil
 assert 'profileNavigation = nil' in finish and 'detachConnectionSettings' in finish
 assert 'if wasProfiles { refreshConnectionProfilePresentation() }' in finish
 assert 'profileNavigation !== navigation && settingsLayerConnectionOnly == connectionOnly' in controller
-print('PASS: three shared roots, one reversible geometry animator, stable native glass, fallback/regular preference, profile teardown (source checks; not UIKit execution)')
+print('PASS: three shared roots, one geometry spring, direct drag, Clear/night Regular, fallback, profile teardown (source checks; not UIKit execution)')
 # Retire the failed flat contrast model; it cannot establish UIKit optics.
 settings = (r/'App/DerPlay/UI/SettingsUI.swift').read_text()
 assert 'usesEmbeddedSettings == true' in settings and 'choice.setSecondaryInk(menuSecondaryInk)' in settings
@@ -125,10 +145,10 @@ assert 'content.secondaryTextProperties.color = .tertiaryLabel' in settings
 assert 'SharedGlassSwitchAccessory(toggle)' in settings
 assert 'let size = control.intrinsicContentSize' in settings and 'clipsToBounds = false' in settings
 assert 'addSubview(control)' in settings and 'control.frame = CGRect(x: 6, y: 4' in settings
-assert 'usesTintedClearHomeGlass ? .dark : DerPlaySoftwareAppearance.saved().style' in ui
+assert 'static var embeddedMenuAppearance: UIUserInterfaceStyle { .dark }' in ui
 shell = (r/'App/DerPlay/Coordinators/DerPlayShellCoordinator.swift').read_text()
 assert 'navigation.overrideUserInterfaceStyle = DerPlayGlassPalette.embeddedMenuAppearance' in shell
 assert 'Startup observation: no source/preview after 10s' in controller
 assert 'Artwork backdrop render mainMs=' in ui
 assert 'Glass menu motion begin targetOpen=' in ui and 'Glass menu motion settled open=' in ui
-print('PASS: no backing, native tint, geometric reveal, native switch padding, shared appearance and bounded diagnostic source checks; actual UIKit pending')
+print('PASS: no backing, native untinted styles, direct drag and geometric reveal, native switch padding, shared appearance and bounded diagnostic source checks; actual UIKit pending')

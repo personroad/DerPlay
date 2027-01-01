@@ -32,26 +32,13 @@ import CoreImage
     // Opaque fallback is semantic and follows appearance/accessibility.
     static var settingsNeedsOpaqueSurface: Bool { UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled }
     static var settingsSurface: UIColor { settingsNeedsOpaqueSurface ? .systemGroupedBackground : .clear }
-    // Opaque secondary ink retains hierarchy without losing contrast over Clear glass.
+    // Secondary ink retains hierarchy on the fixed dark Regular menu.
     static let glassMenuSecondaryInk = UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.92 : 0.08, alpha: 1)
     }
-    // Native tint, not a literal opacity or a separate backing. Use the same
-    // tint on both endpoints so the material never changes during expansion.
-    static let clearGlassTint = UIColor.black.withAlphaComponent(0.15)
-    static var usesTintedClearHomeGlass: Bool {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, macCatalyst 26.0, *), !settingsNeedsOpaqueSurface {
-            return !UserDefaults.standard.bool(forKey: DerPlayHomeControlCard.regularGlassPreferenceKey)
-        }
-        #endif
-        return false
-    }
-    static var embeddedMenuAppearance: UIUserInterfaceStyle {
-        // The approved artwork field is dark; use semantic light ink for the
-        // tinted Clear menu only. Do not override the glass or root appearance.
-        usesTintedClearHomeGlass ? .dark : DerPlaySoftwareAppearance.saved().style
-    }
+    // Menu material and content have a fixed night appearance. No user tint,
+    // added backing, or material opacity is used to simulate glass.
+    static var embeddedMenuAppearance: UIUserInterfaceStyle { .dark }
     static var nativeSettingsNavigation: Bool {
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *) { return true }
@@ -139,14 +126,11 @@ import CoreImage
 // One native glass surface for the home controls. Do not fake optical edges.
 // The controls remain siblings so the fixed playback slot retains its geometry.
 @MainActor final class DerPlayHomeControlCard: UIView {
-    static let regularGlassPreferenceKey = "derplay.homeRegularGlass"
     private let material = UIVisualEffectView(effect: nil)
     private let radius: CGFloat = 32
     private var settingsExpanded = false
     private var materialTransitionActive = false
-    private var materialRefreshPending = false
     private var nativeRegular: Bool?
-    private var transitionStartNativeRegular: Bool?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -156,14 +140,13 @@ import CoreImage
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
         material.isUserInteractionEnabled = false
-        material.translatesAutoresizingMaskIntoConstraints = false
+        material.translatesAutoresizingMaskIntoConstraints = true
+        material.autoresizingMask = []
+        // Both frames are owned by the same geometry transaction, not an
+        // independent Auto Layout pass during interactive resize.
+        material.overrideUserInterfaceStyle = .dark
         addSubview(material)
-        NSLayoutConstraint.activate([
-            material.topAnchor.constraint(equalTo: topAnchor),
-            material.bottomAnchor.constraint(equalTo: bottomAnchor),
-            material.leadingAnchor.constraint(equalTo: leadingAnchor),
-            material.trailingAnchor.constraint(equalTo: trailingAnchor)
-        ])
+        material.frame = bounds
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial),
@@ -175,11 +158,16 @@ import CoreImage
 
     func refreshGlassStyle() { refreshMaterial() }
 
+    func setSurfaceFrame(_ frame: CGRect) {
+        self.frame = frame
+        material.frame = bounds
+        material.layoutIfNeeded()
+    }
+
     // The same effect view and corner configuration survive both endpoints.
     // Call from the geometry animator, never before its first frame.
     func beginMaterialTransition() {
         materialTransitionActive = true
-        transitionStartNativeRegular = nativeRegular
     }
     func setSettingsExpanded(_ expanded: Bool) {
         guard settingsExpanded != expanded else { return }
@@ -187,20 +175,14 @@ import CoreImage
         applyMaterial()
     }
     func endMaterialTransition(expanded: Bool) {
-        // UIKit has reached the start/end of the same property animator,
-        // including its effect. Do not replace the effect a second time.
-        if settingsExpanded != expanded { nativeRegular = transitionStartNativeRegular }
         settingsExpanded = expanded
-        transitionStartNativeRegular = nil
         materialTransitionActive = false
-        if materialRefreshPending {
-            materialRefreshPending = false
-            applyMaterial()
-        }
+        // Reconcile the final effect, including an accessibility change during motion.
+        applyMaterial()
     }
 
     @objc private func refreshMaterial() {
-        if materialTransitionActive { materialRefreshPending = true; return }
+        guard !materialTransitionActive else { return }
         applyMaterial()
     }
 
@@ -209,14 +191,13 @@ import CoreImage
         backgroundColor = .clear
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
-            let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
+            let regular = settingsExpanded
             if nativeRegular == nil {
                 material.clipsToBounds = false
                 material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
             }
             if nativeRegular != regular {
                 let glass = UIGlassEffect(style: regular ? .regular : .clear)
-                if !regular { glass.tintColor = DerPlayGlassPalette.clearGlassTint }
                 material.effect = glass
                 nativeRegular = regular
             }
@@ -228,8 +209,8 @@ import CoreImage
         material.layer.cornerRadius = radius
         material.layer.cornerCurve = .continuous
         material.clipsToBounds = true
-        material.effect = reduced ? nil : (settingsExpanded ? UIBlurEffect(style: .systemMaterial) : UIBlurEffect(style: .systemThinMaterialDark))
-        backgroundColor = reduced ? (settingsExpanded ? .systemGroupedBackground : UIColor(white: 0.22, alpha: 1)) : .clear
+        material.effect = reduced ? nil : (settingsExpanded ? UIBlurEffect(style: .systemMaterialDark) : UIBlurEffect(style: .systemThinMaterialDark))
+        backgroundColor = reduced ? UIColor(white: 0.22, alpha: 1) : .clear
     }
 }
 
@@ -373,18 +354,6 @@ import CoreImage
     private func updateGradientColors() {
         baseGradient.colors = DerPlayGlassPalette.homeGradientColors.map { $0.cgColor }
         baseGradient.locations = DerPlayGlassPalette.homeGradientLocations.map { NSNumber(value: Double($0)) }
-    }
-}
-
-enum DerPlaySoftwareAppearance: String, CaseIterable {
-    case system, dark, light
-    static let defaultsKey = "derplay.softwareAppearance"
-    var title: String { self == .system ? CWL("跟随系统") : (self == .dark ? CWL("开启") : CWL("关闭")) }
-    var symbol: String { self == .system ? "circle.lefthalf.filled" : (self == .dark ? "moon.stars" : "sun.max") }
-    var style: UIUserInterfaceStyle { self == .system ? .unspecified : (self == .dark ? .dark : .light) }
-    static func saved(in defaults: UserDefaults = .standard) -> Self {
-        guard let raw = defaults.string(forKey: defaultsKey) else { return .system }
-        return Self(rawValue: raw) ?? .system
     }
 }
 
@@ -1163,7 +1132,6 @@ final class DerPlayGlassNavigationController: UINavigationController, UINavigati
 final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     let panel = UIView()
     let backdrop = UIControl()
-    private let backdropTint = UIView()
     let grabber = UIView()
     private let button: UIButton
     private weak var homeSlot: UIView?
@@ -1174,8 +1142,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private weak var homeInfoTap: UIView?
     private var animator: UIViewPropertyAnimator?
     private var generation = 0
-    private var animationStart: CGFloat = 0
-    private var animationEnd: CGFloat = 1
+    private var queuedOpen: Bool?
     private var menuMotionStarted: TimeInterval?
     private(set) var progress: CGFloat = 0
     private var dragStart: CGFloat = 0
@@ -1184,6 +1151,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     private var dragging = false
     private var contentConstraints: [NSLayoutConstraint] = []
     private var keyboardLimit: NSLayoutConstraint?
+    private var contentBottom: NSLayoutConstraint?
+    private var motionContentHeight: NSLayoutConstraint?
     private var targetOpen = false
     var onClosed: (() -> Void)?
     var canDrag: (() -> Bool)?
@@ -1201,16 +1170,21 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             return min(card.minY, bounds.minY + max(bottomGap, safeTop + 8))
         }
         func cardFrame(at progress: CGFloat) -> CGRect {
-            let top = card.minY - height * progress
+            let top = card.minY - height * min(1, max(0, progress))
             return CGRect(x: card.minX, y: top, width: card.width, height: card.maxY - top)
         }
+        func dragProgress(from start: CGFloat, translation: CGFloat) -> CGFloat {
+            min(1, max(0, start - translation / max(1, height)))
+        }
+        func releaseOpen(progress: CGFloat, velocity: CGFloat, cancelled: Bool, returnOpen: Bool) -> Bool {
+            cancelled ? returnOpen : (progress - velocity * 0.18 / max(1, height) > 0.5)
+        }
+
         func menuFrame(at progress: CGFloat) -> CGRect {
-            let p = min(1, max(0, progress))
-            let expandedTop = cardFrame(at: 1).minY
-            // Reveal menu geometrically rather than compositing its native
-            // switches and glass buttons through a partially transparent parent.
-            let revealHeight = max(0, menuBottom - expandedTop) * p
-            return CGRect(x: card.minX, y: menuBottom - revealHeight, width: card.width, height: revealHeight)
+            // Match the actual card top at every point, not a second
+            // interpolation from the progress line. Bottom remains fixed.
+            let top = cardFrame(at: min(1, max(0, progress))).minY
+            return CGRect(x: card.minX, y: top, width: card.width, height: max(0, menuBottom - top))
         }
     }
     private var motionGeometry: MotionGeometry?
@@ -1238,11 +1212,6 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdrop.isAccessibilityElement = false
         backdrop.addTarget(self, action: #selector(closeFromBackdrop), for: .touchUpInside)
         addSubview(backdrop)
-        backdropTint.backgroundColor = .black
-        backdropTint.alpha = 0
-        backdropTint.isUserInteractionEnabled = false
-        backdropTint.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        backdrop.addSubview(backdropTint)
         panel.backgroundColor = .clear
         panel.layer.cornerRadius = 32
         panel.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
@@ -1354,6 +1323,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         content.translatesAutoresizingMaskIntoConstraints = false
         let bottom = content.bottomAnchor.constraint(equalTo: panel.bottomAnchor)
         bottom.priority = UILayoutPriority(998)
+        contentBottom = bottom
         contentConstraints = [
             content.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
@@ -1361,6 +1331,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             content.heightAnchor.constraint(greaterThanOrEqualToConstant: 0), bottom
         ]
         NSLayoutConstraint.activate(contentConstraints)
+        let fixedHeight = content.heightAnchor.constraint(equalToConstant: 0)
+        motionContentHeight = fixedHeight
         // The keyboard can shrink the list, never change the shared motion geometry.
         // Activate only while settled open, so a panel below the screen is unconstrained.
         let limit = content.bottomAnchor.constraint(lessThanOrEqualTo: keyboardLayoutGuide.topAnchor)
@@ -1370,10 +1342,27 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     func uninstallContent(_ content: UIView) {
         keyboardLimit?.isActive = false
         keyboardLimit = nil
+        motionContentHeight?.isActive = false
+        motionContentHeight = nil
+        contentBottom = nil
         NSLayoutConstraint.deactivate(contentConstraints)
         contentConstraints.removeAll()
         content.removeFromSuperview()
     }
+    private func freezeMenuContent(_ geometry: MotionGeometry) {
+        keyboardLimit?.isActive = false
+        contentBottom?.isActive = false
+        motionContentHeight?.constant = max(0, geometry.menuFrame(at: 1).height - 16)
+        motionContentHeight?.isActive = true
+        panel.layoutIfNeeded()
+    }
+    private func thawMenuContent(open: Bool) {
+        motionContentHeight?.isActive = false
+        contentBottom?.isActive = true
+        keyboardLimit?.isActive = open
+        panel.layoutIfNeeded()
+    }
+
     override func accessibilityPerformEscape() -> Bool {
         guard isExpandedOrMoving, canDrag?() != false, !dragging else { return false }
         setExpanded(false)
@@ -1424,17 +1413,13 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         guard !layoutReconciliationSuspended || rootTransitionLayoutActive else { pendingLayout = true; return }
         guard let geometry = motionGeometry ?? captureGeometry() else { return }
         let frame = geometry.cardFrame(at: progress)
-        let top = frame.minY
         // The material surface is the original home card, not a second sheet.
         if let homeCard, let parent = homeCard.superview {
-            homeCard.frame = convert(frame, to: parent)
-            homeCard.layoutIfNeeded()
+            homeCard.setSurfaceFrame(convert(frame, to: parent))
         }
         // Backdrop and menu stop ABOVE the fixed progress line and control row.
         backdrop.frame = CGRect(x: geometry.bounds.minX, y: geometry.bounds.minY,
                                 width: geometry.bounds.width, height: max(0, geometry.menuBottom - geometry.bounds.minY))
-        backdropTint.frame = CGRect(x: 0, y: 0, width: backdrop.bounds.width, height: max(0, top - backdrop.frame.minY))
-        backdropTint.alpha = 0.12 * progress
         panel.frame = geometry.menuFrame(at: progress)
         // Keep native menu controls at full opacity throughout the reveal.
         panel.alpha = 1
@@ -1447,17 +1432,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         updatePlaybackBacking()
         layoutPlaybackContent()
     }
-    // One reversible animator drives geometry and content reveal.
-    // Native glass style remains fixed; legacy fallback can still animate.
-    private func pauseTransition() {
-        guard let animator else { return }
-        let visibleHeight = panel.layer.presentation()?.frame.height ?? panel.frame.height
-        animator.pauseAnimation()
-        if let geometry = motionGeometry {
-            let fullHeight = geometry.menuFrame(at: 1).height
-            if fullHeight > 0 { progress = min(1, max(0, visibleHeight / fullHeight)) }
-        }
-    }
+    // Settled gestures update the real frames directly. Do not scrub a
+    // UIKit animator across separate native glass and navigation layers.
+    // A spring drives only the remaining distance after release.
     private func settle(_ open: Bool, materialAnimated: Bool) {
         animator = nil
         motionGeometry = nil
@@ -1470,21 +1447,23 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             else { homeCard?.setSettingsExpanded(open) }
             panel.isHidden = !open
             backdrop.isHidden = !open
+            if open { thawMenuContent(open: true) }
         }
         accessibilityViewIsModal = false
         homeInfoTap?.isUserInteractionEnabled = !open
         homeInfoTap?.accessibilityElementsHidden = open
-        keyboardLimit?.isActive = open
         if pendingLayout { pendingLayout = false; setNeedsLayout() }
         if let started = menuMotionStarted {
             menuMotionStarted = nil
             LocalDiagnosticLog.append(String(format: "Glass menu motion settled open=%@ elapsedMs=%.1f", open ? "yes" : "no", (ProcessInfo.processInfo.systemUptime - started) * 1000))
         }
+        // Preserve the attached navigation until the last requested endpoint.
+        let requested = queuedOpen
+        queuedOpen = nil
+        if let requested, requested != open { setExpanded(requested); return }
         if !open { onClosed?() }
     }
     private func makeTransition(to destination: CGFloat) -> UIViewPropertyAnimator {
-        animationStart = progress
-        animationEnd = destination
         menuMotionStarted = ProcessInfo.processInfo.systemUptime
         LocalDiagnosticLog.append("Glass menu motion begin targetOpen=\(destination == 1)")
         homeCard?.beginMaterialTransition()
@@ -1497,38 +1476,28 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
             self.panel.layoutIfNeeded()
         }
         spring.isUserInteractionEnabled = true
-        spring.addCompletion { [weak self] position in
+        spring.addCompletion { [weak self] _ in
             guard let self, self.generation == ticket else { return }
-            let endpoint = position == .start ? self.animationStart : self.animationEnd
-            self.settle(endpoint == 1, materialAnimated: true)
+            self.settle(destination == 1, materialAnimated: true)
         }
         animator = spring
         return spring
     }
     func setExpanded(_ open: Bool) {
-        guard !dragging else { return }
-        if let animator, animator.isRunning && targetOpen == open { return }
+        // Defer a new target instead of reversing an already committed native
+        // effect animation or detaching the navigation mid-flight.
+        if dragging || animator != nil { queuedOpen = open; return }
         targetOpen = open
         keyboardLimit?.isActive = false
         if !open { endEditing(true) }
         accessibilityViewIsModal = false
-        if let animator {
-            // Reversal continues the original geometry interpolation.
-            if animator.isRunning { pauseTransition() }
-            animator.isReversed = (open ? CGFloat(1) : CGFloat(0)) == animationStart
-            if UIAccessibility.isReduceMotionEnabled {
-                animator.stopAnimation(false)
-                animator.finishAnimation(at: animator.isReversed ? .start : .end)
-            } else {
-                animator.continueAnimation(withTimingParameters: nil, durationFactor: 1)
-            }
-            return
-        }
         UIView.performWithoutAnimation {
-            motionGeometry = captureGeometry()
+            motionGeometry = motionGeometry ?? captureGeometry()
+            if let geometry = motionGeometry { freezeMenuContent(geometry) }
             render(progress)
         }
         guard let geometry = motionGeometry, geometry.height > 0 else {
+            queuedOpen = nil
             settle(false, materialAnimated: false)
             setNeedsLayout()
             return
@@ -1551,46 +1520,35 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         guard let pan = gestureRecognizer as? UIPanGestureRecognizer, canDrag?() != false, !dragging else { return false }
         let velocity = pan.velocity(in: self)
         guard abs(velocity.y) > abs(velocity.x) else { return false }
-        // Allow reversal during an in-flight spring, not two simultaneous pans.
-        // Restrict panel dragging to the header; the list retains native scrolling.
-        return isExpandedOrMoving && (animator != nil || velocity.y > 0) && pan.location(in: panel).y <= 64
+        // Only start a new drag from a settled open card. Native scroll
+        // gestures remain independent; no paused spring can own the frames.
+        return targetOpen && progress == 1 && animator == nil && velocity.y > 0 && pan.location(in: panel).y <= 64
     }
     @objc private func drag(_ gesture: UIPanGestureRecognizer) {
         switch gesture.state {
         case .began:
-            guard !dragging, isExpandedOrMoving else { return }
+            guard !dragging, animator == nil, targetOpen, progress == 1,
+                  let geometry = captureGeometry(), geometry.height > 0 else { return }
+            motionGeometry = geometry
             dragReturnOpen = targetOpen
-            keyboardLimit?.isActive = false
             endEditing(true)
             accessibilityViewIsModal = false
-            if animator == nil {
-                motionGeometry = captureGeometry()
-                guard let geometry = motionGeometry, geometry.height > 0 else { return }
-                let transition = makeTransition(to: progress == 1 ? 0 : 1)
-                transition.startAnimation()
-                transition.pauseAnimation()
-                transition.fractionComplete = 0
-                progress = animationStart
-            } else {
-                pauseTransition()
-            }
-            panel.isHidden = false
-            backdrop.isHidden = false
             dragOwner = gesture
             dragging = true
+            UIView.performWithoutAnimation { freezeMenuContent(geometry); render(progress) }
             dragStart = progress
             gesture.setTranslation(.zero, in: self)
         case .changed:
-            guard dragging, dragOwner === gesture, let animator else { return }
-            let next = min(1, max(0, dragStart - gesture.translation(in: self).y / max(1, motionGeometry?.height ?? 1)))
-            animator.fractionComplete = min(1, max(0, (next - animationStart) / (animationEnd - animationStart)))
-            progress = next
+            guard dragging, dragOwner === gesture, let geometry = motionGeometry else { return }
+            let next = geometry.dragProgress(from: dragStart, translation: gesture.translation(in: self).y)
+            UIView.performWithoutAnimation { render(next) }
         case .ended, .cancelled, .failed:
             guard dragging, dragOwner === gesture else { return }
             dragOwner = nil
             dragging = false
             let velocity = gesture.velocity(in: self).y
-            let open = gesture.state == .ended ? (progress - velocity * 0.18/max(1, motionGeometry?.height ?? 1) > 0.5) : dragReturnOpen
+            let open = queuedOpen ?? motionGeometry?.releaseOpen(progress: progress, velocity: velocity, cancelled: gesture.state != .ended, returnOpen: dragReturnOpen) ?? dragReturnOpen
+            queuedOpen = nil
             setExpanded(open)
         default: break
         }

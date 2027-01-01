@@ -1566,7 +1566,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         applySoftwareAppearance()
         refreshVideoOutputSummary()
 
-        // User-selected native prominent tinted glass, with the original filled fallback.
+        // Default native prominent glass, with the original accessibility/old OS fallback.
         startButton.configuration = .filled()
         refreshPlaybackGlassConfiguration()
         startButton.tintAdjustmentMode = .normal
@@ -7104,21 +7104,17 @@ extension ReceiverViewController {
                 }
                 return sections
             }
-            let appearanceRows: [SettingsRow] = [
+            let generalRows: [SettingsRow] = [
                 .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() },
+                .control(CWL("画中画"), icon: ("pip.fill", .systemPurple), pictureInPictureSwitch)
+            ] + projectionActivitySettingsRow() + [
                 .page(CWL("主页背景"), icon: ("photo.on.rectangle.angled", .systemPurple), detail: { [unowned self] in
                     self.customHomeBackdrop == nil ? CWL("CarPlay 封面取色") : CWL("CarPlay 封面 · 自定义回退")
                 }) { [unowned self] in self.homeBackgroundPage() },
-                .control(CWL("启动按钮玻璃"), icon: ("play.circle", .systemGreen), self.savedSwitch("derplay.homePlaybackGlass", defaultValue: true) { [weak self] _ in self?.playbackTransparencyChanged() }),
-                .control(CWL("深色模式"), icon: ("moon.stars.fill", .systemBlue), self.derPlayAppearance.softwareAppearanceMenu { [weak self] in self?.applySoftwareAppearance() })
-            ]
-            let generalRows: [SettingsRow] = [
-                .control(CWL("画中画"), icon: ("pip.fill", .systemPurple), pictureInPictureSwitch)
-            ] + projectionActivitySettingsRow() + [
                 .page(CWL("MFi 证书管理"), icon: ("lock.shield", .systemGreen), detail: { [unowned self] in self.identity == nil ? CWL("未配置") : CWL("已载入") }) { [unowned self] in self.derPlayIdentityPage() },
                 .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
             ]
-            return [SettingsSection(appearanceRows + generalRows)]
+            return [SettingsSection(generalRows)]
         }
     }
 
@@ -7379,8 +7375,7 @@ extension ReceiverViewController {
     }
 
     private func refreshPlaybackGlassConfiguration() {
-        let native = UserDefaults.standard.object(forKey: "derplay.homePlaybackGlass") as? Bool ?? true
-        let glass = native ? DerPlayGlassPalette.nativeButtonConfiguration(prominent: true) : nil
+        let glass = DerPlayGlassPalette.nativeButtonConfiguration(prominent: true)
         let useGlass = glass != nil
         guard startButton.configuration == nil || playbackUsesGlass != useGlass else { return }
         playbackUsesGlass = useGlass
@@ -7994,27 +7989,8 @@ extension ReceiverViewController {
 
     private func homeBackgroundPage() -> SettingsPageController {
         page(CWL("主页背景")) { [unowned self] in
-            let artworkSwitch = savedSwitch(IAP2ArtworkReceiver.preferenceKey) { _ in }
-            artworkSwitch.isEnabled = !running && !waitingForNetwork
-            var rows: [SettingsRow] = [
-                .control(CWL("CarPlay 封面取色（实验）"), icon: ("music.note", .systemPurple), artworkSwitch),
-                .info(CWL("封面来源"), detail: { [unowned self] in self.nativeArtworkImage != nil ? "CarPlay iAP2" : CWL("默认背景") }),
-                .action(CWL("查看封面接收诊断"), icon: ("info.circle", .systemBlue)) { [unowned self] in self.alert(CWL("CarPlay 封面诊断"), self.sameDevice.artworkDiagnostic) },
-                .guide(CWL("锁屏风格背景"), icon: ("music.note", .systemPurple),
-                       CWL("仅从 CarPlay 原生 iAP2 会话接收专辑图；没有封面时使用自定义图片。实验开关需停止后重新启动 CarPlay 生效。"))
-            ]
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, macCatalyst 26.0, *) {
-                let glass = ChoiceMenu(items: [CWL("透明玻璃") + " (Clear)", CWL("标准玻璃") + " (Regular)"], wrapsTitle: true)
-                glass.selectedSegmentIndex = UserDefaults.standard.bool(forKey: DerPlayHomeControlCard.regularGlassPreferenceKey) ? 1 : 0
-                glass.addAction(UIAction { [weak self, weak glass] _ in
-                    guard let glass else { return }
-                    UserDefaults.standard.set(glass.selectedSegmentIndex == 1, forKey: DerPlayHomeControlCard.regularGlassPreferenceKey)
-                    self?.homeControlCard?.refreshGlassStyle()
-                }, for: .valueChanged)
-                rows.append(.control(CWL("主页玻璃材质"), icon: ("square.on.square", .systemGray), glass))
-            }
-            #endif
+            // Artwork follows the fixed default; custom image/crop remains a fallback.
+            var rows: [SettingsRow] = []
             if let data = customHomeBackdrop, let image = UIImage(data: data) {
                 let thumbnail = UIImageView(image: image)
                 thumbnail.contentMode = .scaleAspectFill
@@ -8074,7 +8050,7 @@ extension ReceiverViewController {
                     })
                 }
             }
-            return [SettingsSection(CWL("背景来源"), footer: CWL("说明：Apple 锁屏的封面取色与玻璃材质属于系统私有实现，这里做的是尽量接近的公开接口复刻。"), rows)]
+            return [SettingsSection(rows)]
         }
     }
 

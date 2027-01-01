@@ -10,7 +10,7 @@ def section(start, end):
     return host.split(start, 1)[1].split(end, 1)[0]
 
 main = section('fileprivate func rootSettingsPage(', '// R518 checked list')
-main = main.split('let appearanceRows:', 1)[0]
+main = main.split('let generalRows:', 1)[0]
 video = section('private func displaySettingsSections()', 'private func currentAreaEditSnapshot()')
 output = section('private func headUnitConnectionSections()', 'private func restoreHondaMirror()')
 head = section('fileprivate func headUnitPage()', 'private func reloadVehiclePresets()')

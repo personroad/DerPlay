@@ -1,3 +1,7 @@
+# Build286
+
+详见 `docs/Build286-Tasks.md`，原38项正式任务不变。Linux定向测试及语法解析通过，真实 UIKit/Apple Full/IPA待验。
+
 # Build285
 
 原生 Clear 色调、保留主页背景元素、菜单原生开关候选修复与有界诊断。详见 `docs/Build285-Tasks.md`；正式编译和真机待验。

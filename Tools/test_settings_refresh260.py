@@ -15,7 +15,7 @@ assert 'guard !running, !waitingForNetwork, !pendingConnectionSettings.isEmpty' 
 assert 'pendingConnectionSettings.take()' in host
 assert 'refreshPending ? CWL("刷新 CarPlay")' in glass
 assert '刷新 CarPlay 后修改生效' in host and '取消待应用的修改' in host
-assert 'UIBlurEffect(style: .systemMaterial)' in glass
+assert 'UIBlurEffect(style: .systemMaterialDark)' in glass
 assert 'settingsNeedsOpaqueSurface' in glass and 'isReduceTransparencyEnabled' in glass
 assert 'UIBackgroundConfiguration.clear()' in settings and 'nativeSettingsNavigation' in settings
 assert 'guard !DerPlayGlassPalette.nativeSettingsNavigation else { return }' in glass

@@ -133,8 +133,8 @@ assert 'playbackRow.alignment = .center' in vc and 'playbackRow.spacing = 0' in 
 card = view.split('final class DerPlayHomeControlCard: UIView', 1)[1].split('/// The app preference', 1)[0]
 assert 'UIVisualEffectView(effect: nil)' in card
 assert 'let glass = UIGlassEffect(style: regular ? .regular : .clear)' in card and 'material.effect = glass' in card
-assert 'UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
-assert 'homeControlCard?.refreshGlassStyle()' in vc
+assert 'let regular = settingsExpanded' in card and 'material.overrideUserInterfaceStyle = .dark' in card
+assert 'homeCard?.refreshGlassStyle()' in playback
 assert 'material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))' in card
 assert 'UIBlurEffect(style: .systemThinMaterialDark)' in card  # legacy fallback only
 assert 'glossLayer' not in card and 'innerStroke' not in card and 'layer.borderWidth' not in card
@@ -148,12 +148,12 @@ assert 'playbackRow.directionalLayoutMargins = Self.homeControlMetrics(compact: 
 assert vc.index('homeContainer.addSubview(controlCard)') < vc.index('homeContainer.addSubview(playbackRow)')
 assert 'controlCard.translatesAutoresizingMaskIntoConstraints = true' in vc
 assert 'let card = homeRow.convert(homeRow.bounds, to: self)' in playback
-assert 'homeCard.frame = convert(frame, to: parent)' in playback
+assert 'homeCard.setSurfaceFrame(convert(frame, to: parent))' in playback
 assert 'button.frame = geometry.home' in playback
 assert 'panel.frame = geometry.menuFrame(at: progress)' in playback
 assert 'progressLine.convert(progressLine.bounds, to: self).minY - 8' in playback
 assert 'panelMaterial' not in playback and 'playbackSlot' not in playback
-assert 'UIBlurEffect(style: .systemMaterial)' in card
+assert 'UIBlurEffect(style: .systemMaterialDark)' in card
 for button in ('connectionButton', 'settingsButton'):
     assert f'{button}.widthAnchor.constraint(equalToConstant: 52)' in vc
     assert f'{button}.heightAnchor.constraint(equalToConstant: 52)' in vc
@@ -283,8 +283,9 @@ for old in (0, 0.1, 0.4, 0.7, 1):
             assert min(old,new)-1e-9 <= result <= max(old,new)+1e-9
             assert abs((1-t)+t-1) < 1e-12
 print('PASS: 2,525 opacity blend model cases (not UIKit rendering)')
-assert 'IAP2ArtworkReceiver.preferenceKey' in vc and 'artworkSwitch.isEnabled = !running && !waitingForNetwork' in vc
+assert 'artworkSwitch' not in vc and 'IAP2ArtworkReceiver.preferenceKey' not in vc
 probe = (root / 'App/Protocols/CarPlay/Connection/SameDeviceProbe.swift').read_text()
+assert 'artworkRequested = expectsLocalControl' in probe and 'IAP2ArtworkReceiver.preferenceKey' not in probe
 assert 'artworkRequested && artworkSession != nil' in probe
 assert 'authenticated, identified, controlVerified' in probe
 assert 'case 0x5001 where artworkSubscribed && evidenceControlAvailable:' in probe
@@ -374,3 +375,6 @@ else:
 
 # Exercise the real shared-card geometry and strict touch state.
 subprocess.run([sys.executable, str(root / "Tools/test_build281_shared_card_touch.py")], check=True)
+
+# Fixed glass endpoints, retired preferences and embedded feedback/contact contracts.
+subprocess.run([sys.executable, str(root / "Tools/test_build286_glass_settings.py")], check=True)

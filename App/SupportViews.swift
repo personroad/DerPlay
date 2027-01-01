@@ -160,6 +160,20 @@ final class ContributionsViewController: UITableViewController {
     private let store = SupporterDirectoryStore()
     private var refreshTask: Task<Void, Never>?
     private var directory: SupporterDirectory? { store.directory }
+    private var usesSharedGlass: Bool {
+        (navigationController as? DerPlayGlassNavigationController)?.usesEmbeddedSettings == true
+    }
+    private func refreshSharedGlass() {
+        guard usesSharedGlass else { return }
+        tableView.backgroundColor = DerPlayGlassPalette.settingsSurface
+        tableView.backgroundView = nil
+        tableView.separatorColor = .separator
+    }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshSharedGlass()
+        tableView.reloadData()
+    }
 
     init() { super.init(style: .insetGrouped); title = CWL("项目反馈") }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -173,9 +187,14 @@ final class ContributionsViewController: UITableViewController {
         tableView.cellLayoutMarginsFollowReadableWidth = true
         refreshControl = UIRefreshControl()
         refreshControl?.addTarget(self, action: #selector(refreshDirectory), for: .valueChanged)
+        refreshSharedGlass()
+        NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
         rebuild()
         refreshDirectory()
     }
+
+    @objc private func glassAccessibilityChanged() { refreshSharedGlass(); rebuild() }
 
     private func rebuild() {
         tableView.reloadData()
@@ -214,6 +233,13 @@ final class ContributionsViewController: UITableViewController {
         let section = indexPath.section
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.selectionStyle = .none
+        if usesSharedGlass {
+            let color: UIColor = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? .secondarySystemGroupedBackground : .clear
+            cell.backgroundColor = color
+            var background = UIBackgroundConfiguration.clear()
+            background.backgroundColor = color
+            cell.backgroundConfiguration = background
+        }
         var content = cell.defaultContentConfiguration()
         content.textProperties.numberOfLines = 0
         content.secondaryTextProperties.numberOfLines = 0
@@ -542,6 +568,34 @@ final class DeveloperSupportViewController: UITableViewController {
 /// Native contact cards; the original author-supplied code is preserved as an asset.
 final class ProjectAuthorContactViewController: UIViewController {
     private var saving = false
+    private var usesSharedGlass: Bool {
+        (navigationController as? DerPlayGlassNavigationController)?.usesEmbeddedSettings == true
+    }
+    private var cards: [UIStackView] = []
+    private var actions: [UIButton] = []
+    private func refreshSharedGlass() {
+        guard usesSharedGlass else { return }
+        view.backgroundColor = DerPlayGlassPalette.settingsSurface
+        for card in cards {
+            card.backgroundColor = DerPlayGlassPalette.settingsNeedsOpaqueSurface ? .secondarySystemGroupedBackground : .clear
+        }
+        for button in actions {
+            guard let old = button.configuration else { continue }
+            var config = DerPlayGlassPalette.nativeButtonConfiguration() ?? .tinted()
+            config.title = old.title
+            config.image = old.image
+            config.imagePadding = 8
+            config.cornerStyle = .capsule
+            config.buttonSize = .large
+            config.baseForegroundColor = .label
+            button.configuration = config
+        }
+    }
+    @objc private func glassAccessibilityChanged() { refreshSharedGlass() }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshSharedGlass()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -598,6 +652,9 @@ final class ProjectAuthorContactViewController: UIViewController {
         qr.heightAnchor.constraint(equalTo: qr.widthAnchor).isActive = true
         qrCard.addArrangedSubview(qr)
         stack.addArrangedSubview(qrCard)
+        refreshSharedGlass()
+        NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
     }
 
     private func card() -> UIStackView {
@@ -609,6 +666,7 @@ final class ProjectAuthorContactViewController: UIViewController {
         card.backgroundColor = .secondarySystemGroupedBackground
         card.layer.cornerRadius = 26
         card.layer.cornerCurve = .continuous
+        cards.append(card)
         return card
     }
 
@@ -621,7 +679,9 @@ final class ProjectAuthorContactViewController: UIViewController {
         config.imagePadding = 8
         config.cornerStyle = .capsule
         config.buttonSize = .large
-        return UIButton(configuration: config, primaryAction: UIAction { _ in handler() })
+        let button = UIButton(configuration: config, primaryAction: UIAction { _ in handler() })
+        actions.append(button)
+        return button
     }
 
     private func notice(_ title: String) {

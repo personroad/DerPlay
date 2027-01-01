@@ -74,12 +74,13 @@ assert "keepAliveSwitch" not in host and 'forKey: "backgroundKeepAlive"' not in 
 assert 'if !keepAlive.isRunning, keepAlive.start()' in host
 assert 'if running { keepAlive.start() }' in host
 assert 'CWL("后台与画中画")' not in host
-general_rows = host.split("let appearanceRows: [SettingsRow] = [", 1)[1].split("// R518 checked list", 1)[0]
+general_rows = host.split("let generalRows: [SettingsRow] = [", 1)[1].split("// R518 checked list", 1)[0]
 assert all(label not in general_rows for label in ("关注作者", "请我喝杯咖啡", "反馈与建议", "电池与 BMS", "诊断与实验"))
 # Build024 UI-only change: use the native switch after PiP; move battery fields into connection settings.
-assert general_rows.index('CWL("使用说明")') < general_rows.index('CWL("深色模式")')
-assert "SettingsSection(appearanceRows + generalRows)" in general_rows
-assert general_rows.index('CWL("画中画")') < general_rows.index('] + projectionActivitySettingsRow() + [') < general_rows.index('CWL("MFi 证书管理")') < general_rows.index('CWL("关于")')
+assert general_rows.index('CWL("使用说明")') < general_rows.index('CWL("画中画")')
+assert 'CWL("深色模式")' not in general_rows and 'CWL("启动按钮玻璃")' not in general_rows
+assert "SettingsSection(generalRows)" in general_rows
+assert general_rows.index('CWL("画中画")') < general_rows.index('] + projectionActivitySettingsRow() + [') < general_rows.index('CWL("主页背景")') < general_rows.index('CWL("MFi 证书管理")') < general_rows.index('CWL("关于")')
 assert 'CWL("车机自动启动（实验）")' not in general_rows
 activity = host.split("private func projectionActivitySettingsRow()", 1)[1].split("private func projectionActivityBatterySections()", 1)[0]
 assert '#available(iOS 16.2, *)' in activity and 'return []' in activity
@@ -93,7 +94,7 @@ assert 'savedSwitch(projectionBatteryOutputKey, defaultValue: projectsBatteryToA
 assert 'projectionBatteryFields.map' in battery and 'savedSwitch("projectionActivityBMS." + field.rawValue)' in battery
 assert 'SettingsSection(CWL("BMS 显示内容")' in battery and '.control(CWL("在实时活动显示 BMS")' in battery
 root_settings = host.split("fileprivate func rootSettingsPage(", 1)[1].split("// R518 checked list", 1)[0]
-assert root_settings.index('if connectionOnly {') < root_settings.index('batterySettingsRow(includeDeviceSettings: batteryDeviceSettings)') < root_settings.index('return sections') < root_settings.index('let appearanceRows: [SettingsRow]')
+assert root_settings.index('if connectionOnly {') < root_settings.index('batterySettingsRow(includeDeviceSettings: batteryDeviceSettings)') < root_settings.index('return sections') < root_settings.index('let generalRows: [SettingsRow]')
 assert 'projectionActivityBatterySections()' not in general_rows and 'projectionActivitySettingsPage' not in host
 assert 'liveActivityRows' not in host and 'liveActivityRows' not in text('App/ANTBMSController.swift')
 saved_switch = host.split('private func savedSwitch(', 1)[1].split('private func projectionActivitySettingsRow()', 1)[0]

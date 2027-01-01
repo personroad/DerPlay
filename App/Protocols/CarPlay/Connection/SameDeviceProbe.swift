@@ -113,7 +113,8 @@ final class SameDeviceProbe {
     func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity, expectsLocalControl: Bool = true) {
         stop(); active = true; self.identity = identity; self.configuration = configuration
         self.expectsLocalControl = expectsLocalControl
-        artworkRequested = expectsLocalControl && UserDefaults.standard.bool(forKey: IAP2ArtworkReceiver.preferenceKey)
+        // Fixed default: request artwork only on the existing eligible local control path.
+        artworkRequested = expectsLocalControl
         artworkSession = nil
         let run = generation
         transport.onData = { [weak self] data in self?.receive(data) }
