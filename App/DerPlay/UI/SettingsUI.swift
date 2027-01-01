@@ -46,6 +46,9 @@ final class ChoiceMenu: UIControl {
         refresh()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    func setSecondaryInk(_ color: UIColor) {
+        button.configuration?.baseForegroundColor = color
+    }
 
     func pendingCopy(selection: Int) -> ChoiceMenu {
         let copy = ChoiceMenu(items: items, wrapsTitle: wrapsTitle)
@@ -623,6 +626,14 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             }
         }
     }
+    // Only the three embedded roots and their child pages share this ink policy.
+    private var usesSharedMenuInk: Bool {
+        (navigationController as? DerPlayGlassNavigationController)?.usesEmbeddedSettings == true
+    }
+    private var menuSecondaryInk: UIColor {
+        usesSharedMenuInk ? DerPlayGlassPalette.glassMenuSecondaryInk : .secondaryLabel
+    }
+
     func refreshDetails() {
         for (indexPath, cell) in cells {
             let row = sections[indexPath.section].rows[indexPath.row]
@@ -653,7 +664,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         let container = UIView()
         let label = UILabel()
         label.text = title
-        label.textColor = .secondaryLabel
+        label.textColor = menuSecondaryInk
         label.font = .preferredFont(forTextStyle: .subheadline)
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
@@ -672,13 +683,15 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     }
 
     func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
-        if sections[section].centered, let header = view as? UITableViewHeaderFooterView {
-            header.textLabel?.textAlignment = .center
+        if let header = view as? UITableViewHeaderFooterView {
+            if sections[section].centered { header.textLabel?.textAlignment = .center }
+            if usesSharedMenuInk { header.textLabel?.textColor = menuSecondaryInk }
         }
     }
     func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
-        if sections[section].centered, let footer = view as? UITableViewHeaderFooterView {
-            footer.textLabel?.textAlignment = .center
+        if let footer = view as? UITableViewHeaderFooterView {
+            if sections[section].centered { footer.textLabel?.textAlignment = .center }
+            if usesSharedMenuInk { footer.textLabel?.textColor = menuSecondaryInk }
         }
     }
 
@@ -705,8 +718,10 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             content.text = row.title
             content.textProperties.numberOfLines = 0
             content.secondaryText = subtitle ?? row.detail?()
+            if usesSharedMenuInk || subtitle != nil {
+                content.secondaryTextProperties.color = menuSecondaryInk
+            }
             if subtitle != nil {
-                content.secondaryTextProperties.color = .secondaryLabel
                 content.secondaryTextProperties.numberOfLines = 0
             }
             let fallback: (String, UIColor) = row.checked != nil ? ("checkmark.circle", .systemBlue) : ("gearshape", .systemGray)
@@ -718,7 +733,10 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 cell.accessoryType = .disclosureIndicator; cell.selectionStyle = .default
             case .control(let control):
                 control.removeFromSuperview()
-                (control as? ChoiceMenu)?.fitAccessory(tableWidth: tableView.bounds.width, title: row.title, hasIcon: true)
+                if let choice = control as? ChoiceMenu {
+                    choice.setSecondaryInk(menuSecondaryInk)
+                    choice.fitAccessory(tableWidth: tableView.bounds.width, title: row.title, hasIcon: true)
+                }
                 control.translatesAutoresizingMaskIntoConstraints = true
                 control.sizeToFit()
                 cell.accessoryView = control
@@ -726,7 +744,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
                 cell.selectionStyle = .default
                 if row.opensExternalLink {
                     let indicator = UIImageView(image: UIImage(systemName: "arrow.up.right"))
-                    indicator.tintColor = .secondaryLabel
+                    indicator.tintColor = menuSecondaryInk
                     indicator.sizeToFit()
                     cell.accessoryView = indicator
                     cell.accessibilityHint = CWL("打开外部链接")

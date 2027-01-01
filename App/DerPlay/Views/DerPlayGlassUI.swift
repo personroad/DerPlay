@@ -32,6 +32,13 @@ import CoreImage
     // Opaque fallback is semantic and follows appearance/accessibility.
     static var settingsNeedsOpaqueSurface: Bool { UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled }
     static var settingsSurface: UIColor { settingsNeedsOpaqueSurface ? .systemGroupedBackground : .clear }
+    // Opaque secondary ink retains hierarchy without losing contrast over Clear glass.
+    static let glassMenuSecondaryInk = UIColor { traits in
+        UIColor(white: traits.userInterfaceStyle == .dark ? 0.92 : 0.08, alpha: 1)
+    }
+    static let glassMenuBackdropTint = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .black : .white
+    }
     static var nativeSettingsNavigation: Bool {
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *) { return true }
@@ -121,6 +128,7 @@ import CoreImage
 @MainActor final class DerPlayHomeControlCard: UIView {
     static let regularGlassPreferenceKey = "derplay.homeRegularGlass"
     private let material = UIVisualEffectView(effect: nil)
+    private let readabilityBackdrop = UIView()
     private let radius: CGFloat = 32
     private var settingsExpanded = false
     private var materialTransitionActive = false
@@ -135,6 +143,15 @@ import CoreImage
         accessibilityElementsHidden = true
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
+        // One noninteractive, local contrast backing UNDER the glass, not an
+        // overlay over its optical edges or another visual effect view.
+        readabilityBackdrop.backgroundColor = DerPlayGlassPalette.glassMenuBackdropTint
+        readabilityBackdrop.isUserInteractionEnabled = false
+        readabilityBackdrop.accessibilityElementsHidden = true
+        readabilityBackdrop.layer.cornerRadius = 24
+        readabilityBackdrop.layer.cornerCurve = .continuous
+        readabilityBackdrop.alpha = 0
+        addSubview(readabilityBackdrop)
         material.isUserInteractionEnabled = false
         material.translatesAutoresizingMaskIntoConstraints = false
         addSubview(material)
@@ -154,6 +171,15 @@ import CoreImage
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func refreshGlassStyle() { refreshMaterial() }
+
+    func setMenuReadability(height: CGFloat, progress: CGFloat, appearance: UIUserInterfaceStyle) {
+        readabilityBackdrop.overrideUserInterfaceStyle = appearance
+        readabilityBackdrop.frame = CGRect(x: 8, y: 8, width: max(0, bounds.width - 16),
+                                           height: max(0, height - 16))
+        // Initial contrast budget for bright/dark artwork; actual optical output
+        // is system-dependent. Only the scrolling menu area is backed.
+        readabilityBackdrop.alpha = 0.62 * min(1, max(0, progress))
+    }
 
     // The same effect view and corner configuration survive both endpoints.
     // Call from the geometry animator, never before its first frame.
@@ -189,7 +215,8 @@ import CoreImage
         backgroundColor = .clear
         #if compiler(>=6.2)
         if #available(iOS 26.0, macCatalyst 26.0, *), !reduced {
-            let regular = settingsExpanded || UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
+            let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)
+            readabilityBackdrop.isHidden = regular
             if nativeRegular == nil {
                 material.clipsToBounds = false
                 material.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
@@ -202,6 +229,7 @@ import CoreImage
         }
         #endif
         // Older OS / accessibility fallback only; same radius at both endpoints.
+        readabilityBackdrop.isHidden = true
         nativeRegular = nil
         material.layer.cornerRadius = radius
         material.layer.cornerCurve = .continuous
@@ -1255,6 +1283,9 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
     func refreshAppearance() {
         panel.overrideUserInterfaceStyle = DerPlaySoftwareAppearance.saved().style
         homeCard?.refreshGlassStyle()
+        // Explicit appearance changes also update the sibling contrast backing.
+        homeCard?.setMenuReadability(height: panel.bounds.height, progress: progress,
+                                     appearance: panel.overrideUserInterfaceStyle)
     }
     var acceptsPlaybackTap: Bool { !layoutReconciliationSuspended && animator == nil && !dragging }
     var isExpandedOrMoving: Bool { targetOpen || progress > 0 || animator != nil || dragging }
@@ -1404,6 +1435,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         backdropTint.frame = CGRect(x: 0, y: 0, width: backdrop.bounds.width, height: max(0, top - backdrop.frame.minY))
         backdropTint.alpha = 0.12 * progress
         panel.frame = geometry.menuFrame(at: progress)
+        homeCard?.setMenuReadability(height: panel.frame.height, progress: progress,
+                                     appearance: panel.overrideUserInterfaceStyle)
         panel.alpha = progress
         grabber.frame = CGRect(x: (panel.bounds.width - 40) / 2, y: 6, width: 40, height: 4)
         homeInfo?.alpha = 1 - progress
@@ -1414,8 +1447,8 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         updatePlaybackBacking()
         layoutPlaybackContent()
     }
-    // One reversible animator drives geometry, menu content and native effect.
-    // A drag pauses and scrubs that same animator; no intermediate effect swap.
+    // One reversible animator drives geometry, content and local contrast backing.
+    // Native glass style remains fixed; legacy fallback can still animate.
     private func pauseTransition() {
         guard let animator else { return }
         let y = panel.layer.presentation()?.frame.minY ?? panel.frame.minY
@@ -1473,7 +1506,7 @@ final class ConnectionControlLayer: UIView, UIGestureRecognizerDelegate {
         if !open { endEditing(true) }
         accessibilityViewIsModal = false
         if let animator {
-            // Reversal continues the original material interpolation.
+            // Reversal continues the original geometry and contrast interpolation.
             if animator.isRunning { pauseTransition() }
             animator.isReversed = (open ? CGFloat(1) : CGFloat(0)) == animationStart
             if UIAccessibility.isReduceMotionEnabled {

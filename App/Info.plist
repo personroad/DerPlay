@@ -30,7 +30,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>283</string>
+	<string>284</string>
 	<key>DerPlaySourceCommit</key>
 	<string>$(DERPLAY_SOURCE_COMMIT)</string>
 	<key>LSRequiresIPhoneOS</key>

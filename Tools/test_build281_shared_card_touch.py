@@ -87,13 +87,18 @@ assert 'func retireLegacyGenericEasyConnRaster()' in controller
 assert 'openHomeSettings(connectionOnly: false)' in controller
 assert 'switchSettingsRoot(connectionOnly: connectionOnly, navigation: navigation)' in controller
 
-# The same native material animation owns frame and drag progress; no separate favourite sheet.
+# The same geometry animator owns frame and drag progress; no separate favourite sheet.
 card = part(ui, 'final class DerPlayHomeControlCard:', '@MainActor final class DerPlayHomeConnectionProgressView:')
 layer = part(ui, 'final class ConnectionControlLayer:', 'final class DerPlayPreviewMark:')
 transition = part(layer, 'private func makeTransition(', 'func setExpanded(')
 assert 'self.render(destination)' in transition and 'self.homeCard?.setSettingsExpanded(destination == 1)' in transition
 assert 'UIViewPropertyAnimator(duration: 0.42, dampingRatio: 0.88)' in transition
-assert 'settingsExpanded || UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
+assert 'let regular = UserDefaults.standard.bool(forKey: Self.regularGlassPreferenceKey)' in card
+assert 'settingsExpanded ||' not in card
+assert card.index('addSubview(readabilityBackdrop)') < card.index('addSubview(material)')
+assert 'readabilityBackdrop.alpha = 0.62 * min(1, max(0, progress))' in card
+assert 'readabilityBackdrop.isHidden = regular' in card
+assert 'homeCard?.setMenuReadability(height: panel.frame.height, progress: progress' in layer
 assert 'if nativeRegular != regular' in card and 'UIVisualEffectView(effect: nil)' in card
 assert 'material.alpha' not in card and 'layer.cornerRadius = 34' not in card
 assert 'animator.pauseAnimation()' in layer and 'animator.isReversed' in layer and 'animator.fractionComplete =' in layer
@@ -108,4 +113,18 @@ assert 'embedConnectionSettings(root: root' in prepare and 'if profiles { profil
 assert 'profileNavigation = nil' in finish and 'detachConnectionSettings' in finish
 assert 'if wasProfiles { refreshConnectionProfilePresentation() }' in finish
 assert 'profileNavigation !== navigation && settingsLayerConnectionOnly == connectionOnly' in controller
-print('PASS: three shared roots, one reversible native effect/geometry animator, fallback/regular preference, profile teardown (source checks; not UIKit execution)')
+print('PASS: three shared roots, one reversible geometry/contrast animator, stable native glass, fallback/regular preference, profile teardown (source checks; not UIKit execution)')
+# Flat sRGB contrast model for the backing and secondary ink, not an assertion
+# about UIKit optical sampling or compositing. Check every gray background.
+def relative_luminance(v):
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+for dark in (False, True):
+    ink = relative_luminance(0.92 if dark else 0.08)
+    for i in range(256):
+        backdrop = relative_luminance((i / 255) * 0.38 + (0 if dark else 0.62))
+        assert (max(ink, backdrop)+0.05)/(min(ink, backdrop)+0.05) >= 4.5
+assert 'UIColor(white: traits.userInterfaceStyle == .dark ? 0.92 : 0.08, alpha: 1)' in ui
+settings = (r/'App/DerPlay/UI/SettingsUI.swift').read_text()
+assert 'usesEmbeddedSettings == true' in settings and 'choice.setSecondaryInk(menuSecondaryInk)' in settings
+assert 'content.secondaryTextProperties.color = .tertiaryLabel' in settings
+print('PASS: 512 flat sRGB contrast cases and shared secondary ink wiring; actual glass optics pending')

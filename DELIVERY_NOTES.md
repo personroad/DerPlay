@@ -1,3 +1,7 @@
+# Build284 最新交付
+
+详见 `docs/Build284-Tasks.md`（原38项任务及历史状态不变）。
+
 # Build283 最新交付
 
 详见 `docs/Build283-Tasks.md`；原生液态玻璃统一展开、实际顶底对称间距、收藏共用容器及历史媒体断言修复。完整交付 `DerPlay0.9.9bulid283.zip`。本地11项通过，Apple Full、IPA及真机待验。

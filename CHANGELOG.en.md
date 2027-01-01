@@ -1,3 +1,8 @@
+## 0.9.9 Build284
+
+- Keep the selected native glass style across expansion; add local adaptive contrast backing and stronger secondary menu ink.
+- Preserve shared menus and geometry; device optics remain unverified.
+
 ## 0.9.9 Build283
 
 - Animate Clear to Regular native glass on the existing home card, with reversible drag, fixed bottom controls and symmetric outer margins subject to safe area.
