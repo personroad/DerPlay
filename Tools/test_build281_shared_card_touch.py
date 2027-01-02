@@ -132,10 +132,12 @@ prepare=part(controller,'private func prepareConnectionLayer(', 'private func cl
 finish=part(controller,'private func finishConnectionLayer()', 'fileprivate func settingsDismissed()')
 assert 'prepareConnectionLayer(profiles: true)' in open_profiles and 'setExpanded(true)' in open_profiles
 assert 'present(' not in open_profiles and 'makeSettingsSheet' not in open_profiles
-assert 'profiles ? connectionProfilesPage() : rootSettingsPage(connectionOnly: connectionOnly)' in prepare
+assert 'profiles ? connectionProfilesPage() : (connectionOnly ? connectionEditorPage() : rootSettingsPage(connectionOnly: false))' in prepare
 assert 'embedConnectionSettings(root: root' in prepare and 'if profiles { profileNavigation = navigation }' in prepare
 assert 'profileNavigation = nil' in finish and 'detachConnectionSettings' in finish
-assert 'if wasProfiles { refreshConnectionProfilePresentation() }' in finish
+assert 'settingsDismissed()' in finish and 'connectionEditor = nil' in finish
+assert 'private func openConnectionLayer() { openConnectionProfiles() }' in controller
+assert 'navigation.pushViewController(connectionEditorPage(), animated: true)' in controller
 assert 'profileNavigation !== navigation && settingsLayerConnectionOnly == connectionOnly' in controller
 print('PASS: three shared roots, one geometry spring, direct drag, Clear/night Regular, fallback, profile teardown (source checks; not UIKit execution)')
 # Retire the failed flat contrast model; it cannot establish UIKit optics.

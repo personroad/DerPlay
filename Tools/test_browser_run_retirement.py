@@ -26,8 +26,7 @@ helper=v[v.index('enum BrowserPCM16 {'):]
 # Capture the decoded PCM routing the fixture exercises. The EasyConn call sink
 # belongs to the separate vehicle voice setup outside this fixture.
 audio_setup = part(r, '        let run = generation\n        let isCurrent: ', '        let pxcCallAudio =')
-# Voice-only mode selection is exercised by the separate Siri fixture.
-audio_setup = audio_setup.replace(part(r, '        let genericSiri =', '        let pxcAudio ='), '')
+# Keep genericSiri: the scoped SETUP routing below now uses this predicate.
 audio_setup += part(r, '        let sendsCarLifeAudio =', '        if configuration.audioEnabled, configuration.usesCarLinkAAC,')
 report=part(v,'    private func report(_ message:', '    // MARK: WebSocket framing').replace('private func report','func report',1)
 start=part(v,'    func start(port:', '    func switchBrowserScreen')
@@ -43,6 +42,7 @@ final class Resource {}
 final class Source:DerPlayProvider { let descriptor=ProviderDescriptor(id:"fixture",version:"1",sdkMajor:1,capabilities:[.projectionSource]) }
 struct BrowserDisplay { var supportsAAC: Bool? = nil; var audioMaxChannels: Int? = nil; var audioCurrentChannels: Int? = nil; var audioRate: Double? = nil }
 protocol ReceiverMediaSession: AnyObject { var hasEventChannel:Bool {get} }
+// SCOPED_AUDIO_PROTOCOL
 protocol ReceiverSecondaryDisplayMedia: ReceiverMediaSession {
     var showingExternalMap:Bool {get}
     var externalMapEnabled:Bool {get}
@@ -71,7 +71,13 @@ protocol ReceiverAudioEvidenceSession: AnyObject { var audioEvidenceEnabled: Boo
 class AudioMediaBase {
     var onBrowserAudio: ((Int,AVAudioPCMBuffer,UInt64)->Void)?
 }
-final class AudioMedia: AudioMediaBase, ReceiverAudioEvidenceSession {
+final class AudioMedia: AudioMediaBase, ReceiverAudioEvidenceSession, ReceiverScopedAudioMediaSession {
+    var hasEventChannel = false
+    var scopedAudioRetired: (() -> Void)?
+    var scopedDecodedAudio: ((ReceiverAudioSetupLifetime, AVAudioPCMBuffer, UInt64) -> Void)?
+    var scopedCompatibleAAC: ((ReceiverAudioSetupLifetime, Data, UInt64, Int) -> Bool)?
+    var scopedVehicleVoiceSink: ((ReceiverAudioSetupLifetime, String, UUID) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
+
     var audioEvidenceEnabled=false
     var acceptedAudioEvidence:[ReceiverAudioStreamEvidence] { [] }
 }
@@ -180,12 +186,20 @@ final class Host {
     struct State {var media:(any ReceiverMediaSession)?}
     struct Sessions {var sessionValues:[State]=[]};var sessionManager=Sessions()
     struct CarLife {
-        func appendAAC(_ data: Data, rate: Int, run: UUID, isCurrent: () -> Bool) -> Bool { false }
-        func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID, isCurrent: () -> Bool) {
+        func appendAAC(_ data: Data, rate: Int, run: UUID, setupLifetime: ReceiverAudioSetupLifetime? = nil, isCurrent: @escaping () -> Bool) -> Bool { preconditionFailure("Browser fixture must not send CarLife AAC") }
+        func releaseRetiredAudio() { preconditionFailure("Browser fixture must not retire CarLife audio") }
+        func callPlaybackSink(run: UUID, isCurrent: @escaping () -> Bool, setupCurrent: @escaping () -> Bool = { true }) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? { preconditionFailure("Browser fixture must not route CarLife calls") }
+        func voiceSessionID(run: UUID) -> UUID? { preconditionFailure("Browser fixture must not request CarLife voice") }
+        func forwardVoice(_ buffer: AVAudioPCMBuffer?, sessionID: UUID, owner: UUID, scopeSession: Bool = false, isCurrent: @escaping () -> Bool) { preconditionFailure("Browser fixture must not forward CarLife voice") }
+        func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID, setupLifetime: ReceiverAudioSetupLifetime? = nil, isCurrent: @escaping () -> Bool) {
             preconditionFailure("Browser fixture must not send CarLife audio")
         }
     }
     struct PXC {
+        func scopedGenericProgramAudioOutput(isCurrent: @escaping @Sendable () -> Bool) -> ((AVAudioPCMBuffer, ReceiverAudioSetupLifetime) -> Void)? { preconditionFailure("Browser fixture must not create generic program output") }
+        func genericAudioRetirementSink() -> (() -> Void)? { preconditionFailure("Browser fixture must not retire generic audio") }
+        func wifiCallOutput(isCurrent: @escaping @Sendable () -> Bool, setupCurrent: @escaping @Sendable () -> Bool = { true }) -> ((AVAudioPCMBuffer?) -> Void)? { preconditionFailure("Browser fixture must not route EasyConn calls") }
+        func wifiNavigationOutput(isCurrent: @escaping @Sendable () -> Bool, setupCurrent: @escaping @Sendable () -> Bool = { true }) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? { preconditionFailure("Browser fixture must not route EasyConn navigation") }
         func wifiAudioOutput(isCurrent: @escaping @Sendable () -> Bool) -> ((AVAudioPCMBuffer) -> Void)? {
             preconditionFailure("Browser fixture must not send PXC audio")
         }
@@ -199,6 +213,9 @@ final class Host {
     func connectAudio(_ media: AudioMediaBase, id: UUID, configuration: AudioConfiguration = AudioConfiguration()) {
         let delivery = runtime.sessions.deliveryLifetime(id:id)!
         // ACTUAL_AUDIO_SETUP
+        if let scoped = media as? any ReceiverScopedAudioMediaSession {
+            precondition(scoped.scopedAudioRetired == nil && scoped.scopedDecodedAudio == nil && scoped.scopedCompatibleAAC == nil && scoped.scopedVehicleVoiceSink == nil, "browser/local fixture must not install vehicle-scoped SETUP routing")
+        }
     }
     var onAudioSinkReadiness: (()->Void)?
     var onVideoOutputState:((String)->Void)?,onBrowserDisplay:((BrowserDisplay?,UUID?)->Void)?
@@ -464,6 +481,8 @@ with tempfile.TemporaryDirectory() as tmp:
   subprocess.run(['swiftc','-swift-version','5','-emit-library','-emit-module','-module-name',name,'-emit-module-path',str(p/(name+'.swiftmodule')),'-o',str(p/f'lib{name}.{ext}'),*deps,*map(str,sources)],check=True)
  config=(root/'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift').read_text()
  effective_audio=part(config,'    var effectiveBrowserAudio:', '    var usesCarLinkAAC:') + part(config,'    var fixedProtocolMusicSampleRates:', '    var motorcycleAddress:')
- (p/'Test.swift').write_text(fixture.replace('// EFFECTIVE_AUDIO_PROPERTY',effective_audio).replace('// AUDIO_DEMAND',audio_demand).replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+video+audio+mic).replace('// HOST',callbacks+press+key+touch).replace('// ACTUAL_AUDIO_SETUP',audio_setup)+helper)
+ ports=(root/'App/DerPlay/Adapters/ReceiverProjectionSource.swift').read_text()
+ scoped=part(ports,'public protocol ReceiverScopedAudioMediaSession:', '/// Optional access to the negotiated').replace('public protocol','protocol',1)
+ (p/'Test.swift').write_text(fixture.replace('// SCOPED_AUDIO_PROTOCOL',scoped).replace('// EFFECTIVE_AUDIO_PROPERTY',effective_audio).replace('// AUDIO_DEMAND',audio_demand).replace('// PACKET',next(line.strip().replace('private enum','enum',1) for line in v.splitlines() if 'private enum BrowserPacket:' in line)).replace('// TIMESTAMP',part(v,'    private static func appendTimestamp(', '    private func deliver(')).replace('// SERVER',start+start_impl+report+video+audio+mic).replace('// HOST',callbacks+press+key+touch).replace('// ACTUAL_AUDIO_SETUP',audio_setup)+helper)
  subprocess.run(['swiftc','-swift-version','5','-parse-as-library','-warnings-as-errors','-I',tmp,'-L',tmp,'-l'+sdk,'-l'+core,str(root/'App/DerPlay/Adapters/ProjectionVideoDiagnostics.swift'),str(p/'Test.swift'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],env=dict(os.environ,LD_LIBRARY_PATH=tmp,DYLD_LIBRARY_PATH=tmp),check=True)

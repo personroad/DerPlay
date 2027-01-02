@@ -271,6 +271,9 @@ struct DerPlayPendingConnectionSettings {
     private var order: [String] = []
     var isEmpty: Bool { entries.isEmpty }
     var count: Int { entries.count }
+    // Read-only projection for saving a draft: never execute prepare/commit.
+    var stagedKeys: [String] { order }
+    func stagedValue(_ key: String) -> Any? { entries[key]?.value }
     func value<T>(_ key: String, fallback: T) -> T {
         // Casting a missing entry to Optional<T> can succeed as .none.
         // Distinguish absence from an explicitly staged nil before casting.

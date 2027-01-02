@@ -23,9 +23,13 @@ public final class SoundSettingsStore {
         carPlayAudioChannelEnabled(for: vehicle, fallbackToGlobal: false)
     }
 
+    /// Distinguish an explicit saved preference from an inherited/default value.
+    public func storedCarPlayAudioChannelEnabled(for vehicle: Vehicle?) -> Bool? {
+        defaults.object(forKey: vehicle?.preferenceKey ?? Self.globalAudioChannelKey) as? Bool
+    }
+
     public func carPlayAudioChannelEnabled(for vehicle: Vehicle?, fallbackToGlobal: Bool) -> Bool {
-        let key = vehicle?.preferenceKey ?? Self.globalAudioChannelKey
-        if let value = defaults.object(forKey: key) as? Bool { return value }
+        if let value = storedCarPlayAudioChannelEnabled(for: vehicle) { return value }
         if fallbackToGlobal { return defaults.object(forKey: Self.globalAudioChannelKey) as? Bool ?? true }
         return true
     }

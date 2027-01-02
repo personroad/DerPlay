@@ -157,9 +157,13 @@ private final class EmberSupporterLabel: UILabel {
 }
 
 final class ContributionsViewController: UITableViewController {
-    private let store = SupporterDirectoryStore()
-    private var refreshTask: Task<Void, Never>?
-    private var directory: SupporterDirectory? { store.directory }
+    private var declaration: [(String, [String])] {
+        [
+            (CWL("版权与许可"), [CWL("本项目基于 tds-car-kit、OpenXPlay、CarWithin 开展二次开发，所使用的第三方开源代码及相关技术成果，其版权归各原作者及贡献者所有，并遵循各自适用的开源许可证")]),
+            (CWL("特别致谢"), [CWL("感谢所有开源项目作者、车型适配开发者、协议研究人员及参与实际设备测试的用户，感谢大家为车载互联生态所作出的贡献")]),
+            (CWL("免责声明"), [CWL("DerPlay 为独立开发的第三方互联应用，与 Apple 及相关汽车、摩托车、车机品牌不存在官方授权或合作关系"), CWL("CarPlay、CarLife、CarLink、亿连及相关品牌名称和商标归各自权利人所有"), CWL("请在遵守当地法律法规及确保行车安全的前提下使用本应用")])
+        ]
+    }
     private var usesSharedGlass: Bool {
         (navigationController as? DerPlayGlassNavigationController)?.usesEmbeddedSettings == true
     }
@@ -177,7 +181,6 @@ final class ContributionsViewController: UITableViewController {
 
     init() { super.init(style: .insetGrouped); title = CWL("项目反馈") }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    deinit { refreshTask?.cancel() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -185,13 +188,10 @@ final class ContributionsViewController: UITableViewController {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 56
         tableView.cellLayoutMarginsFollowReadableWidth = true
-        refreshControl = UIRefreshControl()
-        refreshControl?.addTarget(self, action: #selector(refreshDirectory), for: .valueChanged)
         refreshSharedGlass()
         NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(glassAccessibilityChanged), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
         rebuild()
-        refreshDirectory()
     }
 
     @objc private func glassAccessibilityChanged() { refreshSharedGlass(); rebuild() }
@@ -200,24 +200,14 @@ final class ContributionsViewController: UITableViewController {
         tableView.reloadData()
     }
 
-    @objc private func refreshDirectory() {
-        guard refreshTask == nil else { refreshControl?.endRefreshing(); return }
-        refreshTask = Task { [weak self] in
-            guard let self else { return }
-            if await store.refresh() { rebuild() }
-            refreshControl?.endRefreshing()
-            refreshTask = nil
-        }
-    }
-
     override func numberOfSections(in tableView: UITableView) -> Int { 2 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        if section == 1 { return 1 + (directory?.appContributors.count ?? 0) }
+        if section == 1 { return declaration.count }
         return 1
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
-        case 1: return CWL("项目参考与车型适配")
+        case 1: return CWL("开源声明")
         default: return nil
         }
     }
@@ -244,34 +234,38 @@ final class ContributionsViewController: UITableViewController {
         content.textProperties.numberOfLines = 0
         content.secondaryTextProperties.numberOfLines = 0
         if section == 1 {
-            let people = directory?.appContributors ?? []
-            let name = indexPath.row == 0 ? "小米周" : people[indexPath.row - 1].name
-            let contribution = indexPath.row == 0 ? "carwithin" : people[indexPath.row - 1].contribution
-                let prefersLargerText = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-                if prefersLargerText {
-                    content.text = name
-                    content.secondaryText = contribution
-                } else {
-                    if UIAccessibility.isReduceMotionEnabled {
-                        content.text = name
-                        content.secondaryText = contribution
-                    } else {
-                        let line = ContributionScrollingLine(name: name, contribution: contribution)
-                        line.translatesAutoresizingMaskIntoConstraints = false
-                        cell.contentView.addSubview(line)
-                        let margins = cell.contentView.layoutMarginsGuide
-                        NSLayoutConstraint.activate([
-                            line.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
-                            line.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
-                            line.topAnchor.constraint(equalTo: margins.topAnchor, constant: 8),
-                            line.bottomAnchor.constraint(equalTo: margins.bottomAnchor, constant: -8)
-                        ])
-                        cell.isAccessibilityElement = true
-                        cell.accessibilityLabel = name + "，" + contribution
-                        return cell
-                    }
-                }
-                cell.accessibilityLabel = name + "，" + contribution
+            let (heading, paragraphs) = declaration[indexPath.row]
+            let stack = UIStackView()
+            stack.axis = .vertical
+            stack.spacing = 8
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            let titleLabel = UILabel()
+            titleLabel.text = heading
+            titleLabel.font = .preferredFont(forTextStyle: .headline)
+            titleLabel.textColor = .label
+            titleLabel.numberOfLines = 0
+            titleLabel.adjustsFontForContentSizeCategory = true
+            titleLabel.accessibilityTraits.insert(.header)
+            stack.addArrangedSubview(titleLabel)
+            for paragraph in paragraphs {
+                let label = UILabel()
+                label.text = paragraph
+                label.font = .preferredFont(forTextStyle: .subheadline)
+                label.textColor = .secondaryLabel
+                label.numberOfLines = 0
+                label.lineBreakMode = .byWordWrapping
+                label.adjustsFontForContentSizeCategory = true
+                stack.addArrangedSubview(label)
+            }
+            cell.contentView.addSubview(stack)
+            let margins = cell.contentView.layoutMarginsGuide
+            NSLayoutConstraint.activate([
+                stack.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+                stack.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+                stack.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 14),
+                stack.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -14)
+            ])
+            return cell
         } else {
             content.text = CWL("联系本项目作者")
             if usesSharedGlass {

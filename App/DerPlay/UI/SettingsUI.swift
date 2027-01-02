@@ -15,6 +15,8 @@ final class ChoiceMenu: UIControl {
     private var accessoryWidthLimit: CGFloat = .greatestFiniteMagnitude
     private var disabledItems = Set<Int>()
     private let button = UIButton(type: .system)
+    private var gridTitle: String?
+    private var gridModelLabel: UILabel?
     var selectedSegmentIndex: Int = 0 { didSet { refresh() } }
     /// Position pickers can reapply the selected corner after a free drag.
     var reappliesSelection = false
@@ -50,6 +52,70 @@ final class ChoiceMenu: UIControl {
         button.configuration?.baseForegroundColor = color
     }
 
+    // Brand picker presentation only: retain the same native UIMenu, indices and
+    // valueChanged action. The transparent button covers the complete tile.
+    func configureBrandTile(title: String, icon: (String, UIColor), traits: UITraitCollection) {
+        precondition(gridTitle == nil)
+        gridTitle = title
+        button.configuration = nil
+        button.setTitle(nil, for: .normal)
+        button.backgroundColor = .clear
+        button.isAccessibilityElement = true
+        isAccessibilityElement = false
+        button.accessibilityLabel = title
+        let artwork = UIImageView(image: SettingsIcon.image(icon.0, icon.1, traits: traits, tileSide: 32))
+        artwork.contentMode = .scaleAspectFit
+        let name = UILabel()
+        name.text = title
+        name.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+        name.textColor = .label
+        let model = UILabel()
+        model.font = .preferredFont(forTextStyle: .caption2, compatibleWith: traits)
+        model.textColor = .secondaryLabel
+        gridModelLabel = model
+        for label in [name, model] {
+            label.numberOfLines = 0
+            label.textAlignment = .center
+            label.adjustsFontForContentSizeCategory = true
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            label.setContentCompressionResistancePriority(.required, for: .vertical)
+            label.isAccessibilityElement = false
+        }
+        let content = UIStackView(arrangedSubviews: [artwork, name, model])
+        content.axis = .vertical
+        content.alignment = .center
+        content.spacing = 5
+        content.isUserInteractionEnabled = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        insertSubview(content, belowSubview: button)
+        layer.cornerRadius = 12
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            artwork.widthAnchor.constraint(equalToConstant: 32),
+            artwork.heightAnchor.constraint(equalToConstant: 32),
+            name.widthAnchor.constraint(equalTo: content.widthAnchor),
+            model.widthAnchor.constraint(equalTo: content.widthAnchor),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 64)
+        ])
+        refresh()
+    }
+
+    private func refreshBrandTile() {
+        guard gridTitle != nil else { return }
+        let selected = items.indices.contains(selectedSegmentIndex)
+        // Unselected brands show only the brand name, like the approved grid.
+        gridModelLabel?.text = selected ? selectedTitle : nil
+        gridModelLabel?.isHidden = !selected
+        button.accessibilityValue = selectedTitle
+        if selected { button.accessibilityTraits.insert(.selected) }
+        else { button.accessibilityTraits.remove(.selected) }
+        backgroundColor = selected ? .tertiarySystemFill : .clear
+        alpha = isEnabled ? 1 : 0.5
+    }
+
     func pendingCopy(selection: Int) -> ChoiceMenu {
         let copy = ChoiceMenu(items: items, wrapsTitle: wrapsTitle)
         copy.leadingGroups = leadingGroups; copy.groups = groups
@@ -72,8 +138,9 @@ final class ChoiceMenu: UIControl {
         if enabled { disabledItems.remove(index) } else { disabledItems.insert(index) }
         refresh()
     }
-    override var isEnabled: Bool { didSet { button.isEnabled = isEnabled } }
+    override var isEnabled: Bool { didSet { button.isEnabled = isEnabled; refreshBrandTile() } }
     override var intrinsicContentSize: CGSize {
+        if gridTitle != nil { return CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric) }
         let measured = button.intrinsicContentSize
         guard let configuration = button.configuration else { return measured }
         let font = button.titleLabel?.font ?? .preferredFont(forTextStyle: .body)
@@ -101,6 +168,7 @@ final class ChoiceMenu: UIControl {
 
     private func refresh() {
         button.configuration?.title = selectedTitle
+        refreshBrandTile()
         func action(_ index: Int) -> UIAction {
             UIAction(title: items[index], attributes: disabledItems.contains(index) ? .disabled : [],
                      state: index == selectedSegmentIndex ? .on : .off) { [weak self] _ in
@@ -129,8 +197,39 @@ final class ChoiceMenu: UIControl {
         button.menu = UIMenu(children: children)
         invalidateIntrinsicContentSize()
         // As a table accessory view the frame is not managed by Auto Layout.
-        if let superview { frame.size = intrinsicContentSize; superview.setNeedsLayout() }
+        if gridTitle == nil, let superview { frame.size = intrinsicContentSize; superview.setNeedsLayout() }
     }
+}
+
+/// One grouped table row contains the brand tiles, without inter-row separators.
+/// Equal-width columns and self-sizing labels avoid fixed-height clipping.
+final class InterconnectBrandGrid: UIStackView {
+    private let tiles: [ChoiceMenu]
+    var hasDisabledTile: Bool { tiles.contains { !$0.isEnabled } }
+
+    init(tiles: [ChoiceMenu], columns: Int) {
+        self.tiles = tiles
+        super.init(frame: .zero)
+        axis = .vertical
+        spacing = 8
+        let count = max(1, columns)
+        for start in stride(from: 0, to: tiles.count, by: count) {
+            let row = UIStackView()
+            row.axis = .horizontal
+            row.alignment = .fill
+            row.distribution = .fillEqually
+            row.spacing = 8
+            for tile in tiles[start..<min(start + count, tiles.count)] { row.addArrangedSubview(tile) }
+            while row.arrangedSubviews.count < count {
+                let spacer = UIView()
+                spacer.isUserInteractionEnabled = false
+                spacer.isAccessibilityElement = false
+                row.addArrangedSubview(spacer)
+            }
+            addArrangedSubview(row)
+        }
+    }
+    required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 }
 
 /// A status line whose text changes while a settings page is open; the page re-measures its row.
@@ -157,21 +256,18 @@ enum SettingsIcon {
     static func image(_ symbol: String, _ color: UIColor, traits: UITraitCollection = .current, tileSide: CGFloat = 32) -> UIImage {
         // Mode selector artwork is independent of the OEM vehicle icon.
         if symbol == "DerPlayModeLocal" || symbol == "DerPlayModeSafari" {
-            let size = CGSize(width: tileSide, height: tileSide)
+            let key = "modeArtwork|\(symbol)|\(traits.displayScale)|\(tileSide)"
+            if let cached = cache[key] { return cached }
+            guard let artwork = UIImage(named: symbol) else { return image("globe", color, traits: traits, tileSide: tileSide) }
+            let bounds = CGRect(x: 0, y: 0, width: tileSide, height: tileSide)
             let format = UIGraphicsImageRendererFormat()
             format.scale = max(1, traits.displayScale)
-            let isBrowser = symbol == "DerPlayModeSafari"
-            return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-                let bounds = CGRect(origin: .zero, size: size)
+            let image = UIGraphicsImageRenderer(size: bounds.size, format: format).image { _ in
                 UIBezierPath(roundedRect: bounds, cornerRadius: tileSide / 4).addClip()
-                (isBrowser ? UIColor.white : UIColor.systemTeal).setFill()
-                UIRectFill(bounds)
-                let configuration = UIImage.SymbolConfiguration(pointSize: tileSide * 0.69, weight: .semibold)
-                let name = isBrowser ? "safari.fill" : "iphone"
-                if let glyph = UIImage(systemName: name, withConfiguration: configuration)?.withTintColor(isBrowser ? .systemBlue : .white, renderingMode: .alwaysOriginal) {
-                    glyph.draw(at: CGPoint(x: (tileSide - glyph.size.width) / 2, y: (tileSide - glyph.size.height) / 2))
-                }
+                artwork.draw(in: bounds)
             }.withRenderingMode(.alwaysOriginal)
+            cache[key] = image
+            return image
         }
         if symbol.hasPrefix("DerPlayVehicle") {
             let dark = traits.userInterfaceStyle == .dark
@@ -188,9 +284,10 @@ enum SettingsIcon {
                 }.withRenderingMode(.alwaysOriginal)
             }
         }
-        if symbol.hasPrefix("DerPlayBrand"), let logo = UIImage(named: symbol) {
+        if symbol.hasPrefix("DerPlayBrand") {
             let key = "brand|\(symbol)|\(traits.displayScale)|\(tileSide)"
             if let cached = cache[key] { return cached }
+            guard let logo = UIImage(named: symbol) else { return image("scooter", color, traits: traits, tileSide: tileSide) }
             let size = CGSize(width: tileSide, height: tileSide)
             let bounds = CGRect(origin: .zero, size: size)
             let outlined = ["DerPlayBrandZeeho", "DerPlayBrandCfmoto", "DerPlayBrandEasyConnection", "DerPlayBrandCarlink"].contains(symbol)
@@ -226,8 +323,8 @@ enum SettingsIcon {
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             fill.setFill()
             UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: tileSide / 4).fill()
-            // Approved menu-only SVG paths: K (phone + car), A (classic front).
-            if symbol == "DerPlayInterconnectPhoneCar" || symbol == "DerPlaySettingsClassicFront" {
+            // Approved menu-only SVG paths: A2 (wireless + car), A (classic front).
+            if symbol == "DerPlayInterconnectWirelessCar" || symbol == "DerPlaySettingsClassicFront" {
                 let context = UIGraphicsGetCurrentContext()!
                 context.saveGState()
                 let side = tileSide * 22 / 32
@@ -240,15 +337,20 @@ enum SettingsIcon {
                     path.move(to: first)
                     for point in points.dropFirst() { path.addLine(to: point) }
                 }
-                if symbol == "DerPlayInterconnectPhoneCar" {
-                    line([CGPoint(x: 5, y: 23), CGPoint(x: 9, y: 15), CGPoint(x: 25, y: 15), CGPoint(x: 29, y: 23)])
-                    path.append(UIBezierPath(roundedRect: CGRect(x: 3, y: 23, width: 28, height: 10), cornerRadius: 3))
-                    line([CGPoint(x: 7, y: 33), CGPoint(x: 7, y: 36)])
-                    line([CGPoint(x: 27, y: 33), CGPoint(x: 27, y: 36)])
-                    line([CGPoint(x: 8, y: 27), CGPoint(x: 12, y: 27)])
-                    line([CGPoint(x: 23, y: 27), CGPoint(x: 27, y: 27)])
-                    path.append(UIBezierPath(roundedRect: CGRect(x: 28, y: 3, width: 9, height: 16), cornerRadius: 2))
-                    line([CGPoint(x: 31, y: 15), CGPoint(x: 34, y: 15)])
+                if symbol == "DerPlayInterconnectWirelessCar" {
+                    // Exact A2 preview: M7 9Q20 -1 33 9 M12 12Q20 6 28 12 M18 15Q20 13 22 15.
+                    path.move(to: CGPoint(x: 7, y: 9))
+                    path.addQuadCurve(to: CGPoint(x: 33, y: 9), controlPoint: CGPoint(x: 20, y: -1))
+                    path.move(to: CGPoint(x: 12, y: 12))
+                    path.addQuadCurve(to: CGPoint(x: 28, y: 12), controlPoint: CGPoint(x: 20, y: 6))
+                    path.move(to: CGPoint(x: 18, y: 15))
+                    path.addQuadCurve(to: CGPoint(x: 22, y: 15), controlPoint: CGPoint(x: 20, y: 13))
+                    line([CGPoint(x: 8, y: 24), CGPoint(x: 12, y: 17), CGPoint(x: 28, y: 17), CGPoint(x: 32, y: 24)])
+                    line([CGPoint(x: 9, y: 34), CGPoint(x: 9, y: 37)])
+                    line([CGPoint(x: 31, y: 34), CGPoint(x: 31, y: 37)])
+                    line([CGPoint(x: 10, y: 28), CGPoint(x: 14, y: 28)])
+                    line([CGPoint(x: 26, y: 28), CGPoint(x: 30, y: 28)])
+                    path.append(UIBezierPath(roundedRect: CGRect(x: 5, y: 24, width: 30, height: 10), cornerRadius: 3))
                 } else {
                     line([CGPoint(x: 8, y: 17), CGPoint(x: 12, y: 8), CGPoint(x: 28, y: 8), CGPoint(x: 32, y: 17)])
                     path.append(UIBezierPath(roundedRect: CGRect(x: 5, y: 17, width: 30, height: 13), cornerRadius: 3))
@@ -258,7 +360,7 @@ enum SettingsIcon {
                     line([CGPoint(x: 26, y: 22), CGPoint(x: 30, y: 22)])
                     line([CGPoint(x: 16, y: 26), CGPoint(x: 24, y: 26)])
                 }
-                path.lineWidth = 1.8
+                path.lineWidth = symbol == "DerPlayInterconnectWirelessCar" ? 1.9 : 1.8
                 path.lineCapStyle = .round
                 path.lineJoinStyle = .round
                 path.stroke()
@@ -286,7 +388,17 @@ enum SettingsIcon {
                 return
             }
             let configuration = UIImage.SymbolConfiguration(pointSize: tileSide / 2, weight: .semibold)
-            if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage(systemName: "gearshape", withConfiguration: configuration))?.withTintColor(ink, renderingMode: .alwaysOriginal) {
+            // A missing SF Symbol must not turn media/geometry settings into a gear.
+            let compatibleSymbol: String
+            switch symbol {
+            case "film.fill": compatibleSymbol = "film"
+            case "gauge.with.dots.needle.67percent": compatibleSymbol = "speedometer"
+            case "aspectratio.fill": compatibleSymbol = "aspectratio"
+            case "rotate.right.fill": compatibleSymbol = "rotate.right"
+            default: compatibleSymbol = "gearshape"
+            }
+            if let glyph = (UIImage(systemName: symbol, withConfiguration: configuration)
+                ?? UIImage(systemName: compatibleSymbol, withConfiguration: configuration))?.withTintColor(ink, renderingMode: .alwaysOriginal) {
                 let maxGlyphWidth = tileSide * 22 / 32
                 let fitted = glyph.size.width > maxGlyphWidth ? CGSize(width: maxGlyphWidth, height: glyph.size.height * maxGlyphWidth / glyph.size.width) : glyph.size
                 glyph.draw(in: CGRect(x: (size.width - fitted.width) / 2, y: (size.height - fitted.height) / 2, width: fitted.width, height: fitted.height))
@@ -337,6 +449,7 @@ struct SettingsRow {
     var opensExternalLink = false
     var checked: (() -> Bool)?
     var onDelete: (() -> Void)?
+    var onContextMenu: (() -> UIMenu)?
     var onDetail: (() -> UIViewController)?
     var subtitle: (() -> String?)?
     var attributedSubtitle: (() -> NSAttributedString?)?
@@ -1048,6 +1161,7 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
         switch row.kind {
         case .control(let view): return (view as? UIControl)?.isEnabled == false
         case .view(let view):
+            if let grid = view as? InterconnectBrandGrid { return grid.hasDisabledTile }
             // Inline text fields are embedded in a stack; don't intercept unrelated custom views.
             guard let stack = view as? UIStackView else { return false }
             return stack.arrangedSubviews.contains { ($0 as? UITextField)?.isEnabled == false }
@@ -1116,6 +1230,11 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
               navigation.topViewController === self, navigation.transitionCoordinator == nil else { return }
         view.endEditing(true)
         navigation.pushViewController(make(), animated: true)
+    }
+
+    func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        guard let make = sections[indexPath.section].rows[indexPath.row].onContextMenu else { return nil }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in make() }
     }
 
     func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {

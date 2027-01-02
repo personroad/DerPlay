@@ -68,6 +68,16 @@ final class Host {
  var wifiAddSavePending=false; var wifiJoinPending=false
  var canEditNextConnectionSettings=true; var canStageConnectionSettings=true
  var pendingConnectionSettings=DerPlayPendingConnectionSettings()
+ var wholeConnectionTarget: DerPlayConnectionTarget?
+ var wholeDispatchCount = 0
+ var wholeDispatchResult = false
+ // This fixture exercises dispatch, not the actual whole-target application;
+ // the production model and rollback are exercised in test_connection_profiles.py.
+ func applyWholeConnectionTarget(_ target: DerPlayConnectionTarget) -> Bool {
+   precondition(target == wholeConnectionTarget); wholeDispatchCount += 1
+   return wholeDispatchResult
+ }
+ let connectionProfiles=DerPlayConnectionProfileStore(defaults: UserDefaults(suiteName: "DerPlay.Fixture."+UUID().uuidString)!)
  var applied: WiFiPreset?; var alerts=0
  func refreshHomeBackdrop(force:Bool) {} ; func reloadVisibleSettings() {}
  func pendingSettingsChanged(reload:Bool=true) {}
@@ -148,8 +158,15 @@ WiFiCredentials.fail=nil; precondition(host.apply()); precondition(host.pendingC
 precondition(WiFiCredentials.secrets["A"] == "newpassword" && WiFiCredentials.secrets["B"] == "bpassword" && host.applied == b)
 host.stage(b,"changedpassword",select:true); precondition(host.apply() && host.applied == b && WiFiCredentials.secrets["B"] == "changedpassword")
 print("PASS: theme migration and 8 music/theme/connection combinations; staged Wi-Fi add/edit, discard, failed write compensation, retry and password-only update")
+// A frozen whole target dispatches without executing the legacy Wi-Fi transaction.
+host.stage(b,"must-not-write",select:true)
+host.wholeConnectionTarget = DerPlayConnectionTarget(profileID:nil,snapshot:DerPlayConnectionSnapshot(values:[:],network:nil,screenIcons:[:],ninebotSelections:[:]))
+precondition(!host.apply() && host.wholeDispatchCount == 1 && WiFiCredentials.secrets["B"] == "changedpassword")
+host.wholeDispatchResult = true
+precondition(host.apply() && host.wholeDispatchCount == 2 && WiFiCredentials.secrets["B"] == "changedpassword")
+print("PASS: whole-target dispatch bypasses legacy credential writes (stubbed target application)")
 '''
 with tempfile.TemporaryDirectory() as d:
     main=Path(d)/'main.swift'; exe=Path(d)/'test'; main.write_text(fixture)
-    subprocess.run(['swiftc','-swift-version','5',str(r/'App/DerPlay/ViewModels/DerPlayHomeViewModel.swift'),str(main),'-o',str(exe)],check=True,timeout=90)
+    subprocess.run(['swiftc','-swift-version','5',str(r/'App/DerPlay/ViewModels/DerPlayHomeViewModel.swift'),str(r/'App/DerPlay/Services/DerPlayConnectionProfiles.swift'),str(main),'-o',str(exe)],check=True,timeout=90)
     subprocess.run([str(exe)],check=True,timeout=20,env={**__import__('os').environ,'HOME':d,'CFFIXED_USER_HOME':d})

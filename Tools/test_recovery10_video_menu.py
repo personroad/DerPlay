@@ -36,6 +36,7 @@ struct Field { var text:String? }
 struct ProjectionVideoFormat { let width:Int; let height:Int; let fps:Int }
 enum Mode:Equatable { case browser, carLife, motorcycle(MotorcycleProfile); var motorcycleProfile:MotorcycleProfile? { if case .motorcycle(let p)=self {return p};return nil } }
 struct ReceiverConfiguration { static func fixedDisplaySize(area:Int,ratio:ProjectionConfigurationPolicy.AspectRatio,maxWidth:Int,maxHeight:Int)->(Int,Int){ProjectionConfigurationPolicy.fixedDisplaySize(area:area,ratio:ratio,maxWidth:maxWidth,maxHeight:maxHeight)} }
+typealias HeadUnitOutput = Mode
 struct Host {
  var easyConnCurrentRequest: ProjectionVideoFormat?
  var automotiveCanvas: AutomotiveEasyConnAdapter.Canvas = .autoMatch
@@ -43,6 +44,7 @@ struct Host {
  var automotiveFPS=30
  var automotiveAutomaticFPS=false, genericEasyConnAutomaticFPS=false
  var genericEasyConnCanvas: EasyConnGenericCanvas = .autoMatch
+ func genericEasyConnCanvas(for mode: HeadUnitOutput) -> EasyConnGenericCanvas { genericEasyConnCanvas }
  var genericEasyConnFPSLimit=30
  var ssidField:Field
  var followsCarScreen=true

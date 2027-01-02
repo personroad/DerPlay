@@ -704,7 +704,7 @@ private extension UIView {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(isConnection ? CWL("连接设置") : CWL("通用设置")))
+        .accessibilityLabel(Text(isConnection ? CWL("连接管理") : CWL("通用设置")))
         .accessibilityIdentifier(isConnection ? "derplay.home.connection" : "derplay.home.settings")
         .accessibilityValue(Text(isConnection ? state.mode : ""))
     }

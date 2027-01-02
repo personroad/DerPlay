@@ -84,6 +84,8 @@ final class ANTBMSController: NSObject {
     }
 
     var canRestoreConnectionPreferences: Bool { !receiving && !bmsClient.isConfirmingSelection && !bmsClient.isScanning }
+    // Staging is value-only and must not be blocked by normal reception.
+    var canStageConnectionPreferences: Bool { !bmsClient.isConfirmingSelection && !bmsClient.isScanning }
 
     /// Reload the existing settings owner after an explicit stopped-profile switch.
     /// No new BLE protocol, credential store, or projection audio/transport path.

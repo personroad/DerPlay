@@ -27,6 +27,29 @@ enum WiFiPresetStore {
         return []
     }
 
+    /// Read-only profile projection. Unlike presets(), this does not migrate
+    /// legacy defaults or select a network, and fails closed on corrupt records.
+    static func inspectionPresets(_ defaults: UserDefaults = .standard) -> [WiFiPreset]? {
+        let values: [WiFiPreset]
+        if let stored = defaults.object(forKey: presetsKey) {
+            guard let data = stored as? Data, let decoded = try? JSONDecoder().decode([WiFiPreset].self, from: data),
+                  Set(decoded.map(\.ssid)).count == decoded.count else { return nil }
+            values = decoded.map { preset in
+                var safe = preset
+                if !(1...196).contains(safe.channel) { safe.channel = 36 }
+                return safe
+            }
+        } else if let legacy = defaults.string(forKey: "wifiSSID"), !legacy.isEmpty {
+            values = [WiFiPreset(ssid: legacy, channel: legacyChannel(defaults), isOpen: false)]
+        } else { values = [] }
+        return values.sorted { $0.ssid.localizedStandardCompare($1.ssid) == .orderedAscending }
+    }
+
+    static func inspectionSelected(in values: [WiFiPreset], defaults: UserDefaults = .standard) -> WiFiPreset? {
+        let selected = defaults.string(forKey: selectedKey)
+        return values.first { $0.ssid == selected } ?? values.first
+    }
+
     static func presets() -> [WiFiPreset] {
         var values: [WiFiPreset] = []
         if let data = UserDefaults.standard.data(forKey: presetsKey),

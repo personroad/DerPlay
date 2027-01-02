@@ -32,9 +32,12 @@ assert "if configuration.effectiveBrowserAudio || sendsCarLifeAudio || pxcAudio 
 assert controller.count("audioEnabled: carPlayAudioChannelEnabled") == 3
 assert "self.soundSettings.setCarPlayAudioChannelEnabled(toggle.isOn, for: vehicle)" in controller
 switch = controller.split("private func carPlayAudioChannelSwitch() -> UISwitch {", 1)[1].split("    private let videoOutputSwitch", 1)[0]
-assert 'let current = carPlayAudioChannelEnabled' in switch
-assert 'toggle.isOn = usesPendingConnectionSettings ? pendingConnectionSettings.value(key, fallback: current) : current' in switch
-assert 'self.stageConnectionSetting(key, current: current, value: toggle.isOn)' in switch
+assert 'let mode = settingsOutputMode' in switch and 'let scope = settingsOutputChoice' in switch
+assert 'soundSettings.carPlayAudioChannelEnabled(for: vehicle, fallbackToGlobal: mode == .automotiveEasyConn)' in switch
+assert 'scope == self.settingsOutputChoice' in switch
+assert all(key in switch for key in ('nativeAudio.instrument.', 'nativeAudio.preset.', 'nativeAudio.global'))
+assert 'toggle.isOn = usesPendingConnectionSettings ? pendingConnectionSettings.value(key, fallback: fallback) : current' in switch
+assert 'self.stageConnectionSetting(key, current: fallback, value: toggle.isOn)' in switch
 assert 'self.soundSettings.setCarPlayAudioChannelEnabled(value, for: vehicle)' in switch
 assert 'toggle.isOn = self.carPlayAudioChannelEnabled' in switch
 assert 'let apply = pendingConnectionSettings.take()' in controller
@@ -162,6 +165,26 @@ apply()
 precondition(!settings.carPlayAudioChannelEnabled(for: instrument))
 precondition(!SoundSettingsStore(defaults: defaults).carPlayAudioChannelEnabled(for: instrument))
 print("PASS: pending audio selection, cancellation, reversal and batch commit preserve live admission until apply")
+// Independent instrument and imported-preset drafts, plus shared generic preference.
+let other = SoundSettingsStore.Vehicle.instrument(206)
+defaults.removeObject(forKey: "carPlayInstrumentAudioChannel.206")
+let imported = SoundSettingsStore.Vehicle.preset("scope-fixture")
+precondition(settings.storedCarPlayAudioChannelEnabled(for: other) == nil)
+precondition(settings.storedCarPlayAudioChannelEnabled(for: imported) == nil)
+settings.setCarPlayAudioChannelEnabled(true, for: nil)
+var scoped = DerPlayPendingConnectionSettings()
+scoped.stage("nativeAudio.global", current: true, value: false) { settings.setCarPlayAudioChannelEnabled($0, for: nil) }
+let inherited = scoped.value("nativeAudio.global", fallback: settings.carPlayAudioChannelEnabled(for: nil))
+precondition(!inherited && settings.carPlayAudioChannelEnabled(for: other, fallbackToGlobal: true))
+scoped.stage("nativeAudio.instrument.206", current: inherited, value: true) { settings.setCarPlayAudioChannelEnabled($0, for: other) }
+scoped.stage("nativeAudio.preset.scope-fixture", current: true, value: false) { settings.setCarPlayAudioChannelEnabled($0, for: imported) }
+precondition(settings.storedCarPlayAudioChannelEnabled(for: other) == nil && settings.storedCarPlayAudioChannelEnabled(for: imported) == nil)
+scoped.take()()
+precondition(!settings.carPlayAudioChannelEnabled(for: nil))
+precondition(settings.storedCarPlayAudioChannelEnabled(for: other) == true)
+precondition(settings.storedCarPlayAudioChannelEnabled(for: imported) == false)
+print("PASS: shared generic audio draft, inherited automotive audio, independent preset and instrument storage")
+
 """.replace("    // ACTUAL_PREDICATE", predicate)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)

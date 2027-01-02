@@ -1,6 +1,1077 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "旧版固定画布": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legacy fixed canvas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧版固定画布"
+          }
+        }
+      }
+    },
+    "使用通用画面设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use shared display settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用通用画面设置"
+          }
+        }
+      }
+    },
+    "连接参数请在连接设置中编辑；此处仅管理当前实际设备。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit connection preferences in Connection Settings. This page manages the current device only."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接参数请在连接设置中编辑；此处仅管理当前实际设备。"
+          }
+        }
+      }
+    },
+    "刷新失败，正在恢复原连接…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh failed. Restoring previous connection…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新失败，正在恢复原连接…"
+          }
+        }
+      }
+    },
+    "原配置已恢复，但原连接未能重新启动。请检查设备后手动启动。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous settings restored, but the connection did not restart. Check the device and start manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原配置已恢复，但原连接未能重新启动。请检查设备后手动启动。"
+          }
+        }
+      }
+    },
+    "无法安全恢复原配置，未自动启动连接。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not safely restore the previous settings. No connection was started automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安全恢复原配置，未自动启动连接。"
+          }
+        }
+      }
+    },
+    "原连接已恢复 CarPlay 源画面。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous connection is receiving CarPlay source video again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原连接已恢复 CarPlay 源画面。"
+          }
+        }
+      }
+    },
+    "编辑上次刷新失败的连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit last failed refresh connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑上次刷新失败的连接"
+          }
+        }
+      }
+    },
+    "丢弃上次刷新失败的配置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard last failed refresh settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃上次刷新失败的配置"
+          }
+        }
+      }
+    },
+    "CarPlay 画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay Display"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 画面"
+          }
+        }
+      }
+    },
+    "凭证、配对及实时画布校准属于独立设备管理，不随草稿保存或应用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credentials, pairing and live canvas calibration are managed separately and are not saved or applied with the draft."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "凭证、配对及实时画布校准属于独立设备管理，不随草稿保存或应用。"
+          }
+        }
+      }
+    },
+    "实际画布校准": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Canvas Calibration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际画布校准"
+          }
+        }
+      }
+    },
+    "已保存的车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Vehicles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的车辆"
+          }
+        }
+      }
+    },
+    "已保存连接、待生效配置和运行会话不会改变。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved connections, pending configuration and the running session will not change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存连接、待生效配置和运行会话不会改变。"
+          }
+        }
+      }
+    },
+    "当前设备管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Device Management"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前设备管理"
+          }
+        }
+      }
+    },
+    "放弃草稿修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Draft Changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃草稿修改"
+          }
+        }
+      }
+    },
+    "未保存草稿在本次应用运行期间保留；重新进入可继续编辑，退出应用前请保存。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved drafts are retained while the app is running. Reopen to continue editing; save before quitting the app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存草稿在本次应用运行期间保留；重新进入可继续编辑，退出应用前请保存。"
+          }
+        }
+      }
+    },
+    "现有待生效设置含独立草稿无法迁移的操作。请先应用或取消，再重新打开连接设置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pending settings contain operations that cannot be migrated to a detached draft. Apply or cancel them, then reopen Connection Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现有待生效设置含独立草稿无法迁移的操作。请先应用或取消，再重新打开连接设置。"
+          }
+        }
+      }
+    },
+    "电池与 BMS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery & BMS"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电池与 BMS"
+          }
+        }
+      }
+    },
+    "管理 Wi-Fi 凭证": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage Wi-Fi Credentials"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理 Wi-Fi 凭证"
+          }
+        }
+      }
+    },
+    "自动查找车机 IP": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover Head Unit IP Automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动查找车机 IP"
+          }
+        }
+      }
+    },
+    "视频发送方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video Sending Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频发送方式"
+          }
+        }
+      }
+    },
+    "车机 Wi-Fi 自动启动（实验）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Unit Wi-Fi Auto Start (Experimental)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车机 Wi-Fi 自动启动（实验）"
+          }
+        }
+      }
+    },
+    "车机设备操作": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Unit Device Operations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车机设备操作"
+          }
+        }
+      }
+    },
+    "这里操作当前真实设备及共享记录，不属于编辑草稿。请先停止 CarPlay 并取消待生效配置。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These operations affect actual devices and shared records, not the draft. Stop CarPlay and cancel pending settings first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里操作当前真实设备及共享记录，不属于编辑草稿。请先停止 CarPlay 并取消待生效配置。"
+          }
+        }
+      }
+    },
+    "连接时自动匹配，结果见日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically matched on connection; see logs for the result"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接时自动匹配，结果见日志"
+          }
+        }
+      }
+    },
+    "镜像端口": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirroring Port"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "镜像端口"
+          }
+        }
+      }
+    },
+    "设为待生效连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as Pending Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为待生效连接"
+          }
+        }
+      }
+    },
+    "将替换现有待生效配置；只有手动刷新或启动 CarPlay 才会应用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This replaces the pending configuration. It is applied only when you refresh or start CarPlay."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将替换现有待生效配置；只有手动刷新或启动 CarPlay 才会应用。"
+          }
+        }
+      }
+    },
+    "这里只选择已有 Wi-Fi；密码与网络记录仍由原网络管理维护。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a saved Wi-Fi network. Credentials and network records remain managed by the existing network settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里只选择已有 Wi-Fi；密码与网络记录仍由原网络管理维护。"
+          }
+        }
+      }
+    },
+    "编辑草稿和已保存连接不会被删除。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing drafts and saved connections will not be deleted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑草稿和已保存连接不会被删除。"
+          }
+        }
+      }
+    },
+    "沿用所选车型的原有协议设置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the existing protocol settings for this vehicle."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沿用所选车型的原有协议设置"
+          }
+        }
+      }
+    },
+    "未显示的专用设备、配对、凭证及实时参数保持原值；请在实际连接的设置中操作。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden device, pairing, credential and live parameters remain unchanged. Manage them in the active connection settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未显示的专用设备、配对、凭证及实时参数保持原值；请在实际连接的设置中操作。"
+          }
+        }
+      }
+    },
+    "保存只更新连接库；编辑不会改变待生效配置或当前运行会话。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving updates only the connection library. Editing does not change the pending or running configuration."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存只更新连接库；编辑不会改变待生效配置或当前运行会话。"
+          }
+        }
+      }
+    },
+    "实时画布和触摸边界须使用所选车机的真实尺寸，现有数据保持不变。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live canvas and touch bounds require actual head-unit dimensions. Existing values are retained."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时画布和触摸边界须使用所选车机的真实尺寸，现有数据保持不变。"
+          }
+        }
+      }
+    },
+    "编辑连接不会影响正在运行的 CarPlay。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing a connection does not affect the running CarPlay session."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑连接不会影响正在运行的 CarPlay。"
+          }
+        }
+      }
+    },
+    "草稿离开编辑器后不保留；请先保存需要保留的修改。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved drafts are discarded when leaving the editor. Save changes you want to keep."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿离开编辑器后不保留；请先保存需要保留的修改。"
+          }
+        }
+      }
+    },
+    "编辑当前连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Current Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑当前连接"
+          }
+        }
+      }
+    },
+    "连接管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接管理"
+          }
+        }
+      }
+    },
+    "新建连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建连接"
+          }
+        }
+      }
+    },
+    "已保存的连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Connections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的连接"
+          }
+        }
+      }
+    },
+    "未保存的连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存的连接"
+          }
+        }
+      }
+    },
+    "保存为新连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as New Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存为新连接"
+          }
+        }
+      }
+    },
+    "保存连接配置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存连接配置"
+          }
+        }
+      }
+    },
+    "更新「{1}」": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update “{1}”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新「{1}」"
+          }
+        }
+      }
+    },
+    "切换连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换连接"
+          }
+        }
+      }
+    },
+    "删除连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除连接"
+          }
+        }
+      }
+    },
+    "副本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "副本"
+          }
+        }
+      }
+    },
+    "点击连接进行选择及编辑，长按可重命名、复制或删除": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a connection to select and edit it. Touch and hold to rename, duplicate or delete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击连接进行选择及编辑，长按可重命名、复制或删除"
+          }
+        }
+      }
+    },
+    "新建连接将使用默认画面参数，保留现有网络和设备记录。未保存的修改将被替换。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New connections use default display settings while keeping existing network and device records. Unsaved changes will be replaced."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建连接将使用默认画面参数，保留现有网络和设备记录。未保存的修改将被替换。"
+          }
+        }
+      }
+    },
+    "部分待生效设置需先应用，再保存连接；不会自动刷新 CarPlay。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some pending settings must be applied before saving. CarPlay will not refresh automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分待生效设置需先应用，再保存连接；不会自动刷新 CarPlay。"
+          }
+        }
+      }
+    },
+    "通用互联": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General Connections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用互联"
+          }
+        }
+      }
+    },
+    "品牌车型": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vehicle Brands"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "品牌车型"
+          }
+        }
+      }
+    },
+    "其他车型": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Vehicles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他车型"
+          }
+        }
+      }
+    },
+    "开源声明": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Source Statement"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开源声明"
+          }
+        }
+      }
+    },
+    "版权与许可": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copyright and Licensing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版权与许可"
+          }
+        }
+      }
+    },
+    "特别致谢": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special Thanks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特别致谢"
+          }
+        }
+      }
+    },
+    "免责声明": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disclaimer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免责声明"
+          }
+        }
+      }
+    },
+    "本项目基于 tds-car-kit、OpenXPlay、CarWithin 开展二次开发，所使用的第三方开源代码及相关技术成果，其版权归各原作者及贡献者所有，并遵循各自适用的开源许可证": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This project builds upon tds-car-kit, OpenXPlay and CarWithin. Copyright in third-party open-source code and related technical work belongs to their original authors and contributors, and their respective open-source licenses apply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本项目基于 tds-car-kit、OpenXPlay、CarWithin 开展二次开发，所使用的第三方开源代码及相关技术成果，其版权归各原作者及贡献者所有，并遵循各自适用的开源许可证"
+          }
+        }
+      }
+    },
+    "感谢所有开源项目作者、车型适配开发者、协议研究人员及参与实际设备测试的用户，感谢大家为车载互联生态所作出的贡献": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you to all open-source authors, vehicle integration developers, protocol researchers and users who participate in real-device testing for their contributions to the vehicle connectivity ecosystem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感谢所有开源项目作者、车型适配开发者、协议研究人员及参与实际设备测试的用户，感谢大家为车载互联生态所作出的贡献"
+          }
+        }
+      }
+    },
+    "DerPlay 为独立开发的第三方互联应用，与 Apple 及相关汽车、摩托车、车机品牌不存在官方授权或合作关系": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DerPlay is an independently developed third-party connectivity app and is not officially authorized by or affiliated with Apple or any relevant car, motorcycle or head-unit brand"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DerPlay 为独立开发的第三方互联应用，与 Apple 及相关汽车、摩托车、车机品牌不存在官方授权或合作关系"
+          }
+        }
+      }
+    },
+    "CarPlay、CarLife、CarLink、亿连及相关品牌名称和商标归各自权利人所有": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay, CarLife, CarLink, EasyConnection and related brand names and trademarks belong to their respective owners"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay、CarLife、CarLink、亿连及相关品牌名称和商标归各自权利人所有"
+          }
+        }
+      }
+    },
+    "请在遵守当地法律法规及确保行车安全的前提下使用本应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this app in compliance with local laws and regulations and only when it is safe to do so"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在遵守当地法律法规及确保行车安全的前提下使用本应用"
+          }
+        }
+      }
+    },
     "自由画布": {
       "extractionState": "manual",
       "localizations": {
@@ -188,36 +1259,36 @@
         }
       }
     },
-    "检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题。": {
+    "检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the connection mode, Wi-Fi network and configuration, try starting again, and contact me under About to report issues."
+            "value": "Check the connection mode, Wi-Fi network and configuration, try starting again, and contact me under About to report issues"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题。"
+            "value": "检查互联模式、Wi-Fi 网络和配置是否正确，重复启动，在「关于」中联系我反馈问题"
           }
         }
       }
     },
-    "不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。": {
+    "不支持CarPlay车载音频的设备，请在连接设置中关闭「原生音频」，使用iPhone或蓝牙播放声音": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For devices without CarPlay audio support, turn off Native Audio, open Control Center on your iPhone, tap the audio output icon and select your iPhone or a Bluetooth device."
+            "value": "For devices without CarPlay audio support, turn off “Native Audio” in Connection Settings and play audio through your iPhone or Bluetooth"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不支持 CarPlay 车载音频传输的设备，请关闭「原生音频」，下拉打开 iPhone 控制中心，点击音频输出图标，选择 iPhone 本机或蓝牙设备播放声音。"
+            "value": "不支持CarPlay车载音频的设备，请在连接设置中关闭「原生音频」，使用iPhone或蓝牙播放声音"
           }
         }
       }
@@ -1166,6 +2237,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "KOVE"
+          }
+        }
+      }
+    },
+    "莫里尼": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morini"
           }
         }
       }
@@ -9439,6 +10521,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "关键帧请求"
+          }
+        }
+      }
+    },
+    "仅已绑定车机（前台）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bound vehicle only (foreground)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅已绑定车机（前台）"
           }
         }
       }
@@ -32530,53 +33629,53 @@
         }
       }
     },
-    "在连接设置中选择本机 CarPlay，直接在当前 iPhone 上显示画面。": {
+    "在连接设置中选择本机 CarPlay，直接在当前 iPhone 上显示画面": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在连接设置中选择本机 CarPlay，直接在当前 iPhone 上显示画面。"
+            "value": "在连接设置中选择本机 CarPlay，直接在当前 iPhone 上显示画面"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose Local CarPlay in Connection Settings to display CarPlay on this iPhone."
+            "value": "Choose Local CarPlay in Connection Settings to display CarPlay on this iPhone"
           }
         }
       }
     },
-    "在连接设置中选择浏览器，通过其他设备的浏览器显示画面。": {
+    "在连接设置中选择浏览器，通过其他设备的浏览器显示画面": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在连接设置中选择浏览器，通过其他设备的浏览器显示画面。"
+            "value": "在连接设置中选择浏览器，通过其他设备的浏览器显示画面"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose Browser in Connection Settings to display CarPlay in another device’s browser."
+            "value": "Choose Browser in Connection Settings to display CarPlay in another device’s browser"
           }
         }
       }
     },
-    "根据设备支持的互联协议选择对应模式。CarLife 先打开车机上的 CarLife。": {
+    "在连接设置中选择车机支持的互联模式，打开车机上的互联软件": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "根据设备支持的互联协议选择对应模式。CarLife 先打开车机上的 CarLife。"
+            "value": "在连接设置中选择车机支持的互联模式，打开车机上的互联软件"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose the mode supported by your device. For CarLife, open CarLife on the head unit first."
+            "value": "Choose the connection mode supported by your head unit in Connection Settings, then open the connectivity app on the head unit"
           }
         }
       }
@@ -32598,19 +33697,19 @@
         }
       }
     },
-    "根据互联模式加入对应 Wi-Fi。浏览器接收设备需连接同一网络；运行 DerPlay 的 iPhone 自己开热点不能代替加入 Wi-Fi。": {
+    "本机模式加入任意网络即可运行。浏览器和车机加入相同网络运行。iPhone热点网络暂不支持": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "根据互联模式加入对应 Wi-Fi。浏览器接收设备需连接同一网络；运行 DerPlay 的 iPhone 自己开热点不能代替加入 Wi-Fi。"
+            "value": "本机模式加入任意网络即可运行。浏览器和车机加入相同网络运行。iPhone热点网络暂不支持"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the Wi-Fi network for your connection mode. Browser receivers must use the same network; hosting a hotspot on the iPhone running DerPlay does not replace joining Wi-Fi."
+            "value": "Local mode works when connected to any network. Browser and head-unit modes must join the same network. iPhone hotspot networks are not currently supported"
           }
         }
       }
@@ -32649,19 +33748,19 @@
         }
       }
     },
-    "点击启动按钮，等待投屏连接完成。": {
+    "点击启动按钮，等待投屏连接完成": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点击启动按钮，等待投屏连接完成。"
+            "value": "点击启动按钮，等待投屏连接完成"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap Start and wait for projection to connect."
+            "value": "Tap Start and wait for projection to connect"
           }
         }
       }
@@ -32734,19 +33833,19 @@
         }
       }
     },
-    "可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网。": {
+    "可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网。"
+            "value": "可以，投屏本身无需互联网连接，但在线导航、音乐等服务可能需要互联网"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yes. Projection itself does not require internet access, but online navigation and music may."
+            "value": "Yes. Projection itself does not require internet access, but online navigation and music may"
           }
         }
       }
@@ -33221,12 +34320,52 @@
         }
       }
     },
-    "互联模式在刷新时切换；刷新前其余设置仍属于当前运行的模式。": {
+    "协议参数": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connection mode changes on refresh; other settings belong to the current mode until then."
+            "value": "Protocol Parameters"
+          }
+        }
+      }
+    },
+    "配置状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration Status"
+          }
+        }
+      }
+    },
+    "已保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
+    "互联模式在刷新时切换；连接设置显示待生效模式的配置。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection mode changes on refresh; connection settings show the pending mode."
+          }
+        }
+      }
+    },
+    "此操作需切换至所选互联模式后进行；当前 CarPlay 会话保持运行。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to the selected mode before performing this operation. The current CarPlay session remains running."
           }
         }
       }
@@ -33387,19 +34526,19 @@
         }
       }
     },
-    "画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。": {
+    "画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video stutter: adjust picture quality, frame rate and codec in Connection Settings.\n\nAudio stutter: turn off Native Audio, open iPhone Control Center and select a Bluetooth audio device."
+            "value": "Video stutter: adjust picture quality, frame rate and codec in Connection Settings.\n\nAudio stutter: turn off Native Audio, open iPhone Control Center and select a Bluetooth audio device"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音。"
+            "value": "画面卡顿：请在「连接设置」中调整画质、帧率及编码方式。\n\n声音卡顿：请关闭「原生音频」，下拉打开 iPhone 控制中心，选择蓝牙设备播放声音"
           }
         }
       }

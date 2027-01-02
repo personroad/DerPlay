@@ -8,7 +8,7 @@ policy=receiver.split('var isDedicatedBMSMode: Bool',1)[1].split('var menuIndex:
 for mode in ('.browser','.carLife','.carLinkDirect','.automotiveEasyConn','.easyConnGeneric','.easyConnGenericLegacy','.easyConnGenericAuto'):
     assert mode in policy
 assert 'default: return true' in policy
-assert 'let localOnly = outputMode == .browser && !videoOutputSwitch.isOn' in receiver
+assert 'let outputMode = settingsOutputMode\n                let localOnly = settingsLocalOnly' in receiver
 assert 'if localOnly || outputMode.isDedicatedBMSMode' in receiver
 assert 'self.antBMS.settingsPage(extraDisplayRow:' in receiver
 for label in ('读取 BMS 数据','连接设备','实时电池','板型与支持范围','本次统计与记录','电池详情'):

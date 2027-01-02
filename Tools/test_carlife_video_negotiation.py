@@ -67,7 +67,9 @@ assert 'guard let self, self.runtime.isCurrent(run)' in start
 assert 'configuration.carLifeEnabled && !carLifeAlreadyStarted' in n
 assert 'self.callbacks.prepareInitialVideo = nil; self.callbacks.onInitialVideoCommitted = nil' in h
 assert 'carLifePreflightEnabled = config.carLifeEnabled && modeControl.selectedSegmentIndex == 1' in u
-assert 'var live = self.carLifePreparedConfiguration ?? config' in u
+# Preserve the shared browser/CarLife/fallback precedence.
+assert 'var live = browserPreparedConfiguration ?? self.carLifePreparedConfiguration ?? config; live.port = port' in u
+assert 'config.carLifePreflightEnabled = config.carLifeEnabled && modeControl.selectedSegmentIndex == 1 &&\n            (config.carLifeAutomaticRaster || config.carLifeAutomaticFPS)' in u
 assert 'receiver.onCarLifePreparedConfiguration = nil' in u
 assert 'carLifeSourceRecoveryAttempted = true' in u and 'carLifeSourceRecoveryAttempted = false' in u
 print('PASS: preflight run lifetime, one queued-reply commit, listener/UI config handoff, ordinary same-device scope (source wiring only)')

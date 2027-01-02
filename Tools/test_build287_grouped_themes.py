@@ -14,7 +14,7 @@ assert 'CarPlay 封面取色' not in root and '主页背景' not in root
 assert root.index('CWL("主题")') < root.index('CWL("画中画")') < root.index('projectionActivitySettingsRow()')
 guide=vc.split('private func usagePage()',1)[1].split('private func httpsHelpPage()',1)[0]
 for n in range(1,5): assert f'SettingsSection(CWL("{n}.' in guide
-assert 'SettingsSection(networkRows)' in vc and 'SettingsSection(CWL("CarPlay 设置")' in vc
+assert 'SettingsSection(editorName, networkRows)' in vc and 'SettingsSection(CWL("CarPlay 设置")' in vc
 assert 'UIBackgroundConfiguration.listGroupedCell()' in settings
 assert 'UIColor.black.withAlphaComponent(0.25)' in ui
 assert 'UITraitCollection(userInterfaceStyle: .dark)' in settings
@@ -38,7 +38,12 @@ assert 'tile.useCompactLayout(usesSharedMenuInk)' in settings
 assert 'greaterThanOrEqualToConstant: 44' in settings
 assert 'SharedGlassSwitchAccessory(toggle)' in settings and 'control.frame = CGRect(x: 6, y: 4' in settings
 assert 'row.previewImage ?? SettingsIcon.image' in settings
-assert settings.count('\\(traits.displayScale)|\\(tileSide)') == 2
+# The color artwork path now has distinct local/browser, brand and monochrome cache keys.
+# Every key must retain both display scale and requested tile size.
+for prefix in ('modeArtwork', 'brand', 'quiet'):
+    keys = [line for line in settings.splitlines() if f'let key = "{prefix}|' in line]
+    assert len(keys) == 1, prefix
+    assert r'\(traits.displayScale)|\(tileSide)' in keys[0], prefix
 assert 'root.overrideUserInterfaceStyle = .dark' in coordinator
 assert 'if usesEmbeddedSettings { viewController.overrideUserInterfaceStyle = .dark }' in ui
 assert 'panel.isHidden = !open' in ui and 'grabber.isHidden = !open' in ui

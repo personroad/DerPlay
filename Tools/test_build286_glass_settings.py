@@ -28,5 +28,25 @@ assert 'UIBackgroundConfiguration.listGroupedCell()' in feedback and 'tableView.
 assert 'DerPlayGlassPalette.settingsGroupSurface' in feedback and 'DerPlayGlassPalette.settingsGroupSurface' in contact
 assert 'nativeButtonConfiguration() ?? .tinted()' in contact
 for keep in ['DeveloperSupport.composeEmail','UIPasteboard.general.string = DeveloperSupport.email','ProjectAuthorDouyin','PHPhotoLibrary.requestAuthorization','creationRequestForAsset']: assert keep in contact
-assert 'ProjectAuthorContactViewController()' in feedback and 'await store.refresh()' in feedback
+assert 'ProjectAuthorContactViewController()' in feedback and 'await store.refresh()' not in feedback and 'refreshControl' not in feedback
 print('PASS: fixed material/appearance, settings ordering, defaults, background simplification, shared feedback/contact and original action paths (source checks)')
+
+# Inline statement replaces contributor UI; preserve contact and donation paths.
+import json, re
+strings=json.loads((r/'App/Localization/Localizable.xcstrings').read_text())['strings']
+statement=part(feedback,'private var declaration:', 'private var usesSharedGlass:')
+keys=re.findall(r'CWL\("([^"\n]+)"\)', statement)
+assert len(keys)==8 and [keys[i] for i in (0,2,4)]==['版权与许可','特别致谢','免责声明']
+for key in keys+['开源声明']:
+    for lang in ('zh-Hans','en'):
+        value=strings[key]['localizations'][lang]['stringUnit']['value']
+        assert value and not value.endswith(('。','.')), (key,lang)
+assert 'return declaration.count' in feedback and 'numberOfSections(in tableView: UITableView) -> Int { 2 }' in feedback
+assert 'SupporterDirectoryStore' not in feedback and 'ContributionScrollingLine' not in feedback
+assert 'label.numberOfLines = 0' in feedback and 'label.adjustsFontForContentSizeCategory = true' in feedback
+assert 'if indexPath.section == 0 { navigationController?.pushViewController(ProjectAuthorContactViewController()' in feedback
+for key in ['在连接设置中选择车机支持的互联模式，打开车机上的互联软件','不支持CarPlay车载音频的设备，请在连接设置中关闭「原生音频」，使用iPhone或蓝牙播放声音']:
+    assert 'CWL("'+key+'")' in vc
+    assert strings[key]['localizations']['zh-Hans']['stringUnit']['value']==key
+assert '打开车机上打开互联软件' not in vc
+print('PASS: inline bilingual open-source statement, contact routing, guide corrections and no feedback directory refresh')

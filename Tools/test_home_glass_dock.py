@@ -18,7 +18,7 @@ assert 'Image(systemName: isConnection ? "slider.horizontal.3" : "gearshape")' i
 assert '.font(.system(size: 22, weight: .regular))' in dock
 assert '.frame(width: 52, height: 52)' in dock and '.contentShape(Rectangle())' in dock
 assert 'Button(action: action)' in dock and '.buttonStyle(.plain)' in dock
-assert '.accessibilityLabel(Text(isConnection ? CWL("连接设置") : CWL("通用设置")))' in dock
+assert '.accessibilityLabel(Text(isConnection ? CWL("连接管理") : CWL("通用设置")))' in dock
 assert '.accessibilityValue(Text(isConnection ? state.mode : ""))' in dock
 assert 'derplay.home.connection' in dock and 'derplay.home.settings' in dock
 assert '.foregroundStyle(Color.white)' in dock
@@ -217,7 +217,7 @@ assert 'homeContainer.addSubview(playbackRow)' in vc
 assert vc.index('homeContainer.addSubview(playbackRow)') < vc.index('installConnectionLayer(in: homeContainer')
 assert 'connectionHost.didMove(toParent: self)' in vc and 'settingsHost.didMove(toParent: self)' in vc
 assert 'action: { [weak self] in self?.openConnectionLayer() }' in vc
-assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }' in vc
+assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openHomeSettings(connectionOnly: true) }' in vc
 assert 'connectionOnly ? CWL("连接设置") : CWL("设置")' in vc
 assert 'dashboardActionCount' in shell and 'requestContentLayout()' in shell
 
@@ -252,9 +252,9 @@ assert 'openInterconnectSettingsFromHomeCard()' not in vc
 assert 'let settingsHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: false,\n            action: { [weak self] in self?.openHomeSettings(connectionOnly: false) })' in vc
 assert 'let connectionHost = derPlayShell.makeHomeSettingsButton(on: self, isConnection: true,\n            action: { [weak self] in self?.openConnectionLayer() })' in vc
 assert 'UIStackView(arrangedSubviews: [settingsButton, leftControlGap, playbackHomeSlot, rightControlGap, connectionButton])' in vc
-assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openConnectionProfiles() }, for: .touchUpInside)' in vc
+assert 'homeControlModeTapButton.addAction(UIAction { [weak self] _ in self?.openHomeSettings(connectionOnly: true) }, for: .touchUpInside)' in vc
 assert 'homeControlModeTapButton.accessibilityIdentifier = "derplay.home.profiles"' in vc
-assert 'homeControlModeTapButton.accessibilityLabel = CWL("配置收藏")' in vc
+assert 'homeControlModeTapButton.accessibilityLabel = CWL("编辑当前连接")' in vc
 assert 'homeControlProgressView.set(progress:' in vc
 assert 'guard running || waitingForNetwork else { return (0, false) }' in vc
 assert 'picture.fps != nil' in vc

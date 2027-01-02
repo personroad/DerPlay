@@ -54,6 +54,8 @@ draft.stage("wifi", current: Optional("a"), value: Optional<String>.none, priori
 draft.stage("fps", current: live, value: 60, prepare: { _ in events.append("p-fps") }, commit: { v in live = v; events.append("c-fps") })
 precondition(draft.value("wifi", fallback: Optional("a")) == nil)
 precondition(events.isEmpty && live == 30 && draft.count == 3)
+precondition(draft.stagedKeys == ["mode","wifi","fps"] && draft.stagedValue("fps") as? Int == 60 && draft.stagedValue("absent") == nil)
+precondition(events.isEmpty && live == 30 && draft.count == 3)
 let batch = draft.take()
 precondition(draft.isEmpty && events.isEmpty)
 batch()
@@ -65,5 +67,85 @@ print("PASS: Swift transaction — 1000 consecutive edits, absent optional fallb
 '''
 with tempfile.TemporaryDirectory() as t:
     main=Path(t)/'main.swift'; exe=Path(t)/'fixture';main.write_text(fixture)
+    subprocess.run(['swiftc','-swift-version','5',str(model),str(main),'-o',str(exe)],check=True,timeout=90)
+    subprocess.run([str(exe)],check=True,timeout=20)
+
+# Execute the actual settings presentation resolver against every selectable
+# built-in entry, both browser variants, and imported preset engines. The mock
+# controls intentionally expose only the stored selection, not UIKit behavior.
+context = host.split('    private struct PendingOutputChoice: Equatable {', 1)[1].split('    private func applyOutputChoice(', 1)[0]
+context = '    private struct PendingOutputChoice: Equatable {' + context
+live_context = host.split('    private var importedVehicle: VehiclePreset? {', 1)[1].split('    /// 车机自己出画面', 1)[0]
+live_context = '    private var importedVehicle: VehiclePreset? {' + live_context
+mode_enum = host.split('    private enum HeadUnitOutput: Int {', 1)[1].split('        // Retired DerPlay-only experiment IDs', 1)[0]
+mode_enum = 'enum HeadUnitOutput: Int {' + mode_enum + '\n var title: String { String(rawValue) }\n}\n'
+root_page = host.split('fileprivate func rootSettingsPage(', 1)[1].split('// R518 checked list', 1)[0]
+video_page = host.split('private func displaySettingsSections()', 1)[1].split('// Retain the existing per-instrument', 1)[0]
+area_page = host.split('fileprivate func viewAreaPage()', 1)[1].split('private func savedSwitch', 1)[0]
+assert 'let outputMode = settingsOutputMode' in root_page and 'let localOnly = settingsLocalOnly' in root_page
+assert 'let outputMode = settingsOutputMode' in video_page and 'let importedVehicle = settingsImportedVehicle' in video_page
+assert 'let outputMode = settingsOutputMode' in area_page and area_page.index('if settingsOutputDiffers {') < area_page.index('DerPlaySettingsCoordinator.region(')
+assert 'settingsOutputDiffers' not in live_context and 'pendingOutputChoice' not in live_context
+assert 'settingsOutputMode' in host.split('private func dockPositionPage()',1)[1].split('private func displaySettingsSections()',1)[0]
+assert 'if settingsOutputDiffers { return pendingHeadUnitConnectionSections() }' in host
+assert 'self.settingsOutputChoice == scope' in host.split('private func pendingField(',1)[1].split('private func pendingDockPosition(',1)[0]
+assert 'retireLegacyGenericEasyConnRaster(for: outputMode)' in video_page
+assert 'stageConnectionSetting("outputMode", current: self.liveOutputChoice, value: Optional(choice), priority: 100)' in host
+assert 'self.pendingConnectionSettings.clear(); self.pendingSettingsChanged()' in root_page
+scope_fixture = '''import Foundation
+func CWL(_ value: String) -> String { value }
+''' + mode_enum + '''
+struct VehiclePreset {
+ enum Engine { case ninebotFiveV1, ninebotSevenV1, declaredJPEGV1 }
+ let id: String
+ let engine: Engine
+ var displayName: String { id }
+ struct Entry { let preset: VehiclePreset; var id: String { preset.id } }
+}
+struct IndexControl { var selectedSegmentIndex: Int = 0 }
+struct Toggle { var isOn = false }
+struct Host {
+ var headUnitOutput = IndexControl()
+ var videoOutputSwitch = Toggle()
+ var usesPendingConnectionSettings = true
+ var pendingConnectionSettings = DerPlayPendingConnectionSettings()
+ var vehiclePresets = [VehiclePreset.Entry(preset: .init(id: "five", engine: .ninebotFiveV1)), .init(preset: .init(id: "seven", engine: .ninebotSevenV1)), .init(preset: .init(id: "declared", engine: .declaredJPEGV1))]
+''' + context + '\n' + live_context + '''
+ mutating func exercise() {
+   let variants = HeadUnitOutput.menuOrder.indices.map { ($0, false) } + [(0, true)] + vehiclePresets.indices.map { (HeadUnitOutput.menuOrder.count + $0, false) }
+   var count = 0
+   for (liveIndex, liveBrowser) in variants {
+     headUnitOutput.selectedSegmentIndex = liveIndex; videoOutputSwitch.isOn = liveBrowser
+     let live = liveOutputChoice!
+     let active = outputMode
+     let activePreset = importedVehicle?.id
+     for (targetIndex, targetBrowser) in variants {
+       let target = outputChoice(index: targetIndex, browser: targetBrowser)!
+       pendingConnectionSettings.stage("outputMode", current: Optional(live), value: Optional(target), priority: 100) { _ in }
+       precondition(settingsOutputChoice == target)
+       precondition(settingsOutputDiffers == (live != target))
+       precondition(settingsLocalOnly == (target.rawMode == HeadUnitOutput.browser.rawValue && !targetBrowser))
+       if let id = target.presetID {
+         precondition(settingsImportedVehicle?.id == id && settingsOutputName == id)
+         precondition(settingsOutputMode == (id == "five" ? .ninebot : id == "seven" ? .ninebotSeven : .declaredProtocol))
+       } else { precondition(settingsImportedVehicle == nil && settingsOutputMode.rawValue == target.rawMode!) }
+       // Rendering and staging do not change the running selector or imported engine.
+       precondition(headUnitOutput.selectedSegmentIndex == liveIndex && videoOutputSwitch.isOn == liveBrowser)
+       precondition(outputMode == active && importedVehicle?.id == activePreset)
+       usesPendingConnectionSettings = false
+       precondition(settingsOutputChoice == live && settingsOutputMode == active)
+       usesPendingConnectionSettings = true
+       pendingConnectionSettings.clear()
+       precondition(settingsOutputChoice == live && settingsOutputMode == active && !settingsOutputDiffers)
+       count += 1
+     }
+   }
+   print("PASS: \\(count) active/target combinations, local/browser distinction, imported preset identity, runtime immutability and cancellation")
+ }
+}
+var host = Host(); host.exercise()
+'''
+with tempfile.TemporaryDirectory() as t:
+    main = Path(t)/'main.swift'; exe = Path(t)/'scope'; main.write_text(scope_fixture)
     subprocess.run(['swiftc','-swift-version','5',str(model),str(main),'-o',str(exe)],check=True,timeout=90)
     subprocess.run([str(exe)],check=True,timeout=20)
