@@ -79,3 +79,136 @@ assert next_write(126, 126) == 146
 assert 48_000 * 2 * 2 * 750 // 1000 == 144_000
 assert 48_000 * 2 * 2 * 450 // 1000 == 86_400
 print("PASS: EasyConn call routing, separate acknowledged pre-roll, queue bounds and sample-clock pacing (source and timing vectors)")
+
+# Generic pre-pack admission exactly mirrors the existing transport rate policy.
+import re
+wire_rates=re.search(r'\(navigation \? (\[[0-9, ]+\]) : (\[[0-9, ]+\])\)\.contains\(sampleRate\)',link).groups()
+packing=output[output.index('        func offerWiFiAudio(_ buffer:'):output.index('        func reportedGenericCarMicrophoneAdmission()')]
+packing_rates=re.search(r'let rates = navigation \? (\[[0-9, ]+\]) : (\[[0-9, ]+\])',packing).groups()
+assert wire_rates == packing_rates
+assert 'if onGenericNegotiation != nil, let buffer' in packing
+assert packing.index('rates.contains(where:') < packing.index('buffer.flatMap(VehiclePCM16.init)')
+assert 'conn.offerWiFiAudio(pcm?.data' in packing
+print('PASS: generic pre-pack rejection matches existing PXC rate admission; nil stop and dedicated mode unchanged (source wiring)')
+
+# Compile actual generic ACK/idle admission helper, not a translated model.
+import subprocess, tempfile
+admission = link[link.index('struct WiFiAudioLaneAdmission {'):link.index('final class LinkSession:')]
+fixture = '''import Foundation\n''' + admission + '''
+for expected: UInt32? in [nil, 1, 2] {
+ for current: UInt32? in [nil, 1, 2] {
+  for confirmed in [false, true] {
+   for failed in [false, true] {
+    for retiring in [false, true] {
+     let want = expected == nil || (current == expected && confirmed && !failed && !retiring)
+     precondition(WiFiAudioLaneAdmission.acknowledgementPumpAllowed(expected: expected, current: current,
+         confirmed: confirmed, failed: failed, retiring: retiring) == want)
+    }
+   }
+  }
+ }
+}
+for confirmed in [false, true] {
+ let last: UInt64 = 2_000_000_000
+ let limit: UInt64 = confirmed ? 350_000_000 : 1_500_000_000
+ precondition(!WiFiAudioLaneAdmission.idleExpired(now: last-1, lastPCM: last, confirmed: confirmed))
+ precondition(!WiFiAudioLaneAdmission.idleExpired(now: last+limit-1, lastPCM: last, confirmed: confirmed))
+ precondition(WiFiAudioLaneAdmission.idleExpired(now: last+limit, lastPCM: last, confirmed: confirmed))
+ precondition(!WiFiAudioLaneAdmission.idleExpired(now: last+limit, lastPCM: last+limit-1, confirmed: confirmed))
+}
+print("PASS: 72 ACK generation and 8 idle deadline cases (production helper)")
+'''
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d)/'main.swift';p.write_text(fixture)
+    subprocess.run(['swift',str(p)],check=True)
+ack = link[link.index('private func acceptWiFiAudioAck('):link.index('private func retireIdleTTS(')]
+assert 'expectedAckToken: options.eventDrivenNavigationTail ? audio.token : nil' in ack
+assert 'requireIdle: true' in link
+assert stop.index('WiFiAudioLaneAdmission.idleExpired') < stop.index('audio.retiring = true')
+assert 'if let expectedAckToken' in link and 'current: current?.token' in link
+
+# Execute the actual FIFO writer with a blocking stream. The existing watchdog
+# closes only an opted-in socket with an outstanding write, never an idle one.
+writer_file = ROOT / 'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore/Link/DashProbeClient.swift'
+writer = writer_file.read_text().split('actor LinkWriteLock {', 1)[1]
+assert 'recoverStalledControlWrites: Bool = false' in options
+assert 'options.recoverStalledControlWrites = rawGenericCanvas' in bridge
+assert 'trackControlWrites: isControl && options.recoverStalledControlWrites' in link
+assert 'closeExpiredWrite(on: conn.stream, timeout: config.stallTimeout)' in link
+assert link.count('conn.writeLock.writeAcquired(') == 2
+fixture = '''import Foundation
+protocol ByteStream: AnyObject, Sendable { func write(_ data: Data) async throws; func close() }
+enum TransportError: Error { case closed }
+actor LinkWriteLock {''' + writer + r'''
+final class RecordingStream: ByteStream, @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting: CheckedContinuation<Void, Error>?
+    private var closed = false
+    private var calls = 0
+    private var closes = 0
+    var count: Int { lock.withLock { calls } }
+    var closeCount: Int { lock.withLock { closes } }
+    func write(_ data: Data) async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            lock.withLock {
+                calls += 1
+                if closed { c.resume(throwing: TransportError.closed) }
+                else { precondition(waiting == nil); waiting = c }
+            }
+        }
+    }
+    func finish() { lock.withLock { let c = waiting; waiting = nil; c?.resume() } }
+    func close() { lock.withLock {
+        closes += 1; closed = true; let c = waiting; waiting = nil; c?.resume(throwing: TransportError.closed)
+    } }
+}
+func waitForWrite(_ s: RecordingStream, _ count: Int) async {
+    for _ in 0..<2000 {
+        if s.count == count { return }
+        try? await Task.sleep(nanoseconds: 1_000_000)
+    }
+    preconditionFailure("writer failed to start")
+}
+func check(_ actual: Bool, _ expected: Bool) { precondition(actual == expected) }
+func scenario() async {
+    let s = RecordingStream(), lock = LinkWriteLock(trackControlWrites: true)
+    check(await lock.closeExpiredWrite(on: s, timeout: 8, now: .max), false)
+    let first = Task { try await lock.write(Data([1]), to: s) }
+    await waitForWrite(s, 1)
+    check(await lock.closeExpiredWrite(on: s, timeout: 8, now: 0), false)
+    check(await lock.closeExpiredWrite(on: s, timeout: 0, now: .max), false)
+    check(await lock.closeExpiredWrite(on: s, timeout: .infinity, now: .max), false)
+    check(await lock.closeExpiredWrite(on: s, timeout: 8), false)
+    let second = Task { try await lock.write(Data([2]), to: s) }
+    check(await lock.closeExpiredWrite(on: s, timeout: 8, now: .max), true)
+    check(await lock.closeExpiredWrite(on: s, timeout: 8, now: .max), false)
+    for task in [first, second] {
+        do { try await task.value; preconditionFailure("retired writer succeeded") }
+        catch TransportError.closed {} catch { preconditionFailure("unexpected error") }
+    }
+    precondition(s.closeCount == 1 && s.count == 1)
+    // New connection: old watchdog cannot reach the replacement; completed
+    // writes and a merely acquired (idle) lock must never close the stream.
+    let next = RecordingStream(), new = LinkWriteLock(trackControlWrites: true)
+    await new.acquire()
+    check(await new.closeExpiredWrite(on: next, timeout: 8, now: .max), false)
+    let writer = Task { try await new.writeAcquired(Data([3]), to: next) }
+    await waitForWrite(next, 1); next.finish()
+    do { try await writer.value } catch { preconditionFailure("fresh writer failed") }
+    await new.release()
+    check(await new.closeExpiredWrite(on: next, timeout: 8, now: .max), false)
+    precondition(next.closeCount == 0)
+    let dedicated = RecordingStream(), original = LinkWriteLock()
+    let normal = Task { try await original.write(Data([4]), to: dedicated) }
+    await waitForWrite(dedicated, 1)
+    check(await original.closeExpiredWrite(on: dedicated, timeout: 8, now: .max), false)
+    dedicated.finish()
+    do { try await normal.value } catch { preconditionFailure("dedicated writer changed") }
+    precondition(dedicated.closeCount == 0)
+}
+await scenario()
+print("PASS: actual FIFO whole-write watchdog, blocked/queued writer retirement, one close, fresh socket, idle and dedicated opt-out")
+'''
+with tempfile.TemporaryDirectory() as d:
+    p = Path(d) / 'main.swift'; p.write_text(fixture)
+    subprocess.run(['swift', str(p)], check=True, timeout=45)

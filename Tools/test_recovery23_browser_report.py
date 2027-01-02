@@ -49,7 +49,7 @@ a.browserReady=false; send(good); precondition(a.display==nil && s.reports.isEmp
 a.browserReady=true; send(good)
 let initial=a.display!
 precondition(initial.width==1920 && initial.height==1080 && initial.refreshHz==120 && initial.screenWidth==2560 && initial.screenHeight==1440 && initial.devicePixelRatio==1.5)
-precondition(initial.supportsH264==true && !initial.supportsH265 && initial.pcmFloat32==true && initial.nativeMusicRate==48000 && initial.audioMaxChannels==8 && initial.audioCurrentChannels==2 && initial.supportsAAC==true && initial.fullscreen)
+precondition(initial.supportsH264==true && initial.supportsH265==false && initial.pcmFloat32==true && initial.nativeMusicRate==48000 && initial.audioMaxChannels==8 && initial.audioCurrentChannels==2 && initial.supportsAAC==true && initial.fullscreen)
 precondition(s.primaryBrowser==a.id && s.reports.count==1 && s.reports.last!.1==a.viewerID)
 // Invalid required dimensions must not replace a valid report or call downstream.
 for bad in ["true","false","1920.5","-1","8193","1e25","\"1920\"","null"] {
@@ -68,11 +68,18 @@ for bad in ["true","false","\"48000\"","null"] {
 }
 for bad in ["1","0","1.5","\"true\"","null"] {
  send("\"w\":1920,\"h\":1080,\"h264\":\(bad),\"h265\":\(bad),\"pcmFloat32\":\(bad),\"aac\":\(bad),\"fullscreen\":\(bad)")
- let d=a.display!; precondition(d.supportsH264==nil && !d.supportsH265 && d.pcmFloat32==nil && d.supportsAAC==nil && !d.fullscreen, "invalid bool accepted: \(bad)")
+ let d=a.display!; precondition(d.supportsH264==nil && d.supportsH265==nil && d.pcmFloat32==nil && d.supportsAAC==nil && !d.fullscreen, "invalid bool accepted: \(bad)")
 }
 send(#""w":160,"h":8192,"sw":16384,"sh":160,"dpr":8,"hz":360,"audioRate":44100,"audioMaxChannels":1,"audioCurrentChannels":2"#)
 let bounded=a.display!; precondition(bounded.width==160 && bounded.height==8192 && bounded.screenWidth==16384 && bounded.refreshHz==240 && bounded.devicePixelRatio==5)
 precondition(bounded.nativeMusicRate==nil, "inconsistent channel report narrowed music rate")
+// Independent codecs: explicit false must not be turned into unknown, and
+// absent HEVC must not be inferred from positive AVC.
+for h264 in ["true", "false", "null"] { for hevc in ["true", "false", "null"] {
+ send("\"w\":1920,\"h\":1080,\"h264\":\(h264),\"h265\":\(hevc)")
+ let expected: (String)->Bool? = { $0 == "null" ? nil : $0 == "true" }
+ precondition(a.display!.supportsH264 == expected(h264) && a.display!.supportsH265 == expected(hevc))
+}}
 send(good); let count=s.reports.count
 send(#""w":800,"h":480,"hz":59,"h264":false,"h265":true,"audioRate":44100,"audioMaxChannels":1,"audioCurrentChannels":1,"aac":false"#,b)
 precondition(s.reports.count==count && s.primaryBrowser==a.id && b.display!.nativeMusicRate==44100)

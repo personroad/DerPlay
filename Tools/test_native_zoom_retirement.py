@@ -15,7 +15,7 @@ fixture=r'''import Foundation
 func CWL(_ text: String, _ args: [String] = []) -> String { text }
 struct BrowserDisplay {
     let width: Int, height: Int, refreshHz: Int
-    let devicePixelRatio: Double, supportsH265: Bool
+    let devicePixelRatio: Double, supportsH265: Bool?
     let screenWidth: Int?, screenHeight: Int?
 }
 let suite = "DerPlay259-" + UUID().uuidString
@@ -30,7 +30,10 @@ for width in [125,200,250,300,875] {
 }
 let legacyJSON = #"[{"width":2210,"height":1080,"devicePixelRatio":2,"refreshHz":60,"supportsH265":true,"lastUsed":0,"profileKey":"screen:540x1105@200","iconWidthMM":875}]"#
 let list = try JSONDecoder().decode([CarScreen].self,from:Data(legacyJSON.utf8))
-precondition(list.count==1 && list[0].width==2210 && list[0].height==1080 && list[0].supportsH265 && list[0].key=="screen:540x1105@200")
+precondition(list.count==1 && list[0].width==2210 && list[0].height==1080 && list[0].supportsH265==true && list[0].key=="screen:540x1105@200")
+let missing = legacyJSON.replacingOccurrences(of: ",\"supportsH265\":true", with: "")
+let unknown = try JSONDecoder().decode([CarScreen].self,from:Data(missing.utf8))
+precondition(unknown[0].supportsH265 == nil)
 let encoded = try JSONEncoder().encode(list)
 let object = try JSONSerialization.jsonObject(with: encoded) as! [[String:Any]]
 precondition(object[0]["iconWidthMM"]==nil)

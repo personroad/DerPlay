@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as d:
 writer=car[car.index('struct CarLifeProtoWriter {'):car.index('/// Diagnostic evidence only:')]
 fmt=car[car.index('    private struct AudioFormat: Equatable {'):car.index('    var declaredAudioChannels:')]
 sender=car[car.index('    func audioAAC('):car.index('    func audio(_ buffer:',car.index('    func audioAAC('))]
-fixture='import Foundation\n'+fn+writer+"""
+fixture='import Foundation\n'+fn+writer+'enum CarLifeOutput {\n'+fn.replace('func adts','static func adts',1)+'}\n'+"""
 struct Link { var ready=true; var pendingBytes=0 }
 final class RecordingSession {
  var programAudioReady=true, callPlaybackID: UUID? = nil
@@ -46,14 +46,16 @@ final class RecordingSession {
 }
 let r=RecordingSession(); let raw=Data([1,2,3]);let a=adts(raw,rate:44100)!;let b=adts(raw,rate:48000)!
 var wrote=0;let ack:(Bool)->Void={ok in precondition(ok);wrote+=1}
-precondition(r.audioAAC(a,rate:44100,onWrite:ack)==nil)
-precondition(r.audioAAC(a,rate:44100,onWrite:ack)==nil)
-precondition(r.audioAAC(b,rate:48000,onWrite:ack)==nil)
+precondition(r.audioAAC(raw,rate:44100,onWrite:ack)==nil)
+precondition(r.audioAAC(raw,rate:44100,onWrite:ack)==nil)
+precondition(r.audioAAC(raw,rate:48000,onWrite:ack)==nil)
 precondition(r.sent == [0x30001,0x30007,0x30007,0x30002,0x30001,0x30007] && wrote==3)
 precondition(r.packets[1]==a && r.packets[5]==b && r.lastBufferedMedia != nil)
-r.callPlaybackID=UUID();precondition(r.audioAAC(a,rate:44100,onWrite:ack)=="notStreaming")
-r.callPlaybackID=nil;r.channels[3]?.pendingBytes=48000;precondition(r.audioAAC(b,rate:48000,onWrite:ack)=="socketBacklog")
-r.channels[3]?.pendingBytes=0;r.programAudioReady=false;precondition(r.audioAAC(a,rate:44100,onWrite:ack)=="notStreaming")
+r.callPlaybackID=UUID();precondition(r.audioAAC(raw,rate:44100,onWrite:ack)=="notStreaming")
+r.callPlaybackID=nil;r.channels[3]?.pendingBytes=48000;precondition(r.audioAAC(raw,rate:48000,onWrite:ack)=="socketBacklog")
+r.channels[3]?.pendingBytes=0;r.programAudioReady=false;precondition(r.audioAAC(raw,rate:44100,onWrite:ack)=="notStreaming")
+r.programAudioReady=true;precondition(r.audioAAC(Data(),rate:44100,onWrite:ack)=="format")
+precondition(r.audioAAC(raw,rate:32000,onWrite:ack)=="format")
 precondition(r.sent.count==6 && wrote==3)
 print("PASS: actual CarLife AAC sender command order, rate change, payload, call and backlog protection (recording transport)")
 """
@@ -112,7 +114,8 @@ engine=(root/'App/Protocols/CarPlay/Media/CarPlayAudio.swift').read_text();sessi
 assert engine.index('if let compatibleAAC {') < engine.index('if decoder == nil, !aacPassthrough')
 assert 'self.compatibleAAC = nil' in engine
 assert 'compatibleAAC: browser != nil ? compatibleAAC : nil' in session
-assert 'mediaAAC == nil ? compatibleMediaAAC : nil' in session
+assert 'mediaAAC == nil ? (scopedAAC ?? compatibleMediaAAC) : nil' in session
+assert 'guard setupLifetime.isCurrent else { return true }' in session
 assert 'requiresAAC: true' in server and 'isSubset(of: aacAudioSubscribers)' in server
 assert '0x00030007, adts' in car and 'mediaQueue.offer(packet, duration: duration)' in car
 assert 'currentAACCapability(run: run) == true' in car

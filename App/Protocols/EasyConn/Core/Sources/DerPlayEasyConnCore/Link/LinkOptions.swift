@@ -95,6 +95,8 @@ public struct LinkOptions: Sendable {
     public var protectTelephonyLaneFromProgram: Bool = false
     /// Generic relay only: await the navigation writer completion instead of polling.
     public var eventDrivenNavigationTail: Bool = false
+    /// Generic control sockets only: close a persistently incomplete whole-frame write.
+    public var recoverStalledControlWrites: Bool = false
     /// Setup "Disable touchscreen": never advertise `supportScreenTouch` (wins over
     /// `LinkConfiguration.forceTouchscreen`). Not in `LinkConfiguration` (contract change requested).
     public var forceNonTouch: Bool = false

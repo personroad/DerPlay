@@ -47,6 +47,97 @@ struct NativeInputSynchronization {
     }
 }
 
+/// Diagnostic snapshot of the actual /info plist, scoped to its control connection.
+/// It is not a capability cache or an admission rule. No identifiers or media are retained.
+struct CarPlaySetupDeclarationEvidence {
+    private struct AudioProfile {
+        let type: Int
+        let role: String
+        let output: UInt64?
+    }
+    private struct Display {
+        let type: Int
+        let width: Int?
+        let height: Int?
+        let maxFPS: Int?
+    }
+    private let profiles: [AudioProfile]
+    private let displays: [Display]
+    private let hasAudioProfiles: Bool
+    private let advertisesHEVC: Bool
+    private let authenticated: Bool
+
+    init?(body: Data, authenticated: Bool) {
+        guard let info = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any] else { return nil }
+        let audio = info["audioFormats"] as? [[String: Any]]
+        self.hasAudioProfiles = audio != nil
+        self.profiles = (audio ?? []).compactMap { entry in
+            guard let type = entry["type"] as? Int, let role = entry["audioType"] as? String else { return nil }
+            return AudioProfile(type: type, role: Self.role(role), output: entry["audioOutputFormats"] as? UInt64)
+        }
+        self.displays = (info["displays"] as? [[String: Any]] ?? []).compactMap { entry in
+            guard let type = entry["type"] as? Int else { return nil }
+            return Display(type: type, width: entry["widthPixels"] as? Int, height: entry["heightPixels"] as? Int, maxFPS: entry["maxFPS"] as? Int)
+        }
+        self.advertisesHEVC = info["hevcInfo"] is [String: Any]
+        self.authenticated = authenticated
+    }
+
+    /// Compare the configuration observed on an installed screen, not a user
+    /// preference or a guessed codec. Missing geometry remains unknown.
+    static func observedVideo(type: Int, codec: String, width: Int?, height: Int?, declaration: Self?) -> String {
+        let scope = declaration.map { $0.authenticated ? "authenticated-info" : "preauth-info" } ?? "no-info"
+        let display = declaration?.displays.first { $0.type == type }
+        let raster: String
+        if let width, let height, let dw = display?.width, let dh = display?.height, dw > 0, dh > 0 {
+            raster = width == dw && height == dh ? "match" : "different"
+        } else { raster = "unknown" }
+        let codecStatus: String
+        if codec == "h265", let declaration { codecStatus = declaration.advertisesHEVC ? "hevc-advertised" : "hevc-not-advertised" }
+        else if codec == "h264" { codecStatus = "avc-observed" }
+        else { codecStatus = "unknown" }
+        return "stream=\(type) codec=\(codec) codecStatus=\(codecStatus) presentation=\(width.map(String.init) ?? "unknown")x\(height.map(String.init) ?? "unknown") declaredCanvas=\(display?.width.map(String.init) ?? "unknown")x\(display?.height.map(String.init) ?? "unknown") raster=\(raster) scope=\(scope); configuration observed, rendered picture unverified"
+    }
+
+    private static func role(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// Call only after successful SETUP installation. The selected bit is compared
+    /// with the exact category, not a guessed default or a different audio role.
+    /// A missing category is unknown, and a mismatch does not reject the stream.
+    static func acceptedStreams(_ body: Data, declaration: Self?) -> [String] {
+        guard let values = (try? PropertyListSerialization.propertyList(from: body, options: [], format: nil)) as? [String: Any],
+              let streams = values["streams"] as? [[String: Any]] else { return [] }
+        let scope = declaration.map { $0.authenticated ? "authenticated-info" : "preauth-info" } ?? "no-info"
+        return streams.compactMap { stream in
+            guard let type = stream["type"] as? Int else { return nil }
+            if [100, 101, 102].contains(type), let bit = stream["audioFormat"] as? UInt64, bit.nonzeroBitCount == 1 {
+                let rawRole = role(stream["audioType"] as? String ?? "")
+                let known = ["compatibility", "default", "media", "alert", "navigation", "telephony", "speechrecognition"]
+                let label = known.contains(rawRole) ? rawRole : (rawRole.isEmpty ? "absent" : "unknown")
+                let match: String
+                if let declaration, known.contains(rawRole) {
+                    let exact = declaration.profiles.filter { $0.type == type && $0.role == rawRole }
+                    if !declaration.hasAudioProfiles || exact.isEmpty { match = "category-not-declared" }
+                    else if exact.contains(where: { ($0.output ?? 0) & bit == bit }) { match = "declared" }
+                    else if exact.contains(where: { $0.output == nil }) { match = "unknown" }
+                    else { match = "bit-not-declared" }
+                } else { match = "unknown" }
+                return "stream=\(type) role=\(label) selectedBit=0x\(String(bit, radix: 16)) outputMask=\(match) scope=\(scope); SETUP installed, actual playback unverified"
+            }
+            if type == 110 || type == 111 {
+                let display = declaration?.displays.first { $0.type == type }
+                let geometry = display.map { "\($0.width.map(String.init) ?? "unknown")x\($0.height.map(String.init) ?? "unknown")@\($0.maxFPS.map(String.init) ?? "unknown")" } ?? "unknown"
+                let status = declaration == nil ? "unknown" : (display == nil ? "not-declared" : "declared")
+                let hevc = declaration.map { $0.advertisesHEVC ? "yes" : "no" } ?? "unknown"
+                return "stream=\(type) display=\(status) declaredCanvas=\(geometry) hevcAdvertised=\(hevc) scope=\(scope); SETUP installed, actual codec/raster/FPS unverified"
+            }
+            return nil
+        }
+    }
+}
+
 enum CarPlayInfo {
     static let displayID = "b7e6c5a0-1111-4000-8000-000000000001"
     /// HID device uuids; reports name them in hidSendReport.

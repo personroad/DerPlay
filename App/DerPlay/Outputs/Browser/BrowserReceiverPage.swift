@@ -21,7 +21,7 @@ import Foundation
 enum BrowserReceiverPage {
     /// Sent with hello/format. An open page from an older app build reloads itself,
     /// because its in-page reconnect would otherwise keep running the old script.
-    static var version: String { "1.0.20-" + (DerPlayLanguage.isEnglish ? "en" : "zh") }
+    static var version: String { "1.0.21-" + (DerPlayLanguage.isEnglish ? "en" : "zh") }
     static var html: Data {
         if DerPlayLanguage.isEnglish,
            let url = Bundle.main.url(forResource: "Receiver.en", withExtension: "html"),
@@ -450,6 +450,7 @@ microphoneButton.onclick=async()=>{
 };
 let socketOpenedAt=0,lastSocketMessageAt=0,readyAt=0;
 function teardown(){
+ touchPictureReady=false;clearBrowserTouches();
  stopCallMicrophone(false);
  clearTimeout(firstFrameTimer);
  readyAt=0;
@@ -516,6 +517,7 @@ function onText(m){
  if(m.type==='status'){if(!shown)setStatus(m.text);return}
  if(m.type!=='format')return;
  if(m.page!==PAGE_VERSION){location.reload();return}
+ touchPictureReady=false;clearBrowserTouches();
  fmt=m;
  if(m.decoder==='webcodecs')configureWC(m);else formatMSE(m);
 }
@@ -533,6 +535,7 @@ window.addEventListener('online',()=>{
  else if(ws){restart('连接已断开',false)}
 });
 function firstFrame(){
+ if(fmt)touchPictureReady=true;
  if(shown)return;shown=true;attempt=0;hold.hidden=true;clearTimeout(firstFrameTimer);
  if(fmt)setStatus(`CarPlay 已连接 · ${connectionProtocol}`,'ok');wake();
  if(useWebCodecs)ensureAudioPlayback();
@@ -801,18 +804,29 @@ setInterval(()=>{
 
 // ---------- input ----------
 const fingers=new Map();let nextFingerId=0;
+let touchPictureReady=false;
 function picture(){
+ if(!touchPictureReady||!shown||!hold.hidden)return null;
  const el=useWebCodecs?view:video,r=el.getBoundingClientRect();
- const vw=(useWebCodecs?view.width:video.videoWidth)||16,vh=(useWebCodecs?view.height:video.videoHeight)||9;
- const s=Math.min(r.width/vw,r.height/vh),w=vw*s,h=vh*s;return{x0:r.left+(r.width-w)/2,y0:r.top+(r.height-h)/2,w,h}
+ const vw=useWebCodecs?view.width:video.videoWidth,vh=useWebCodecs?view.height:video.videoHeight;
+ if(el.hidden||!Number.isFinite(vw)||!Number.isFinite(vh)||vw<=0||vh<=0||r.width<=0||r.height<=0)return null;
+ const s=Math.min(r.width/vw,r.height/vh),w=vw*s,h=vh*s;
+ return{x0:r.left+(r.width-w)/2,y0:r.top+(r.height-h)/2,w,h}
+}
+function clearBrowserTouches(){
+ if(!fingers.size)return;
+ fingers.forEach(f=>{if(f.dot)f.dot.remove()});fingers.clear();send({type:'touches',points:[]})
 }
 function sendFingers(){
+ if(!fingers.size){send({type:'touches',points:[]});return}
  const p=picture(),points=[];
+ if(!p){clearBrowserTouches();return}
  for(const f of fingers.values())points.push({id:f.id,x:Math.max(0,Math.min(1,(f.cx-p.x0)/p.w)),y:Math.max(0,Math.min(1,(f.cy-p.y0)/p.h))});
  send({type:'touches',points});
 }
 touchLayer.addEventListener('pointerdown',e=>{
- if(fingers.size>=10)return;
+ const p=picture();
+ if(fingers.size>=10||!p||e.clientX<p.x0||e.clientX>p.x0+p.w||e.clientY<p.y0||e.clientY>p.y0+p.h)return;
  try{touchLayer.setPointerCapture(e.pointerId)}catch(_){}
  const f={id:nextFingerId,cx:e.clientX,cy:e.clientY,dot:null};nextFingerId=(nextFingerId+1)&255;
  if(showTouches){f.dot=document.createElement('div');f.dot.className='tp';document.body.appendChild(f.dot);moveDot(f)}
@@ -827,7 +841,7 @@ touchLayer.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('mousemove',wake);
 document.addEventListener('visibilitychange',()=>{
  ensureAudioPlayback();
- if(document.hidden&&fingers.size){fingers.forEach(f=>{if(f.dot)f.dot.remove()});fingers.clear();send({type:'touches',points:[]})}
+ if(document.hidden)clearBrowserTouches();
  if(!document.hidden)recoverForeground();
 });
 let lastForegroundRecovery=-Infinity;
@@ -894,8 +908,10 @@ function measureRefresh(){
 async function probeH265(){return probeCodec('hvc1.1.6.L123.B0')}
 async function probeH264(){return probeCodec('avc1.42E01F')}
 async function probeCodec(c){
- try{if(useWebCodecs&&typeof VideoDecoder.isConfigSupported==='function'){const r=await VideoDecoder.isConfigSupported({codec:c,hardwareAcceleration:'prefer-hardware'});if(r.supported)return true}}catch(e){}
- try{return !!(MS&&MS.isTypeSupported(`video/mp4; codecs="${c}"`))}catch(e){return false}
+ let negative=false;
+ try{if(useWebCodecs&&typeof VideoDecoder.isConfigSupported==='function'){const r=await VideoDecoder.isConfigSupported({codec:c,hardwareAcceleration:'prefer-hardware'});if(r.supported===true)return true;if(r.supported===false)negative=true}}catch(e){}
+ try{if(MS&&typeof MS.isTypeSupported==='function'){const r=MS.isTypeSupported(`video/mp4; codecs="${c}"`);if(r===true)return true;if(r===false)negative=true}}catch(e){}
+ return negative?false:null;
 }
 async function probeAAC(){
  try{
@@ -904,12 +920,12 @@ async function probeAAC(){
   return typeof r.supported==='boolean'?r.supported:null;
  }catch(e){return null}
 }
-let codecProbeGeneration=0;
+let codecProbeGeneration=0,codecProbePending=true;
 function refreshCodecProbes(){
  const generation=++codecProbeGeneration;
- aacOk=null;
+ codecProbePending=true;h264Ok=null;h265Ok=null;aacOk=null;
  probeAAC().then(value=>{if(generation!==codecProbeGeneration)return;aacOk=value;sendDisplay()});
- Promise.all([probeH264(),probeH265()]).then(([avc,hevc])=>{if(generation!==codecProbeGeneration)return;h264Ok=avc;h265Ok=hevc;sendDisplay()});
+ Promise.all([probeH264(),probeH265()]).then(([avc,hevc])=>{if(generation!==codecProbeGeneration)return;h264Ok=avc;h265Ok=hevc;codecProbePending=false;sendDisplay()});
 }
 function audioRouteReport(){
  if(!audioContext)return {};
@@ -918,7 +934,7 @@ function audioRouteReport(){
 }
 function sendDisplay(){
  if(initialRefreshPending)return;
- if(!receiverReady||!ws||ws.readyState!==1||(h264Ok===null||h265Ok===null))return;
+ if(!receiverReady||!ws||ws.readyState!==1||codecProbePending)return;
  const dpr=window.devicePixelRatio||1;
  send({type:'display',...audioRouteReport(),w:Math.round(innerWidth*dpr),h:Math.round(innerHeight*dpr),dpr,
   sw:Math.round(screen.width*dpr),sh:Math.round(screen.height*dpr),hz:refreshHz,h264:h264Ok,h265:h265Ok,aac:aacOk,

@@ -48,9 +48,9 @@ assert "vehicleMicRequested" not in output and "startVoiceMic" not in inbound_mi
 call_sink = part(output, "    func callPlaybackSink(", "    func voiceSessionID(")
 media = (root / "App/Protocols/CarPlay/Media/CarPlayMediaSession.swift").read_text()
 assert 'let isCall = streamType == 100 && voiceType == "telephony"' in media
-assert 'let callPlayback = isCall ? vehicleCallPlaybackSink?()' in media
+assert 'let callPlayback = isCall ? (scopedVoice ?? vehicleCallPlaybackSink?())' in media
 assert 'if voiceMicAdmitted, callPlayback == nil, voice != nil' in media
-assert 'let callMic = voiceMicAdmitted && (callPlayback != nil || useSiriMic) && microphone.capturePort != nil' in media
+assert 'let rawCallMic = voiceMicAdmitted && (callPlayback != nil || useSiriMic) && microphone.capturePort != nil' in media
 assert 'vehicleCallMicSource?(format.sampleRate)' in media
 assert 'vehicleMic: mic, callMic: callMic, explicitVoiceInput: privateVehicleVoice' in media
 assert 'callSource.vehicleCallPlaybackSink =' in receiver
@@ -98,7 +98,7 @@ assert 'let lane = stream == 101 ? navigationQueue : mediaQueue' in audio_pump
 assert 'session.audioLinkID(channel: packet.stream == 101 ? 4 : 3) == packet.linkID' in audio_pump
 assert 'wait <= lane.limit + 100_000_000' in audio_pump
 assert audio_pump.index('if reason == "socketBacklog"') < audio_pump.index('lane.removeHead(worker: worker)')
-assert 'lane.nextWrite(worker: worker, after: now, duration: packet.duration)' in audio_pump
+assert 'lane.nextWrite(worker: worker, after: now, duration: packet.duration,' in audio_pump
 assert 'case 2, 3, 5, 6: .hookSwitch' in output
 assert 'case 85: .playPause' in output and 'case 231: .siri' in output
 version_case = part(auth_receive, "        case 98305:", "        case 98343, 98307:")
@@ -196,6 +196,8 @@ private final class Session {
     let peer = "fixture"
     var active = true, authenticated = false, hasRequestedVideo = false
     var videoRequiresStart = false, videoLinkHasPicture = false
+    var touchRetirements = 0
+    func releaseTouches() { touchRetirements += 1 } // fixture records retirement requests
     var videoRediscoveryAt: DispatchTime?
     var videoRediscoveryAttempts = 0
     var streaming = false, waitingForKeyframe = true, parameterSetsSent = false
@@ -484,7 +486,9 @@ func runFixture(on queue: DispatchQueue) {
     precondition(!session.needsVideoRediscovery(now: finalRetry + .seconds(60)), "retry budget exhausted")
 
     let newVideo = Link(2)
+    let beforeAttachTouchRetirement = session.touchRetirements
     session.attach(newVideo)
+    precondition(session.touchRetirements == beforeAttachTouchRetirement + 1)
     session.linkReady(newVideo)
     output.disconnect(session, oldVideo) // A stale callback cannot retire the replacement.
     precondition(output.retiredVideoQueues == 1)
@@ -511,7 +515,9 @@ func runFixture(on queue: DispatchQueue) {
     precondition(session.audio(buffer, stream: 100, queue: queue, callID: call, onWrite: { _ in }) == nil)
     precondition(session.audioCommands.suffix(3).elementsEqual([0x00030002, 0x00030001, 0x00030006]))
     precondition(session.audio(buffer, stream: 102, queue: queue, onWrite: { _ in }) == "callOwnsPlayback")
+    let beforeDetachTouchRetirement = session.touchRetirements
     output.disconnect(session, newVideo)
+    precondition(session.touchRetirements == beforeDetachTouchRetirement + 1)
     precondition(output.retiredVideoQueues == 2)
     precondition(!session.projectionReady && session.callPlaybackReady)
     precondition(session.audio(buffer, stream: 100, queue: queue, callID: call, onWrite: { _ in }) == nil)

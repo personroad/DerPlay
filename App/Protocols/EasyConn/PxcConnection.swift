@@ -1318,6 +1318,12 @@ final class PxcConnection: ProjectionGeometryPort, @unchecked Sendable {
         #endif
     }
 
+    func retireInvalidWiFiAudio() {
+        #if canImport(DerPlayEasyConnCore)
+        openCfMoto?.retireInvalidWiFiAudio()
+        #endif
+    }
+
     func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false,
                         telephony: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {
         #if canImport(DerPlayEasyConnCore)

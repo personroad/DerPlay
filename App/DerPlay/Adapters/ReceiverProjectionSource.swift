@@ -30,6 +30,34 @@ public protocol ReceiverAudioEvidenceSession: ReceiverMediaSession {
     var acceptedAudioEvidence: [ReceiverAudioStreamEvidence] { get }
 }
 
+/// Generic EasyConn has a single program wire lane, including legacy type 100
+/// and buffered type 102. Retire the entire coalesced generation if a contributing
+/// SETUP retires; never let one stream's stale PCM survive in the other stream's lane.
+final class ReceiverAudioProgramGeneration: @unchecked Sendable {
+    let id = UUID()
+    private let lock = NSLock()
+    private var members: [ReceiverAudioSetupLifetime] = []
+    var isCurrent: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return !members.isEmpty && members.allSatisfy { $0.isCurrent }
+    }
+    func admit(_ member: ReceiverAudioSetupLifetime) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard member.isCurrent, members.allSatisfy({ $0.isCurrent }) else { return false }
+        if !members.contains(where: { $0 === member }) { members.append(member) }
+        return true
+    }
+}
+
+/// Opt-in for standard CarLife and generic EasyConn. Other providers and all
+/// dedicated protocol routes retain the previous callbacks and stop contract.
+public protocol ReceiverScopedAudioMediaSession: ReceiverMediaSession {
+    var scopedAudioRetired: (() -> Void)? { get set }
+    var scopedDecodedAudio: ((ReceiverAudioSetupLifetime, AVAudioPCMBuffer, UInt64) -> Void)? { get set }
+    var scopedCompatibleAAC: ((ReceiverAudioSetupLifetime, Data, UInt64, Int) -> Bool)? { get set }
+    var scopedVehicleVoiceSink: ((ReceiverAudioSetupLifetime, String, UUID) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)? { get set }
+}
+
 /// Optional access to the negotiated, authenticated media AAC access units.
 public protocol ReceiverAACMediaSession: ReceiverMediaSession {
     var onMediaAAC48: ((Data, UInt64) -> Void)? { get set }

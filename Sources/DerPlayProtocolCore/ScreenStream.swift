@@ -18,12 +18,21 @@ public final class ScreenStream {
         self.tracksOpeningPicture = tracksOpeningPicture
         key = PairVerify.derive(secret, salt: "DataStream-Salt\(connectionID)", info: "DataStream-Output-Encryption-Key")
     }
-    /// Each returned access unit is Annex-B, including parameter-set configuration units.
+    public struct Record {
+        public let data: Data
+        public let codec: VideoCodec
+        public let isConfiguration: Bool
+    }
+    /// Compatibility API for callers that do not need per-record codec metadata.
     public func append(_ bytes: Data) throws -> [Data] {
+        try appendRecords(bytes).map(\.data)
+    }
+    /// Preserve the codec at each wire record, even when a TCP read spans a codec change.
+    public func appendRecords(_ bytes: Data) throws -> [Record] {
         guard end == nil else { throw ProtocolError.malformed(CWL("视频流已关闭")) }
         do {
             guard buffer.count + bytes.count <= 8 * 1024 * 1024 + 128 + 65536 else { throw ProtocolError.limitExceeded(CWL("视频缓冲区")) }
-            buffer.append(bytes); var result: [Data] = []
+            buffer.append(bytes); var result: [Record] = []
             while buffer.count >= 128 {
                 let length = (0..<4).reduce(0) { $0 | (Int(buffer.byte($1)) << ($1 * 8)) }
                 guard length <= 8 * 1024 * 1024 else { throw ProtocolError.limitExceeded(CWL("视频帧")) }
@@ -45,7 +54,7 @@ public final class ScreenStream {
                         hasOpeningPicture = openingParameters.isComplete && units.contains(where: codec.isRandomAccess)
                         if hasOpeningPicture { openingParameters = VideoParameterSets(codec: codec) }
                     }
-                    result.append(picture)
+                    result.append(Record(data: picture, codec: codec, isConfiguration: false))
                 case 1:
                     // iOS can send a header-only configuration record before the next
                     // real codec configuration. Keep the previous codec and stream open.
@@ -62,7 +71,7 @@ public final class ScreenStream {
                         openingParameters = VideoParameterSets(codec: codec)
                         for unit in try AnnexB.units(in: parsed.1) { openingParameters.absorb(unit) }
                     }
-                    result.append(parsed.1)
+                    result.append(Record(data: parsed.1, codec: parsed.0, isConfiguration: true))
                 default: break // Timing/extension records have no picture data.
                 }
             }

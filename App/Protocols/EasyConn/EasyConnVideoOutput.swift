@@ -295,11 +295,38 @@ final class CfmotoOutput {
         }
     }
 
-    func wifiCallOutput(isCurrent: @escaping @Sendable () -> Bool) -> ((AVAudioPCMBuffer?) -> Void)? {
+    /// Created on the receiver owner queue; offers are confined to the native
+    /// audio render queue. The shared generation is queried from PXC writers.
+    func scopedGenericProgramAudioOutput(isCurrent: @escaping @Sendable () -> Bool)
+        -> ((AVAudioPCMBuffer, ReceiverAudioSetupLifetime) -> Void)? {
+        guard let session, session.supportsExperimentalWiFiAudio else { return nil }
+        var generation = ReceiverAudioProgramGeneration()
+        return { [weak session] buffer, lifetime in
+            guard let session, isCurrent(), lifetime.isCurrent else { return }
+            if !generation.admit(lifetime) {
+                generation = ReceiverAudioProgramGeneration()
+                guard generation.admit(lifetime) else { return }
+            }
+            let current = generation
+            session.offerWiFiAudio(buffer, source: current.id, isCurrent: {
+                isCurrent() && current.isCurrent
+            })
+        }
+    }
+
+    func genericAudioRetirementSink() -> (() -> Void)? {
+        guard let session, session.supportsExperimentalWiFiAudio else { return nil }
+        return { [weak session] in session?.retireInvalidWiFiAudio() }
+    }
+
+    func wifiCallOutput(isCurrent: @escaping @Sendable () -> Bool,
+                        setupCurrent: @escaping @Sendable () -> Bool = { true }) -> ((AVAudioPCMBuffer?) -> Void)? {
         guard let session, session.supportsExperimentalWiFiAudio else { return nil }
         let source = UUID()
         return { [weak session] buffer in
-            session?.offerWiFiAudio(buffer, source: source, telephony: true, isCurrent: isCurrent)
+            let dataCurrent: @Sendable () -> Bool = { isCurrent() && setupCurrent() }
+            session?.offerWiFiAudio(buffer, source: source, telephony: true,
+                                    isCurrent: buffer == nil ? isCurrent : dataCurrent)
         }
     }
 
@@ -330,11 +357,14 @@ final class CfmotoOutput {
         }
     }
 
-    func wifiNavigationOutput(isCurrent: @escaping @Sendable () -> Bool) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? {
+    func wifiNavigationOutput(isCurrent: @escaping @Sendable () -> Bool,
+                              setupCurrent: @escaping @Sendable () -> Bool = { true }) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? {
         guard let session, session.supportsExperimentalWiFiAudio else { return nil }
         let source = UUID()
         return { [weak session] buffer, _ in
-            session?.offerWiFiAudio(buffer, source: source, navigation: true, isCurrent: isCurrent)
+            let dataCurrent: @Sendable () -> Bool = { isCurrent() && setupCurrent() }
+            session?.offerWiFiAudio(buffer, source: source, navigation: true,
+                                    isCurrent: buffer == nil ? isCurrent : dataCurrent)
         }
     }
 
@@ -1786,8 +1816,28 @@ final class CfmotoOutput {
             if geometry != lastEasyConnTouchGeometry {
                 lastEasyConnTouchGeometry = geometry
                 if source.width != canvas.width || source.height != canvas.height {
-                    onLog("亿连触控视口映射：\(geometry)，按实际居中等比画面反算 CarPlay HID 坐标")
+                    if onGenericNegotiation != nil {
+                        onLog("亿连原生触控画布不一致：\(geometry)，拒绝未验证的坐标变换")
+                    } else {
+                        onLog("亿连触控视口映射：\(geometry)，按实际居中等比画面反算 CarPlay HID 坐标")
+                    }
                 }
+            }
+            // Generic native mode already validated SPS against RLY17. Do not
+            // quantize normalized input to pixels a second time or guess a fit
+            // transform for an unverified mismatch. Dedicated profiles retain
+            // their original inverse-compositor mapping below.
+            if onGenericNegotiation != nil {
+                guard source.width == canvas.width, source.height == canvas.height else {
+                    onEasyConnTouches?([], capture); return
+                }
+                let mapped = contacts.compactMap { contact -> TouchPoint? in
+                    guard contact.x.isFinite, contact.y.isFinite,
+                          (0...1).contains(contact.x), (0...1).contains(contact.y) else { return nil }
+                    return TouchPoint(id: contact.id, x: contact.x, y: contact.y)
+                }
+                onEasyConnTouches?(mapped, capture)
+                return
             }
             let mapped = contacts.compactMap { contact -> TouchPoint? in
                 let x = Int((contact.x * Double(max(canvas.width - 1, 1))).rounded())
@@ -1875,10 +1925,24 @@ final class CfmotoOutput {
             return lock.withLock { !cancelled && connection === conn ? channels : [:] }
         }
 
+        func retireInvalidWiFiAudio() {
+            guard onGenericNegotiation != nil,
+                  let conn = lock.withLock({ cancelled ? nil : connection }) else { return }
+            conn.retireInvalidWiFiAudio()
+        }
+
         func offerWiFiAudio(_ buffer: AVAudioPCMBuffer?, source: UUID, navigation: Bool = false,
                             telephony: Bool = false,
                             isCurrent: @escaping @Sendable () -> Bool) {
             guard isCurrent(), let conn = lock.withLock({ cancelled ? nil : connection }) else { return }
+            // The generic protocol lane already rejects these rates. Avoid
+            // packing/requantizing a buffer that cannot be offered; never
+            // resample to manufacture a compatible format. Named modes keep
+            // their previous path and nil remains the explicit stop command.
+            if onGenericNegotiation != nil, let buffer {
+                let rates = navigation ? [8000, 16000, 24000, 32000, 44100, 48000] : [44100, 48000]
+                guard rates.contains(where: { Double($0) == buffer.format.sampleRate }) else { return }
+            }
             let pcm = buffer.flatMap(VehiclePCM16.init)
             guard buffer == nil || pcm != nil else { return }
             conn.offerWiFiAudio(pcm?.data, sampleRate: Int(pcm?.sampleRate ?? 0),

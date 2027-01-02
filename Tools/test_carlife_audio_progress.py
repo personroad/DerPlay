@@ -16,8 +16,9 @@ def part(start, end):
 pump = part('    private func scheduleAudio(', '    func callPlaybackSink(')
 assert '.milliseconds(10)' not in pump, 'audio backlog still periodically polls'
 assert 'waitForAudioProgress' in pump
+assert 'retireIfEmpty: true, preserveMusicClock: musicPCM' in pump
 assert 'wait <= lane.limit + 100_000_000' in pump
-assert 'lane.nextWrite(worker: worker, after: now, duration: packet.duration)' in pump
+assert 'lane.nextWrite(worker: worker, after: now, duration: packet.duration,' in pump
 assert 'if !retiredChannels.isEmpty { refreshProjectionReadiness() }' in source
 link = part('private final class Link {', '// MARK: - Framing')
 session = part('    func waitForAudioProgress(channel:', '    func audioAAC(')
@@ -178,6 +179,30 @@ private final class Output {
         eventually { replacement.sent.count == 2 }
         q.sync { precondition(replacement.sent.last == Data([7])); replacement.complete() }
         print("PASS: old worker/link cannot consume replacement audio")
+        // Same physical link and run: SETUP replacement alone must invalidate
+        // queued PCM/AAC after an outstanding TCP write finally completes.
+        for aac in [false, true] {
+            let socket = NWConnection(), current = Link(connection: socket, channel: 3)
+            let pending = CarLifePCMQueue<QueuedAudio>(limit: 750_000_000)
+            let oldSetup = ReceiverAudioSetupLifetime(stream: 102, connectionID: 7, codec: aac ? "AAC-LC" : "PCM", sampleRate: 48000, channels: 2)
+            let newSetup = ReceiverAudioSetupLifetime(stream: 102, connectionID: 7, codec: "PCM", sampleRate: 48000, channels: 2)
+            q.sync {
+                current.ready = true; session.channels[3] = current
+                current.write(Data(repeating: 0, count: 4))
+                let stale = QueuedAudio(buffer: aac ? nil : 9, aac: aac ? Data([9,9]) : nil,
+                    stream: 102, linkID: current.id, offeredAt: DispatchTime.now().uptimeNanoseconds,
+                    isCurrent: { oldSetup.isCurrent })
+                out.start(pending, worker: token(pending, stale))
+                oldSetup.retire()
+                let fresh = QueuedAudio(buffer: 6, aac: nil, stream: 102, linkID: current.id,
+                    offeredAt: DispatchTime.now().uptimeNanoseconds, isCurrent: { newSetup.isCurrent })
+                guard case .queued = pending.offer(fresh, duration: fresh.duration) else { fatalError("expected existing worker") }
+                socket.complete()
+            }
+            eventually { socket.sent.count == 2 }
+            q.sync { precondition(socket.sent.last == Data([6])); socket.complete() }
+        }
+        print("PASS: same-link PCM/AAC SETUP retirement rejects queued old packets after blocked TCP completion")
         // Synthetic monotonic time: compare the original and optimized sample
         // boundaries, FIFO and capacity; not a receiver playback simulation.
         for rate in [8000, 16000, 24000, 32000, 44100, 48000] {
@@ -223,6 +248,24 @@ private final class Output {
             precondition(after.nextWrite(worker: later, after: late, duration: duration, retireIfEmpty: true, preserveMusicClock: true) == nil)
         }
         print("PASS: six rates, same FIFO/sample boundaries, no empty wake, both producer interleavings, long gap and retirement")
+        // AAC/navigation retain their original minimum sample boundary.
+        for rate in [8000, 16000, 24000, 32000, 44100, 48000] {
+            for frames in [160, 480, 1024, 4096] {
+                let duration = UInt64(frames) * 1_000_000_000 / UInt64(rate)
+                let lane = CarLifePCMQueue<Int>(limit: 750_000_000)
+                let base = DispatchTime(uptimeNanoseconds: 30_000_000_000)
+                guard case .start(let worker) = lane.offer(1, duration: duration) else { fatalError() }
+                precondition(lane.resumeDeadline(worker: worker, now: base) == base)
+                precondition(lane.removeHead(worker: worker))
+                let late = base + .nanoseconds(Int(duration * 2))
+                let boundary = late + .nanoseconds(Int(duration / 2))
+                precondition(lane.nextWrite(worker: worker, after: late, duration: duration, retireIfEmpty: true) == nil)
+                guard case .start(let fresh) = lane.offer(2, duration: duration) else { fatalError() }
+                precondition(lane.resumeDeadline(worker: fresh, now: late) == boundary)
+                precondition(lane.head(worker: worker) == nil && lane.head(worker: fresh) == 2)
+            }
+        }
+        print("PASS: 24 non-music AAC/navigation pacing and idle-retirement cases")
         // Late timer callbacks must not move the nominal boundary forward.
         let unit: UInt64 = 20_000_000
         let base = DispatchTime(uptimeNanoseconds: 20_000_000_000)
@@ -265,9 +308,15 @@ private final class Output {
 with tempfile.TemporaryDirectory() as d:
     f = Path(d) / 'main.swift'; binary = Path(d) / 'test'
     f.write_text(fixture.replace('// LINK', link).replace('// LANE', lane).replace('// DIAGNOSTICS', diagnostics).replace('// SESSION', session).replace('// PUMP', pump))
-    subprocess.run(['swiftc', '-swift-version', '5', '-parse-as-library', str(f), '-o', str(binary)], check=True)
+    subprocess.run(['swiftc', '-swift-version', '5', '-parse-as-library', str(root/'Modules/DerPlayIntegrationContracts/Sources/DerPlayIntegrationContracts/ProjectionAudioPolicy.swift'), str(f), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
 
 # Build279: transport/session retirement must also retire queued video work.
 import sys
 subprocess.run([sys.executable, str(root/'Tools/test_carlife_video_queue_retirement.py')],check=True)
+
+# SETUP-bound forwarding ownership (portable recording sink).
+subprocess.run([sys.executable, str(root/'Tools/test_scoped_audio_setup.py')],check=True)
+
+# Shared audio regression gate: actual generic PXC FIFO write deadline/retirement.
+subprocess.run([sys.executable, str(root/'Tools/test_easyconn_audio.py')],check=True)

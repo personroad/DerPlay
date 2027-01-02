@@ -25,7 +25,9 @@ assert 'retireDirectReferences: { conn.retireDirectVideoReferences(revision: rev
 assert 'if admission.requestKeyframe { self.requestKeyframe() }' in v
 assert 'if directNative {\n                            if keyframe && !directSubmissionAttempted && nativeRejection == nil' in v
 assert 'return openCfMoto?.hasWrittenDirectVideo == true' in p
+gate=part(s,'private struct EasyConnDirectTouchGate {','/// Runs the OpenCfMoto')
 fixture='''import Foundation
+'''+gate+'''
 enum TailingError: Error {case protocolFailure(String)}
 final class Fixture: @unchecked Sendable {
     let condition = NSCondition()
@@ -45,6 +47,7 @@ final class Fixture: @unchecked Sendable {
     var closed = false, failure: Error? = nil, mediaRevision = 0
     var started = true, directKeyframeRequested = false, directVideoWritten = false
     var directPullSequence: UInt64 = 0
+    fileprivate var directTouchGate = EasyConnDirectTouchGate()
     var directRecoveryPull: UInt64?
     var acknowledgedCanvas: Int? = 1
     var requests: [UUID] = []
@@ -107,6 +110,7 @@ final class Fixture: @unchecked Sendable {
     let newEpoch=q.directNativeRevision!;precondition(newEpoch != epoch)
     q.didWriteVideoFrame(sequence:before!.sequence,payloadBytes:idr.count,elapsed:0.001,succeeded:true)
     precondition(!q.hasWrittenDirectVideo)
+    precondition(!q.directTouchGate.allowsInput(started:true,hasFailure:false))
     let stale=q.offerDirectH264(idr,keyframe:true,revision:epoch)
     precondition(!stale.accepted && !stale.requestKeyframe && q.frames.pendingCount==0)
     precondition(!q.requestDirectKeyframeIfNeeded(revision:epoch))
@@ -115,6 +119,7 @@ final class Fixture: @unchecked Sendable {
     let latest=await q.nextFrame(timeout:0.05);precondition(latest?.accessUnit==idr)
     q.didWriteVideoFrame(sequence:latest!.sequence,payloadBytes:idr.count,elapsed:0.001,succeeded:true)
     precondition(q.hasWrittenDirectVideo)
+    precondition(q.directTouchGate.allowsInput(started:true,hasFailure:false))
     q.started=false;precondition(q.directNativeRevision==nil && !q.hasWrittenDirectVideo)
     precondition(!q.offerDirectH264(idr,keyframe:true,revision:newEpoch).accepted)
     q.started=true;q.acknowledgedCanvas=nil;precondition(q.directNativeRevision==nil)

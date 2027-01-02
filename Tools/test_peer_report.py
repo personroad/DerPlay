@@ -67,3 +67,71 @@ with tempfile.TemporaryDirectory() as d:
  core=r/'App/Protocols/EasyConn/Core/Sources/DerPlayEasyConnCore'
  subprocess.run(['swiftc',str(r/'Modules/DerPlayVehicleProfiles/Sources/DerPlayVehicleProfiles/EasyConnGenericCanvas.swift'),str(core/'Video/VideoTypes.swift'),str(core/'Util/ByteIO.swift'),str(core/'Link/Transport.swift'),str(core/'Protocol/MediaMessage.swift'),str(core/'Protocol/ConfigCapture.swift'),str(p),'-o',str(Path(d)/'run')],check=True)
  subprocess.run([str(Path(d)/'run')],check=True)
+
+# Production generic first-picture gate, with no network or Apple SDK assumptions.
+gate=b[b.index('private struct EasyConnDirectTouchGate {'):b.index('/// Runs the OpenCfMoto')]
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d); (p/'main.swift').write_text(gate+'''
+private var gate = EasyConnDirectTouchGate()
+precondition(!gate.allowsInput(started:true,hasFailure:false))
+gate.didWrite(sequence:0,started:true,hasCanvas:true)
+precondition(!gate.allowsInput(started:true,hasFailure:false))
+gate.didWrite(sequence:1,started:true,hasCanvas:false)
+precondition(!gate.allowsInput(started:true,hasFailure:false))
+gate.didWrite(sequence:1,started:false,hasCanvas:true)
+precondition(!gate.allowsInput(started:true,hasFailure:false))
+gate.didWrite(sequence:1,started:true,hasCanvas:true)
+precondition(gate.allowsInput(started:true,hasFailure:false))
+precondition(!gate.allowsInput(started:false,hasFailure:false))
+precondition(!gate.allowsInput(started:true,hasFailure:true))
+gate.retire(nextSequence:8)
+gate.didWrite(sequence:7,started:true,hasCanvas:true)
+precondition(!gate.allowsInput(started:true,hasFailure:false))
+gate.didWrite(sequence:8,started:true,hasCanvas:true)
+precondition(gate.allowsInput(started:true,hasFailure:false))
+print("PASS: generic HID pre-picture, old-canvas, failure and restart gate")
+''')
+    subprocess.run(['swiftc',str(p/'main.swift'),'-o',str(p/'gate')],check=True)
+    subprocess.run([str(p/'gate')],check=True)
+assert b.index('!directTouchGate.allowsInput(') < b.index('touchState.update(touch, canvas: canvas, strictBounds: rawGenericCanvas)')
+assert 'if rawGenericCanvas { directTouchGate.retire(nextSequence: nextVideoSequence) }' in b
+assert 'directTouchGate.retire(nextSequence: nextVideoSequence)' in canvas_case and 'directTouchGate.retire(nextSequence: nextVideoSequence)' in reconnect
+
+# Run the actual generic mapping method against a portable viewport fixture.
+out=(r/'App/Protocols/EasyConn/EasyConnVideoOutput.swift').read_text()
+method=out[out.index('        private func handleOpenCfMotoTouches('):out.index('        private func updateEasyConnTouchSource(')]
+# No dedicated profile inverse mapping is executed in this fixture.
+fixture='''import Foundation
+struct ProjectionCanvas { let width:Int; let height:Int }
+struct VideoCanvas { let width:Int; let height:Int }
+struct EasyConnNormalizedTouch { let id:Int; let x:Double; let y:Double }
+struct TouchPoint: Equatable { let id:Int; let x:Double; let y:Double }
+struct ProjectionTouchCapture {}
+enum AutomotiveEasyConnAdapter {
+ static func normalizedTouch(x:Int,y:Int,outputWidth:Int,outputHeight:Int,sourceWidth:Int,sourceHeight:Int)->(Double,Double)? { fatalError("generic must not use dedicated transform") }
+}
+final class Mapping {
+ var onGenericNegotiation: (() -> Void)? = {}
+ var lastEasyConnTouchGeometry: String?
+ func onLog(_ s:String) {}
+ var result:[TouchPoint]=[]
+ lazy var onEasyConnTouches: (([TouchPoint],ProjectionTouchCapture)->Void)? = { [weak self] p,_ in self?.result=p }
+ func check(_ contacts:[EasyConnNormalizedTouch],_ canvas:VideoCanvas,_ source:ProjectionCanvas?) {
+  handleOpenCfMotoTouches(contacts,canvas:canvas,source:source,capture:ProjectionTouchCapture())
+ }
+'''+method+'''}
+let m=Mapping()
+let contacts=[EasyConnNormalizedTouch(id:1,x:0.123456789,y:0.987654321),.init(id:2,x:1,y:0),.init(id:3,x:-0.01,y:0.5),.init(id:4,x:Double.nan,y:0.5)]
+for (w,h) in [(800,480),(480,800),(2016,752),(1072,2336)] {
+ let canvas=VideoCanvas(width:w,height:h)
+ m.check(contacts,canvas,ProjectionCanvas(width:w,height:h))
+ precondition(m.result == [TouchPoint(id:1,x:0.123456789,y:0.987654321),TouchPoint(id:2,x:1,y:0)])
+ m.check(contacts,canvas,ProjectionCanvas(width:h,height:w));precondition(m.result.isEmpty)
+ m.check(contacts,canvas,nil);precondition(m.result.isEmpty)
+}
+print("PASS: generic landscape/portrait exact normalized input, mismatched or absent raster, invalid coordinates")
+'''
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d); (p/'main.swift').write_text(fixture)
+    subprocess.run(['swiftc',str(p/'main.swift'),'-o',str(p/'mapping')],check=True)
+    subprocess.run([str(p/'mapping')],check=True)

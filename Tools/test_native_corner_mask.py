@@ -14,7 +14,8 @@ expected = {'App/DerPlay/Adapters/ReceiverAppHost.swift': '6aa25a86c625a14331495
 # No Git history required in CI; do not compute these pins from the working tree.
 approved = {
     'App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift': 'cb1956a7033df82f221c073a0283cbc2c68c1c5be2592b046d5b20069224f786',
-    'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': '5d936a6ae7793ec61defe8fba7c0dcae6af596ea6a4c2e41b15d6bb447f0aca6',
+    'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': 'e47ffe78db2bb3485e6ea8c0828f196037c8d2ef66efb748e65dca29128fa3ad',
+    'App/Protocols/CarPlay/Session/CarPlayControlSession.swift': 'f5e75aef02e03c24538438ca6bc7054530f0658712ec4fe8784b7a60812ec13f',
     'App/Protocols/CarPlay/Receiver/ReceiverConfiguration.swift': '35431fc7175f22dbbaefd94d6ddf4cd4665f84ef75a471c17cc484f349f97944',
 }
 old_fps = '        result.rawFPS = ProjectionConfigurationPolicy.supportsRawFPS(request.fps) ? request.fps : nil\n'
@@ -33,6 +34,30 @@ OEM_MASK_REVERSE = {'App/Protocols/CarPlay/Capabilities/CarPlayInfo.swift': [(b'
 def verify_pinned_source(path, data):
     # First pin every current byte, including the explicitly authorized OEM mask flag.
     assert hashlib.sha256(data).hexdigest() == approved.get(path, expected[path]), path
+    # Pending Build294: /info-to-successful-SETUP evidence only. Preserve the
+    # pre-existing wire generator and control behavior via exact reverse checks.
+    if path.endswith('/CarPlayInfo.swift'):
+        start=data.index(b'/// Diagnostic snapshot of the actual /info plist')
+        end=data.index(b'enum CarPlayInfo {',start)
+        assert hashlib.sha256(data[start:end]).hexdigest()=='ddb28f1fbee821e323e2a7d7ad66f8a22d006552932324c079ab3cad3508d466'
+        data=data[:start]+data[end:]
+        assert hashlib.sha256(data).hexdigest()=='5d936a6ae7793ec61defe8fba7c0dcae6af596ea6a4c2e41b15d6bb447f0aca6'
+    if path.endswith('/CarPlayControlSession.swift'):
+        replacements = [
+            (b'\nextension CarPlayMediaSession: ReceiverScopedAudioMediaSession {}\n', b''),
+            (b'    private var setupDeclarationEvidence: CarPlaySetupDeclarationEvidence?\n', b''),
+            (b'                self.media!.setupDeclarationEvidence = setupDeclarationEvidence\n'
+             b'                let reply = try self.media!.setup(request.body)\n'
+             b'                for evidence in CarPlaySetupDeclarationEvidence.acceptedStreams(request.body, declaration: setupDeclarationEvidence) {\n'
+             b'                    log("CarPlay SETUP declaration comparison: " + evidence)\n'
+             b'                }\n'
+             b'                return RTSPResponse(body: reply, contentType: "application/x-apple-binary-plist")',
+             b'                return RTSPResponse(body: try self.media!.setup(request.body), contentType: "application/x-apple-binary-plist")'),
+            (b'            setupDeclarationEvidence = CarPlaySetupDeclarationEvidence(body: body, authenticated: control.isEncrypted && authenticated)\n', b''),
+        ]
+        for before, after in replacements:
+            assert data.count(before)==1
+            data=data.replace(before,after,1)
     # Reverse only the three authorized OEM-mask edits before historical comparison.
     for before, after in OEM_MASK_REVERSE.get(path, []):
         assert data.count(before) == 1, path
@@ -59,7 +84,7 @@ def verify_pinned_source(path, data):
 
 for path in expected:
     verify_pinned_source(path,(r/path).read_bytes())
-print('PASS: 6 current source pins and exact historical baseline after reversing reviewed Build255/259/275 and pending OEM-mask differences')
+print('PASS: 6 current source pins and exact historical baseline after reversing reviewed Build255/259/275 OEM-mask and pending SETUP evidence differences')
 
 # Negative fixtures must not mutate repository files or accept historical bytes
 # in place of the current approved fix. Exercise both the protected source and

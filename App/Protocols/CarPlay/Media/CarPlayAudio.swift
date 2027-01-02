@@ -192,6 +192,7 @@ final class CarPlayAudio {
     private var active = true
     private let retirementLock = NSLock()
     private var retirementRequested = false
+    var setupLifetime: ReceiverAudioSetupLifetime?
     private var isRetiring: Bool {
         retirementLock.lock(); defer { retirementLock.unlock() }
         return retirementRequested
@@ -224,6 +225,10 @@ final class CarPlayAudio {
     private let feedbackLock = NSLock()
     private var renderedSampleTime: UInt32?
     private var storedAudioEvidence: ReceiverAudioStreamEvidence?
+    // Set during SETUP before start queues the render work; output observations
+    // are owned by the render queue. Publish only format transitions.
+    private var collectsOutputEvidence = false
+    private var lastObservedOutput: ReceiverAudioOutputEvidence?
     var audioEvidence: ReceiverAudioStreamEvidence? {
         feedbackLock.lock(); defer { feedbackLock.unlock() }
         return storedAudioEvidence
@@ -231,6 +236,20 @@ final class CarPlayAudio {
     func setAudioEvidence(_ value: ReceiverAudioStreamEvidence) {
         feedbackLock.lock(); defer { feedbackLock.unlock() }
         storedAudioEvidence = value
+        collectsOutputEvidence = true
+    }
+    private func noteOutput(_ value: ReceiverAudioOutputEvidence) {
+        guard collectsOutputEvidence, value != lastObservedOutput else { return }
+        lastObservedOutput = value
+        feedbackLock.lock(); defer { feedbackLock.unlock() }
+        storedAudioEvidence?.observedOutput = value
+    }
+    private func notePCMOutput(_ buffer: AVAudioPCMBuffer, stage: String) {
+        guard collectsOutputEvidence else { return }
+        let observed = buffer.format
+        noteOutput(ReceiverAudioOutputEvidence(stage: stage, representation: "PCM",
+            sampleRate: observed.sampleRate, channels: Int(observed.channelCount),
+            bitsPerChannel: Int(observed.streamDescription.pointee.mBitsPerChannel), interleaved: observed.isInterleaved))
     }
     private func noteMicrophoneSubmission(_ source: String) {
         feedbackLock.lock(); defer { feedbackLock.unlock() }
@@ -496,10 +515,14 @@ final class CarPlayAudio {
             lastTimestamp = packet.timestamp
             if let onMediaAAC {
                 onMediaAAC(packet.samples, browserTimestamp(packet.timestamp, arrival: arrival))
+                if collectsOutputEvidence { noteOutput(.init(stage: "authenticated-compressed-submission", representation: "AAC-LC (SETUP)")) }
                 return
             }
             if let compatibleAAC {
-                if compatibleAAC(packet.samples, browserTimestamp(packet.timestamp, arrival: arrival), format.sampleRate) { return }
+                if compatibleAAC(packet.samples, browserTimestamp(packet.timestamp, arrival: arrival), format.sampleRate) {
+                    if collectsOutputEvidence { noteOutput(.init(stage: "authenticated-compressed-submission", representation: "AAC-LC (SETUP)")) }
+                    return
+                }
                 // Fall back once for this stream; don't oscillate or decode every AAC packet.
                 self.compatibleAAC = nil
             }
@@ -519,6 +542,7 @@ final class CarPlayAudio {
                     onLog?("CarLife voice evidence role=\(role) downlink authenticated-decoded rate=\(format.sampleRate) \(report)")
                 }
                 forward(buffer, browserTimestamp(packet.timestamp, arrival: arrival))
+                notePCMOutput(buffer, stage: "forwarded-buffer-submission")
                 return
             }
             // SETUP admits exactly one sink. Native playback follows the system route;
@@ -643,6 +667,7 @@ final class CarPlayAudio {
                     if self.playbackFlow.played(frames: frames) { self.player?.pause() }
                 }
             }
+            notePCMOutput(buffer, stage: "native-player-buffer-submission")
             if playbackFlow.readyToResume(sampleRate: format.sampleRate, isAAC: format.isAAC) {
                 player.play()
             }
@@ -743,6 +768,7 @@ final class CarPlayAudio {
     func stop() {
         // Keep this stream alive until its queued teardown completes; a replacement stream may
         // negotiate immediately, but the render queue always observes the old stop first.
+        setupLifetime?.retire()
         retirementLock.lock(); retirementRequested = true; retirementLock.unlock()
         queue.async { self.stopOnQueue() }
     }

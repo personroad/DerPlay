@@ -6,11 +6,13 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'App/DerPlay/UI/ReceiverViewController.swift').read_text()
 block=s[s.index('    private static func nativeCodecDecision'):s.index('    private func genericNativeCodecDecision')].replace('private static func','func',1)
 config=s.split('private func configureDisplay(',1)[1].split('config.dockPosition',1)[0]
-assert config.index('reportedH265 = hevc') < config.index('let plan = planDisplay(for: screen)')
+assert config.index('reportedH265 = hevc') < config.index('var plan = planDisplay(for: screen)')
 assert 'config.maxFPS = plan.fps; config.videoCodec = plan.codec' in s
 assert 'Self.nativeCodecDecision(h264: reportedH264,' in s
 assert 'let codec = genericNativeCodecDecision().codec' in s
-assert 'codec: profile == .easyConnGeneric ? genericNativeCodecDecision().codec : .h264' in s
+# Current generic mode reaches the shared plan; the native codec policy
+# enforces the H.264 baseline outside the browser/local route.
+assert 'manual: codecControl.selectedSegmentIndex, baselineOnly: outputMode != .browser)' in s
 assert 'hevc: config.videoCodec == .h265' in (root/'App/Protocols/CarPlay/Capabilities/CarPlayInfoBuilder.swift').read_text()
 fixture='enum VideoCodec { case h264,h265 }\n'+block+'''
 for h264 in [true, false, nil] as [Bool?] {

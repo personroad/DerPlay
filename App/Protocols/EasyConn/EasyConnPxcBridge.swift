@@ -11,6 +11,26 @@ import DerPlayVehicleProfiles
 #if canImport(DerPlayEasyConnCore)
 import DerPlayEasyConnCore
 
+/// Generic HID readiness, owned by the bridge condition lock. A successful
+/// write for an old canvas cannot admit a gesture on the new canvas.
+private struct EasyConnDirectTouchGate {
+    private var firstSequence: UInt64 = 1
+    private var ready = false
+
+    mutating func retire(nextSequence: UInt64) {
+        firstSequence = nextSequence
+        ready = false
+    }
+
+    mutating func didWrite(sequence: UInt64, started: Bool, hasCanvas: Bool) {
+        if started, hasCanvas, sequence >= firstSequence { ready = true }
+    }
+
+    func allowsInput(started: Bool, hasFailure: Bool) -> Bool {
+        started && !hasFailure && ready
+    }
+}
+
 /// Runs the OpenCfMoto session engine found in the 1.0.86 source lineage.
 /// The existing output/encoder calls remain synchronous; socket handlers and pull queues are the real engine.
 final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, @unchecked Sendable {
@@ -83,6 +103,9 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
     private var directPullSequence: UInt64 = 0
     private var directRecoveryPull: UInt64?
     private var directVideoWritten = false
+    // Separate from transport readiness: only a picture submitted after the
+    // current acknowledged canvas can admit new generic HID contacts.
+    private var directTouchGate = EasyConnDirectTouchGate()
     private var requests: [UUID] = []
     private var startupPicture: EncodedFrame?
     private var startupPictureSize: ProjectionCanvas?
@@ -195,6 +218,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         let interfaces = InterfaceAddresses.current().filter { $0.ipv4 == localIP && $0.isUp && !$0.isLoopback }
         var options = linkOptions
         options.eventDrivenNavigationTail = rawGenericCanvas
+        options.recoverStalledControlWrites = rawGenericCanvas
         // The existing exact generic-entry marker is true only for the two
         // automotive/general EasyConn relay routes, never named instruments.
         // Sparse native CarPlay output must not drive an instrument stall watchdog.
@@ -303,6 +327,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             stateText = state.description
             if rawGenericCanvas, case .reconnecting = state {
                 acknowledgedCanvas = nil; requestedH264 = nil; invalidTouchReported = false
+                directTouchGate.retire(nextSequence: nextVideoSequence)
                 touchState.reset()
                 if let canvas { touchUpdate = ([], canvas) }
             }
@@ -323,6 +348,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
                 case .other(_):
                     log("[EasyConn] 临时网络错误，保留亿连会话并等待自动重连：\(error.description)")
                 }
+                if rawGenericCanvas { directTouchGate.retire(nextSequence: nextVideoSequence) }
                 touchState.reset()
                 if let canvas { touchUpdate = ([], canvas) }
             }
@@ -330,6 +356,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             if rawGenericCanvas, acknowledgedCanvas != value {
                 if touchState.count > 0, let canvas { touchUpdate = ([], canvas) }
                 touchState.reset(); invalidTouchReported = false
+                directTouchGate.retire(nextSequence: nextVideoSequence)
             }
             acknowledgedCanvas = value
             canvas = value
@@ -337,6 +364,11 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         case .mediaStarted: started = true
         case .touch(let touch):
             guard let canvas = rawGenericCanvas ? acknowledgedCanvas : canvas else { condition.unlock(); return }
+            // Ignore pre-picture DOWN as well as MOVE; do not let a rejected
+            // gesture become a press when the first real frame is written.
+            if rawGenericCanvas, !directTouchGate.allowsInput(started: started, hasFailure: failure != nil) {
+                condition.unlock(); return
+            }
             if rawGenericCanvas, !invalidTouchReported, touch.action != .up, !EasyConnTouchState.inside(touch, canvas: canvas) {
                 invalidTouchReported = true
                 let signedX = Int(Int16(bitPattern: UInt16(truncatingIfNeeded: touch.x)))
@@ -417,6 +449,7 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         directPullSequence = 0
         directRecoveryPull = nil
         directVideoWritten = false
+        directTouchGate.retire(nextSequence: nextVideoSequence)
         requests.removeAll()
         frames.close()
         frames = FrameQueue(capacity: 6)
@@ -659,7 +692,10 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
             // Sequence 0 is the optional locally generated startup picture.
             guard !closed, sequence >= firstVideoSequence, sequence < nextVideoSequence else { return }
             if succeeded {
-                if rawGenericCanvas { directVideoWritten = true }
+                if rawGenericCanvas {
+                    directVideoWritten = true
+                    directTouchGate.didWrite(sequence: sequence, started: started, hasCanvas: acknowledgedCanvas != nil)
+                }
                 transportDiagnostics.written(bytes: payloadBytes, seconds: elapsed,
                     genericCompletionAt: rawGenericCanvas ? ProcessInfo.processInfo.systemUptime : nil)
                 let entry = queueTimes[Int(sequence % UInt64(queueTimes.count))]
@@ -678,6 +714,11 @@ final class EasyConnPxcBridge: VideoFrameWriteObserver, ProjectionGeometryPort, 
         let channels = current?.confirmedWiFiAudioChannels() ?? [:]
         condition.lock(); defer { condition.unlock() }
         return !closed && link === current ? channels : [:]
+    }
+
+    func retireInvalidWiFiAudio() {
+        condition.lock(); let current = closed ? nil : link; condition.unlock()
+        current?.retireInvalidWiFiAudio()
     }
 
     func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false,

@@ -344,6 +344,48 @@ final class LinkEndToEndTests: XCTestCase {
         try await verifyNavigationTailWhileWriting(eventDriven: true, invalidate: true)
     }
 
+    func testGenericSetupRetirementDiscardsTailBeforeBlockedWriteReturns() async throws {
+        let h = makeHarness { $0.eventDrivenNavigationTail = true; $0.protectTelephonyLaneFromProgram = true }
+        let gate = NavigationWriteGate()
+        h.net.phoneWriteHook.set { try await gate.pauseFirst($0) }
+        defer { gate.release(); h.link.stop() }
+        let ctrl = try await navigationControl(h)
+        let source = UUID(), current = Locked(true)
+        let first = Data(repeating: 0x12, count: 640)
+        let unsent = Data(repeating: 0x34, count: 858)
+        h.link.offerWiFiAudio(first + unsent, sampleRate: 16000, channels: 1,
+                              source: source, navigation: true, isCurrent: { current.current })
+        let start = try await ctrl.next().frame
+        XCTAssertEqual(start.cmd, PxcCmd.wifiAudioStart)
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.wifiAudioStartAck, token: start.token))
+        let entered = await linkEventually { gate.entered }
+        XCTAssertTrue(entered)
+        current.set(false)
+        h.link.retireInvalidWiFiAudio()
+        h.link.retireInvalidWiFiAudio() // duplicate cleanup cannot enqueue another STOP
+        await ctrl.expectSilence(for: 0.06)
+        gate.release()
+        let inFlight = try await ctrl.next().frame
+        XCTAssertEqual(inFlight.cmd, PxcCmd.wifiAudioTTS)
+        XCTAssertEqual(inFlight.payload, first)
+        let stop = try await ctrl.next().frame
+        XCTAssertEqual(stop.cmd, PxcCmd.wifiAudioStop)
+        XCTAssertEqual(stop.token, start.token)
+        await ctrl.expectSilence(for: 0.08)
+        let newSource = UUID()
+        h.link.offerWiFiAudio(first, sampleRate: 16000, channels: 1,
+                              source: newSource, navigation: true, isCurrent: { true })
+        let next = try await ctrl.next().frame
+        XCTAssertEqual(next.cmd, PxcCmd.wifiAudioStart)
+        XCTAssertNotEqual(next.token, start.token)
+        h.link.offerWiFiAudio(nil, sampleRate: 0, channels: 0,
+                              source: source, navigation: true, isCurrent: { true })
+        try await ctrl.send(PxcFrame(cmd: PxcCmd.wifiAudioStartAck, token: next.token))
+        let fresh = try await ctrl.next().frame
+        XCTAssertEqual(fresh.cmd, PxcCmd.wifiAudioTTS)
+        XCTAssertEqual(fresh.payload, first)
+    }
+
     func testGenericNavigationTailAlreadyIdleDoesNotLoseCompletion() async throws {
         let h = makeHarness { $0.eventDrivenNavigationTail = true }
         defer { h.link.stop() }

@@ -217,6 +217,13 @@ actor ProbeGate {
 /// task on :10922) so frames are written whole and in order whatever the transport guarantees.
 actor LinkWriteLock {
     private var busy = false
+    private let trackControlWrites: Bool
+    private var activeWriteAt: UInt64?
+    private var expired = false
+
+    init(trackControlWrites: Bool = false) {
+        self.trackControlWrites = trackControlWrites
+    }
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
     func acquire() async {
@@ -235,11 +242,36 @@ actor LinkWriteLock {
         }
     }
 
+    /// Caller already owns the FIFO lock. Track the complete write, not time waiting
+    /// for the lock, source frame cadence, or a peer playback acknowledgement.
+    func writeAcquired(_ data: Data, to stream: any ByteStream) async throws {
+        guard !expired else { throw TransportError.closed }
+        if trackControlWrites { activeWriteAt = DispatchTime.now().uptimeNanoseconds }
+        defer { activeWriteAt = nil }
+        try await stream.write(data)
+        // A completed write racing a watchdog close belongs to a retired socket.
+        guard !expired else { throw TransportError.closed }
+    }
+
+    /// Called by the existing session watchdog, not a timer per packet. Actor
+    /// isolation makes the deadline check and close atomic with write retirement.
+    /// Never release the FIFO early: a partially written frame cannot be resumed
+    /// on this connection after the close. ByteStream.close unblocks its writer.
+    func closeExpiredWrite(on stream: any ByteStream, timeout: TimeInterval,
+                           now: UInt64 = DispatchTime.now().uptimeNanoseconds) -> Bool {
+        guard trackControlWrites, !expired, let started = activeWriteAt,
+              timeout.isFinite, timeout > 0, now >= started,
+              Double(now - started) / 1_000_000_000 >= timeout else { return false }
+        expired = true
+        stream.close()
+        return true
+    }
+
     /// Writes `data` on `stream` while holding the lock.
     func write(_ data: Data, to stream: any ByteStream) async throws {
         await acquire()
         do {
-            try await stream.write(data)
+            try await writeAcquired(data, to: stream)
         } catch {
             release()
             throw error

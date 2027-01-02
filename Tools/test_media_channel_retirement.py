@@ -29,14 +29,18 @@ final class Verified {var claimed=false;func claimEvent()->Bool{if claimed{retur
 struct Codec{let displayName="fixture"}
 final class ScreenStream {
  let codec=Codec();init(secret:Int,connectionID:UInt64,tracksOpeningPicture:Bool){}
- func append(_ bytes:Data)throws->[Data]{[bytes]}
+ struct Record {let data:Data;let codec:Codec;let isConfiguration:Bool}
+ func appendRecords(_ bytes:Data)throws->[Record]{[Record(data:bytes,codec:codec,isConfiguration:false)]}
 }
+struct CarPlaySetupDeclarationEvidence {}
 struct PairVerify{static func derive(_ secret:Int,salt:String,info:String)->Int{0}}
 final class ControlCipher{init(readKey:Int,writeKey:Int){};func receive(_ d:Data)throws->Data{d};func encrypt(_ d:Data)throws->Data{d}}
 enum Milestone{case videoTCP}
 final class Session {
  var video:MediaTCPConnection?,videoListener:MediaTCPListener?,event:MediaTCPConnection?,eventCipher:ControlCipher?,screen:ScreenStream?
  var videoPackets=0,videoBytes=0;let secret=0,tracksOpeningPicture=false;var eventParser=RTSPParser(allowResponses:true);var verifiedStreams:Verified?
+ var setupDeclarationEvidence:CarPlaySetupDeclarationEvidence?
+ func observeVideoConfiguration(_ record:ScreenStream.Record,type:Int,declaration:CarPlaySetupDeclarationEvidence?,last:inout String?){}
  var onVideoSourceState:((UUID,Bool)->Void)?
  var onLog:((String)->Void)?,onStartupMilestone:((Milestone)->Void)?,onVideo:((Data,Codec)->Void)?
  func armFirstVideoRecovery(){};func flushNightMode(){}

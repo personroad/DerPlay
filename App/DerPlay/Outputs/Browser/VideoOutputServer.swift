@@ -18,7 +18,7 @@ struct BrowserDisplay: Equatable {
     let audioMaxChannels: Int?
     let audioCurrentChannels: Int?
     let supportsAAC: Bool? // AAC-LC 48 kHz stereo WebCodecs probe; nil means unknown
-    let supportsH265: Bool
+    let supportsH265: Bool? // nil means no conclusive probe report
     let fullscreen: Bool
     let peer: String
 
@@ -304,6 +304,20 @@ final class VideoOutputServer {
 
     private var viewerCount: Int { clients.values.filter { $0.mode != .request }.count }
     private static func nowUs() -> UInt64 { DispatchTime.now().uptimeNanoseconds / 1000 }
+
+    /// Before native source activation only. Do not restart listeners or discard
+    /// the reporting browser's WebSocket. Commit on the same queue as media delivery.
+    func commitInitialConfiguration(width: Int, height: Int, fps: Int, browserAudio: Bool,
+                                    completion: @escaping (Bool) -> Void) {
+        queue.async { [weak self] in
+            guard let self, self.clients.values.allSatisfy({ !$0.streamStarted }), self.format == nil,
+                  self.browserAudio == browserAudio else { completion(false); return }
+            self.width = width; self.height = height; self.fps = fps
+            // The audio admission flag is fixed by the original user configuration;
+            // only the native music declaration is narrowed by a browser report.
+            completion(true)
+        }
+    }
 
     func start(port: UInt16, securePort: UInt16? = nil, width: Int, height: Int, fps: Int,
                performance: BrowserPerformance = .auto, showTouches: Bool = false, preferredViewer: UUID? = nil,
@@ -829,6 +843,8 @@ final class VideoOutputServer {
                 return TouchPoint(id: id, x: x, y: y)
             }
             guard Set(points.map(\.id)).count == points.count else { throw WebSocketError.invalidTouch }
+            // Preflight viewers have no presented native stream or HID target yet.
+            guard points.isEmpty || client.streamStarted else { break }
             guard client.touching || !points.isEmpty else { break }
             client.touching = !points.isEmpty
             emitTouches(points, from: client, capture: capture)
@@ -863,9 +879,9 @@ final class VideoOutputServer {
                 audioMaxChannels: int("audioMaxChannels").flatMap { $0 > 0 ? $0 : nil },
                 audioCurrentChannels: int("audioCurrentChannels").flatMap { $0 > 0 ? $0 : nil },
                 supportsAAC: bool("aac"),
-                supportsH265: bool("h265") ?? false, fullscreen: bool("fullscreen") ?? false,
+                supportsH265: bool("h265"), fullscreen: bool("fullscreen") ?? false,
                 peer: client.peer)
-            onLog?(CWL("{1} 屏幕 {2}×{3}（像素比 {4}，{5} Hz，H.265 {6}解码{7}）", [String(describing: client.peer), String(describing: width), String(describing: height), String(describing: display.devicePixelRatio), String(describing: display.refreshHz), String(describing: display.supportsH265 ? CWL("可") : CWL("不可")), String(describing: display.fullscreen ? CWL("，全屏") : "")]))
+            onLog?(CWL("{1} 屏幕 {2}×{3}（像素比 {4}，{5} Hz，H.265 {6}解码{7}）", [String(describing: client.peer), String(describing: width), String(describing: height), String(describing: display.devicePixelRatio), String(describing: display.refreshHz), String(describing: display.supportsH265.map { $0 ? CWL("可") : CWL("不可") } ?? CWL("未知")), String(describing: display.fullscreen ? CWL("，全屏") : "")]))
             onLog?("Browser H.264 probe: \(display.supportsH264.map { String($0) } ?? "unknown")")
             client.display = display
             refreshAudioDemand()

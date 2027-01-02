@@ -22,8 +22,9 @@ final class Host {
     let queue=DispatchQueue(label:"carlife.owner")
     let videoDiagnostics=ProjectionVideoDiagnostics()
     var session:Session?=Session(), recorded:[UInt8]=[]
+    var onPicture: (() -> Void)?
 '''+fields+methods+r'''
-    func appendOnQueue(_ accessUnit:Data,codec:VideoCodec,receivedAt:DispatchTime,nalRanges:[Range<Int>]?){recorded.append(accessUnit[0])}
+    func appendOnQueue(_ accessUnit:Data,codec:VideoCodec,receivedAt:DispatchTime,nalRanges:[Range<Int>]?){recorded.append(accessUnit[0]); let f=onPicture; onPicture=nil; f?()}
     func scenario(){
         queue.sync {
             for i in 1...4 {append(Data([UInt8(i)]),codec:.h264)}
@@ -47,10 +48,30 @@ final class Host {
         }
         for _ in 0..<3 {queue.sync{}}
         precondition(recorded == [9,20] && session?.retirements==0)
+        // A single picture must retire the token before the next owner task,
+        // without scheduling a redundant empty worker behind that task.
+        let drained = DispatchSemaphore(value:0)
+        queue.sync {
+            append(Data([21]),codec:.h264)
+            queue.async {
+                precondition(self.videoIngressLock.withLock{self.videoWorker==nil})
+                drained.signal()
+            }
+        }
+        precondition(drained.wait(timeout:.now()+2) == .success)
+        // Producer appends while the worker is processing a picture; this must
+        // preserve the token and schedule the new work, not lose a wake-up.
+        queue.sync {
+            onPicture={self.append(Data([23]),codec:.h264)}
+            append(Data([22]),codec:.h264)
+        }
+        for _ in 0..<3 {queue.sync{}}
+        precondition(recorded == [9,20,21,22,23])
+        precondition(videoIngressLock.withLock{videoWorker==nil && videoIngress.isEmpty})
     }
 }
 Host().scenario()
-print("PASS: actual old CarLife ingress worker, four queued frames, overflow, replacement token and fresh-only delivery; pause behavior untouched")
+print("PASS: actual old CarLife ingress worker, four queued frames, overflow, replacement token and fresh-only delivery, immediate idle retirement and concurrent ingress wake-up; pause behavior untouched")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     t=Path(tmp);(t/'main.swift').write_text(fixture)

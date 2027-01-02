@@ -16,11 +16,16 @@ final class Input {
  var videoGeometry=CarLifeVideoGeometry(width:1920,height:1080)
  var touches=[TouchPoint](), snapshots=[[TouchPoint]]()
  lazy var onTouches: (([TouchPoint],ProjectionTouchCapture)->Void)? = { [weak self] points,_ in self?.snapshots.append(points) }
- func receive(_ x:Int64,_ y:Int64,raw:Bool=false) throws {
+ func receive(_ x:Int64,_ y:Int64,raw:Bool=false,action:Int64=0) throws {
    if raw {
      let px=UInt16(x),py=UInt16(y)
-     try touch(Data([0,0,0,0,0,UInt8(px>>8),UInt8(truncatingIfNeeded:px),UInt8(py>>8),UInt8(truncatingIfNeeded:py)]),raw:true)
-   } else { try touch(CarLifeProtoWriter().number(1,0).number(2,x).number(3,y).data,raw:false) }
+     try touch(Data([0,0,UInt8(truncatingIfNeeded:action>>8),UInt8(truncatingIfNeeded:action),0,UInt8(px>>8),UInt8(truncatingIfNeeded:px),UInt8(py>>8),UInt8(truncatingIfNeeded:py)]),raw:true)
+   } else { try touch(CarLifeProtoWriter().number(1,action).number(2,x).number(3,y).data,raw:false) }
+ }
+ func multi(_ action:Int, _ contacts:[(UInt8,UInt16,UInt16)]) throws {
+   var bytes:[UInt8]=[0,0,UInt8(truncatingIfNeeded:action>>8),UInt8(truncatingIfNeeded:action)]
+   for (id,x,y) in contacts { bytes += [id,UInt8(x>>8),UInt8(truncatingIfNeeded:x),UInt8(y>>8),UInt8(truncatingIfNeeded:y)] }
+   try touch(Data(bytes),raw:true)
  }
  func announce() { let r=videoGeometry.replyRaster; if r != videoGeometry.announced { releaseTouches() };videoGeometry.didAnnounce(r) }
 '''+part('    private func touch(_ payload:', '    /// Android key codes')+'''
@@ -39,7 +44,26 @@ for invalid in [CGSize(width:0,height:100),CGSize(width:CGFloat.nan,height:2),CG
  i.videoGeometry.observe(invalid);precondition(i.videoGeometry.observed==nil && i.videoGeometry.announced.width==1080)
 }
 try i.receive(540,1105);precondition(i.snapshots.last==[TouchPoint(id:0,x:0.5,y:0.5)])
-print("PASS: actual legacy/raw touch mapping, no late-observation remap, release on announcement, invalid metadata rejected")
+for raw in [false,true] {
+ try i.receive(540,1105,raw:raw,action:1); precondition(i.snapshots.last==[])
+ try i.receive(1081,1105,raw:raw); precondition(i.snapshots.last==[])
+ try i.receive(540,1105,raw:raw,action:2); precondition(i.snapshots.last==[])
+ try i.receive(540,1105,raw:raw); precondition(i.snapshots.last?.count==1)
+ try i.receive(540,2211,raw:raw,action:2); precondition(i.snapshots.last==[])
+ try i.receive(540,1105,raw:raw,action:2); precondition(i.snapshots.last==[])
+ try i.receive(1080,2210,raw:raw); precondition(i.snapshots.last==[TouchPoint(id:0,x:1,y:1)])
+ try i.receive(540,1105,raw:raw,action:3); precondition(i.snapshots.last==[])
+}
+try i.receive(-1,1105); precondition(i.snapshots.last==[])
+try i.multi(0,[(0,540,1105)])
+try i.multi(0x105,[(0,540,1105),(1,270,500)]); precondition(i.snapshots.last?.count==2)
+try i.multi(2,[(0,540,1105),(1,1081,500)]); precondition(i.snapshots.last?.map(\\.id)==[0])
+try i.multi(2,[(0,540,1105),(1,270,500)]); precondition(i.snapshots.last?.map(\\.id)==[0])
+try i.multi(0x106,[(0,540,1105),(1,270,500)]); precondition(i.snapshots.last?.map(\\.id)==[0])
+try i.multi(0x105,[(0,540,1105),(1,270,500)]); precondition(i.snapshots.last?.count==2)
+try i.multi(0x106,[(0,540,1105),(1,270,500)]); precondition(i.snapshots.last?.map(\\.id)==[0])
+try i.multi(1,[(0,540,1105)]); precondition(i.snapshots.last==[])
+print("PASS: actual legacy/raw touch mapping, no late-observation remap, release on announcement, invalid metadata, out-of-raster and orphan MOVE rejection")
 '''
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)/'main.swift';p.write_text(fixture)

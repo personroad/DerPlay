@@ -43,6 +43,14 @@ let cases:[(Int,String,String)]=[(102,"media","music"),(100,"media","music"),(10
 for (id,type,result) in cases { precondition(ReceiverAudioStreamEvidence.category(stream:id,type:type)==result) }
 var e=ReceiverAudioStreamEvidence(stream:100,category:"call",codec:"PCM16 BE",sampleRate:16000,channels:1,outputRoute:"directed",inputRequested:true,initialInputRoute:"external")
 precondition(e.submittedMicrophoneSource == nil)
+precondition(e.observedOutput == nil && e.outputMatchesSetupShape == nil)
+e.observedOutput = .init(stage:"forwarded-buffer-submission",representation:"PCM",sampleRate:16000,channels:1,bitsPerChannel:16,interleaved:true)
+precondition(e.outputMatchesSetupShape == true && e.observedOutput?.bitsPerChannel == 16)
+e.observedOutput = .init(stage:"native-player-buffer-submission",representation:"PCM",sampleRate:48000,channels:2,bitsPerChannel:32,interleaved:false)
+precondition(e.outputMatchesSetupShape == false)
+e.observedOutput = .init(stage:"authenticated-compressed-submission",representation:"AAC-LC (SETUP)")
+precondition(e.outputMatchesSetupShape == nil)
+
 e.submittedMicrophoneSource="external"; precondition(e.submittedMicrophoneSource == "external")
 e.submittedMicrophoneSource="system"; precondition(e.initialInputRoute == "external" && e.submittedMicrophoneSource == "system")
 for value in [NSNumber(value:true),NSNumber(value:0),NSNumber(value:-1),NSNumber(value:1.5)] { precondition(browserChannel(["audioCurrentChannels":value]) == nil) }
@@ -67,3 +75,10 @@ assert 'try sendPCM(pcm, frames: frames, source: "system")' in audio
 assert 'reportedBrowserDisplay = nil' in host
 assert 'config.browserMusicChannels = browserAudioReport?.audioCurrentChannels' in host
 print('PASS: media owner and setup/retirement integration checks (static only)')
+
+assert 'storedAudioEvidence?.observedOutput = value' in audio
+assert 'value != lastObservedOutput' in audio
+assert audio.index('forward(buffer, browserTimestamp(packet.timestamp, arrival: arrival))') < audio.index('notePCMOutput(buffer, stage: "forwarded-buffer-submission")')
+assert audio.index('player.scheduleBuffer(buffer, completionCallbackType: .dataRendered)') < audio.index('notePCMOutput(buffer, stage: "native-player-buffer-submission")')
+assert 'shapeMatchesSETUP=' in host
+print('PASS: current SETUP output shape equality, mismatch and compressed unknown; submission wiring (static only)')

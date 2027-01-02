@@ -12,6 +12,18 @@ import Foundation
 
 // Scope the shared type-4 lane rule to generic relays. Never infer a call from audio format.
 struct WiFiAudioLaneAdmission {
+    // A delayed ACK pump must not consume or reconfigure a newer generic lane.
+    static func acknowledgementPumpAllowed(expected: UInt32?, current: UInt32?,
+                                          confirmed: Bool, failed: Bool, retiring: Bool) -> Bool {
+        guard let expected else { return true }
+        return current == expected && confirmed && !failed && !retiring
+    }
+
+    // Recheck the idle deadline under the same lock that commits STOP.
+    static func idleExpired(now: UInt64, lastPCM: UInt64, confirmed: Bool) -> Bool {
+        now >= lastPCM && now - lastPCM >= (confirmed ? 350_000_000 : 1_500_000_000)
+    }
+
     static func programBlocked(protect: Bool, type: Int, telephony: Bool, activeTelephony: Bool) -> Bool {
         protect && type == 4 && !telephony && activeTelephony
     }
@@ -26,19 +38,21 @@ final class LinkSession: @unchecked Sendable {
         /// The peer's address (`LinkPeerHost.normalize`), checked against the dash candidates.
         let peer: String
         /// Serializes the reply path and the heartbeat task on this socket.
-        let writeLock = LinkWriteLock()
+        let writeLock: LinkWriteLock
         /// Guarded by the session lock.
         var heartbeat: Task<Void, Never>?
         var controlChannel: PxcChannel?
         var audioPeerReady = false
         var reportedMicAdmission: Bool?
         var buttonSequence = PxcButtonSequence()
-        init(id: Int, stream: any ByteStream, port: UInt16, isControl: Bool, peer: String) {
+        init(id: Int, stream: any ByteStream, port: UInt16, isControl: Bool, peer: String,
+             trackControlWrites: Bool) {
             self.id = id
             self.stream = stream
             self.port = port
             self.isControl = isControl
             self.peer = peer
+            self.writeLock = LinkWriteLock(trackControlWrites: trackControlWrites)
         }
     }
 
@@ -525,7 +539,8 @@ final class LinkSession: @unchecked Sendable {
             guard alive else { return .dead }
             guard let peer, allowedPeers.contains(peer) else { return .rejected(host: peer) }
             let isControl = stream.localPort == LinkSession.controlPort
-            let c = Connection(id: nextConnectionId, stream: stream, port: stream.localPort, isControl: isControl, peer: peer)
+            let c = Connection(id: nextConnectionId, stream: stream, port: stream.localPort, isControl: isControl, peer: peer,
+                               trackControlWrites: isControl && options.recoverStalledControlWrites)
             nextConnectionId += 1
             connections[c.id] = c
             everConnected = true
@@ -605,7 +620,8 @@ final class LinkSession: @unchecked Sendable {
     }
 
     func offerWiFiAudio(_ input: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool,
-                        telephony: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {
+                        telephony: Bool = false, expectedAckToken: UInt32? = nil,
+                        isCurrent: @escaping @Sendable () -> Bool) {
         guard isCurrent() else { return }
         let type = navigation ? 1 : 4
         let pcmCommand = navigation ? PxcCmd.wifiAudioTTS : PxcCmd.wifiAudioPCM
@@ -619,6 +635,12 @@ final class LinkSession: @unchecked Sendable {
         let now = DispatchTime.now().uptimeNanoseconds
         let job: (Connection, UInt64, PxcFrame)? = withLock {
             guard alive else { return nil }
+            if let expectedAckToken {
+                let current = wifiAudio[type]
+                guard WiFiAudioLaneAdmission.acknowledgementPumpAllowed(expected: expectedAckToken,
+                        current: current?.token, confirmed: current?.confirmed == true,
+                        failed: current?.failed == true, retiring: current?.retiring == true) else { return nil }
+            }
             let frames = pcm.count / (channels * 2)
             var window = wifiAudioWindows[type] ?? WiFiAudioWindow(started: now)
             if !pcm.isEmpty {
@@ -739,6 +761,7 @@ final class LinkSession: @unchecked Sendable {
             wifiAudio[type] = audio
             return (conn, audio.started, PxcFrame(cmd: pcmCommand, payload: bytes))
         }
+        if options.eventDrivenNavigationTail, !isCurrent() { retireInvalidWiFiAudio() }
         guard let (conn, attempt, firstFrame) = job else { return }
         if navigation, firstFrame.cmd == PxcCmd.wifiAudioStart {
             retireIdleTTS(source: source, token: firstFrame.token)
@@ -792,7 +815,7 @@ final class LinkSession: @unchecked Sendable {
                 var sent = false
                 let writeStartedAt = DispatchTime.now().uptimeNanoseconds
                 if allowed {
-                    do { try await conn.stream.write(frame.encoded()); sent = true }
+                    do { try await conn.writeLock.writeAcquired(frame.encoded(), to: conn.stream); sent = true }
                     catch { Log.w("LINK", "EasyConn Wi-Fi PCM write failed: \(error)") }
                 }
                 let writeFinishedAt = DispatchTime.now().uptimeNanoseconds
@@ -866,7 +889,9 @@ final class LinkSession: @unchecked Sendable {
         Log.i("LINK", "EasyConn audio role evidence: local=\(localRole), wireType=\(type), startAccepted=\(accepted); vehicle volume unverified")
         if accepted && !audio.telephony {
             offerWiFiAudio(Data(), sampleRate: audio.sampleRate, channels: audio.channels,
-                           source: audio.source, navigation: type == 1, isCurrent: audio.isCurrent)
+                           source: audio.source, navigation: type == 1,
+                           expectedAckToken: options.eventDrivenNavigationTail ? audio.token : nil,
+                           isCurrent: audio.isCurrent)
         }
     }
 
@@ -881,23 +906,52 @@ final class LinkSession: @unchecked Sendable {
                 }
                 guard let expired else { return }
                 if expired {
-                    self.stopWiFiAudio(type: 1, source: source, token: token)
-                    return
+                    // Generic prompts may receive a new PCM buffer between the
+                    // timer check and STOP. Commit only if still idle; otherwise
+                    // keep this timer alive for the same stream.
+                    if self.options.eventDrivenNavigationTail {
+                        if self.stopWiFiAudio(type: 1, source: source, token: token, requireIdle: true) { return }
+                    } else {
+                        self.stopWiFiAudio(type: 1, source: source, token: token)
+                        return
+                    }
                 }
             }
         }
     }
 
-    private func stopWiFiAudio(type: Int, source: UUID, token expected: UInt32? = nil) {
+    /// Take only identities and predicates under lock. The predicates may take
+    /// owner locks, so evaluate them outside this lock and recheck the token on STOP.
+    func retireInvalidWiFiAudio() {
+        guard options.eventDrivenNavigationTail else { return }
+        let candidates = withLock {
+            wifiAudio.map { (type: $0.key, source: $0.value.source, token: $0.value.token, current: $0.value.isCurrent) }
+        }
+        for candidate in candidates where !candidate.current() {
+            stopWiFiAudio(type: candidate.type, source: candidate.source, token: candidate.token, discardPending: true)
+        }
+    }
+
+    @discardableResult
+    private func stopWiFiAudio(type: Int, source: UUID, token expected: UInt32? = nil,
+                               requireIdle: Bool = false, discardPending: Bool = false) -> Bool {
         let job: (Connection, WiFiAudio)? = withLock {
-            guard var audio = wifiAudio[type], audio.source == source, !audio.retiring,
+            guard var audio = wifiAudio[type], audio.source == source,
                   expected == nil || expected == audio.token,
                   let conn = connections[audio.connectionID] else { return nil }
+            if requireIdle, !WiFiAudioLaneAdmission.idleExpired(now: DispatchTime.now().uptimeNanoseconds,
+                    lastPCM: audio.lastPCM, confirmed: audio.confirmed) { return nil }
+            if discardPending {
+                wifiAudioWindows[type]?.drops["retiredSetup", default: 0] += audio.pending.count / (audio.channels * 2)
+                audio.pending.removeAll()
+                wifiAudio[type] = audio
+            }
+            guard !audio.retiring else { return nil }
             audio.retiring = true
             wifiAudio[type] = audio
             return (conn, audio)
         }
-        guard let (conn, audio) = job else { return }
+        guard let (conn, audio) = job else { return false }
         let token = audio.token
         Task { [weak self] in
             guard let self else { return }
@@ -911,7 +965,7 @@ final class LinkSession: @unchecked Sendable {
                     }
                 }
             }
-            if audio.confirmed && type == 1 {
+            if audio.confirmed && type == 1 && !discardPending {
                 await self.drainNavigationTail(audio, on: conn)
             }
             if self.isOpen(conn) {
@@ -922,6 +976,7 @@ final class LinkSession: @unchecked Sendable {
                 catch { Log.w("LINK", "EasyConn Wi-Fi PCM stop failed: \(error)") }
             }
         }
+        return true
     }
 
     /// Called under the session lock, before the connection/session is removed.
@@ -1016,7 +1071,7 @@ final class LinkSession: @unchecked Sendable {
             }
             let startedAt = DispatchTime.now().uptimeNanoseconds
             do {
-                try await conn.stream.write(PxcFrame(cmd: PxcCmd.wifiAudioTTS, payload: packet).encoded())
+                try await conn.writeLock.writeAcquired(PxcFrame(cmd: PxcCmd.wifiAudioTTS, payload: packet).encoded(), to: conn.stream)
             } catch {
                 await conn.writeLock.release()
                 Log.w("LINK", "EasyConn Wi-Fi TTS tail write failed: \(error)")
@@ -1755,6 +1810,14 @@ final class LinkSession: @unchecked Sendable {
         while true {
             guard await LinkIO.sleep(timings.watchdogTick), isAlive else { return }
             tick += 1
+            if options.recoverStalledControlWrites {
+                let controls = withLock { connections.values.filter { $0.isControl } }
+                for conn in controls {
+                    if await conn.writeLock.closeExpiredWrite(on: conn.stream, timeout: config.stallTimeout) {
+                        Log.w("LINK", "[watchdog] generic PXC control write incomplete; closing socket id=\(conn.id)")
+                    }
+                }
+            }
             let snap = stats.snapshot()
             owner?.sessionEvent(.stats(snap), generation: generation)
             let now = clock.now()

@@ -93,6 +93,33 @@ final class ScreenStreamTests: XCTestCase {
         _ = try receiver.append(header(hvcC().count, opcode: 1) + hvcC())
         XCTAssertEqual(receiver.codec, .h265)
     }
+    func testCoalescedCodecChangePreservesEachRecordCodec() throws {
+        let avc = Data([1,0x64,0,0x28,0xff,0xe1,0,2,0x67,1,1,0,2,0x68,2])
+        let hevc = hvcC()
+        let secret = SymmetricKey(size: .bits256)
+        let key = PairVerify.derive(secret, salt: "DataStream-Salt7", info: "DataStream-Output-Encryption-Key")
+        func encrypted(_ nal: Data, counter: UInt8) throws -> Data {
+            let plain = try AnnexB.lengthPrefixed([nal])
+            let head = header(plain.count + 16, opcode: 0)
+            var nonce = Data(count: 12); nonce[4] = counter
+            let box = try ChaChaPoly.seal(plain, using: key, nonce: .init(data: nonce), authenticating: head)
+            return head + box.ciphertext + box.tag
+        }
+        let avcPicture = try encrypted(Data([0x65, 1]), counter: 0)
+        let hevcPicture = try encrypted(Data([0x26, 1]), counter: 1)
+        let wire = header(avc.count, opcode: 1) + avc + avcPicture + header(hevc.count, opcode: 1) + hevc + hevcPicture
+        for chunkSize in [wire.count, 1, 127, 257] {
+            let stream = ScreenStream(secret: secret, connectionID: 7)
+            var records: [ScreenStream.Record] = []
+            for offset in stride(from: 0, to: wire.count, by: chunkSize) {
+                records += try stream.appendRecords(Data(wire.dropFirst(offset).prefix(chunkSize)))
+            }
+            XCTAssertEqual(records.map(\.codec), [.h264, .h264, .h265, .h265])
+            XCTAssertEqual(records.map(\.isConfiguration), [true, false, true, false])
+            XCTAssertEqual(records[1].data, Data([0,0,0,1,0x65,1]))
+            XCTAssertEqual(records[3].data, Data([0,0,0,1,0x26,1]))
+        }
+    }
     func testParameterSetsBuildMatchingHEVCRecordAndCodecString() throws {
         var sets = VideoParameterSets(codec: .h265)
         XCTAssertTrue(sets.absorb(vps)); XCTAssertTrue(sets.absorb(sps)); XCTAssertTrue(sets.absorb(pps))

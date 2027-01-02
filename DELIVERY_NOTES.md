@@ -1,3 +1,9 @@
+# Build295 — 设备能力、原生协商及媒体生命周期累计交付
+
+基线 Build294 `db7dd55`，完整合并九轮累计补丁（48文件 +1981/-170），版本升至295。包含浏览器预协商、三态能力、/info与SETUP证据、逐记录视频编码、SPS证据、音频SETUP生命周期、CarLife/通用亿连触控与缓冲隔离、控制连接写入超时及末帧调度精简。详细任务、保护范围、未闭环事项见 `docs/Build295-Handover.md`；九轮源码记录见 `docs/Build294-Pending-Capability-Stage1-3.md`；本次复测见 `docs/Build295-Verification.md`。不提前销项，不含原始日志或正式IPA，未远程推送，Apple Full/真机仍待验证。
+
+---
+
 # Build293 — 修复 UIKit 富文本列表编译错误
 
 基线 Build292 `ae7565baf0e20f49325fd40e47f08dff6812e639`。实际 Apple Silicon Full Run 53148957125 attempt2 失败。继承 attempt1 的 Ubuntu 七项预检通过，Rust/CarLink 及首页、收藏、语义等前置测试通过，正式 Xcode 26.6 (17F113)、Apple Swift 6.3.3 编译退出65（103.37秒），无 IPA。两处错误 SettingsUI.swift:865/885：UIListContentConfiguration 无 attributedSecondaryText 成员；另有 showsRouteButton 废弃警告，不属本轮修复。

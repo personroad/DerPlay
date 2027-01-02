@@ -13,7 +13,7 @@ for name in ('App/DerPlay/Outputs/Browser/BrowserReceiverPage.swift','App/Locali
     fixture=r'''
 const assert=require('node:assert/strict');
 let document={hidden:false}, now=0, ids=0, timers=new Map(), raf=new Map(), reports=[];
-let receiverReady=true,ws={readyState:1},innerWidth=1600,innerHeight=900,audioContext=null;
+let codecProbePending=false,receiverReady=true,ws={readyState:1},innerWidth=1600,innerHeight=900,audioContext=null;
 const window={devicePixelRatio:1},screen={width:1600,height:900},navigator={userAgent:'fixture'};
 function isFullscreen(){return false} function send(o){reports.push(o)}
 function setTimeout(fn,ms){const id=++ids;timers.set(id,{fn,at:now+ms});return id}

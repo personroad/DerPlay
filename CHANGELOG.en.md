@@ -1,3 +1,9 @@
+# Build295
+
+Consolidate all nine post-Build294 capability, preflight, native SETUP, record-level codec, scoped audio lifetime, touch, buffer retirement, control-write stall recovery and scheduling increments. Preserve protected protocols and historical task IDs. See docs/Build295-Handover.md, docs/Build294-Pending-Capability-Stage1-3.md and docs/Build295-Verification.md. Apple Full and device acceptance pending; no production IPA or raw logs.
+
+---
+
 # Build294
 
 Approved exact menu vector icons; gray historical OEM image experiment; standard quality and automatic shared codec/FPS defaults, fixed local native-audio off, Free Canvas grouping. CarLife rotation moved; other modes remain automatic/read-only pending native canvas validation. Runtime mode-scoped settings editing remains unresolved. Targeted checks only; Apple Full/device pending. No standalone raw logs in delivery.

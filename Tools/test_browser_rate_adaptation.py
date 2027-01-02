@@ -14,7 +14,7 @@ import Foundation
 enum Mode { case browser, carLife }
 enum Codec { case h264,h265; var displayName:String { self == .h264 ? "H264" : "H265" } }
 struct DisplayPlan { var width=1648; var height=1234; var fps=53; var codec:Codec = .h264 }
-struct Screen { var key="screen-A"; var refreshHz=53; var supportsH265=true }
+struct Screen { var key="screen-A"; var refreshHz=53; var supportsH265:Bool?=true }
 struct Report { var supportsH264:Bool?=true }
 struct Control { var selectedSegmentIndex=1 }
 struct KeepAlive { var isRunning=true; var isPlaying=true }
@@ -53,6 +53,9 @@ h.liveBrowserScreenKey=nil;report(60);check(h.restarts==3,"first profile")
 h.reportedScreen!.key="screen-B";report(30);check(h.restarts==4,"new profile")
 // Legitimate raster changes still renegotiate, including exact current rate.
 h.wanted.width=1280;report(57);check(h.restarts==5,"geometry");check(h.liveDisplay!.fps==57,"exact 57")
+// Missing HEVC evidence must not be inferred from H.264, even when H.264 is positive.
+h.reportedScreen!.supportsH265=nil;h.wanted.codec = .h264;h.adaptToPrimaryScreen();check(h.restarts==5,"unknown HEVC must not cause a codec-only restart")
+h.reportedScreen!.supportsH265=false;h.reportedBrowserDisplay=nil
 // Zero refresh during a real codec change retains original declaration on same profile.
 h.reportedScreen!.refreshHz=0;h.wanted.codec = .h264;h.adaptToPrimaryScreen();check(h.restarts==6 && h.retained?.fps==57,"unknown rate retention")
 // A fixed manual rate is not replaced by a report, and unknown cannot force restart.

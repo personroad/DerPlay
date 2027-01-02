@@ -769,6 +769,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private var carLifeCorrectionAttempted = false
     private var easyConnCurrentRequest: ProjectionVideoFormat?
     private var easyConnCanvasPreflightPending = false
+    private var browserPreflightPending = false
     private var nativeInputCorrectionAttempted = false
     private var nativeInputCorrectionLimitLogged = false
     private var primaryViewer: UUID?
@@ -3591,7 +3592,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         return formats.prefix(Int(size) / MemoryLayout<AudioFormatID>.stride)
     }
 
-    private func configureDisplay(_ config: inout ReceiverConfiguration) {
+    private func configureDisplay(_ config: inout ReceiverConfiguration, retainingBrowserDeclaration: DisplayPlan? = nil) {
         let screen = targetScreen
         liveBrowserScreenKey = screen?.key
         // Fixed wire format from existing browser/CarLife/generic EasyConn implementations.
@@ -3618,7 +3619,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         var plan = planDisplay(for: screen)
         let retainedBrowserRate = outputMode == .browser && !isLocalCarPlayOnly &&
             frameRateControl.selectedSegmentIndex == 0 && (screen?.refreshHz ?? 0) <= 0
-            ? browserRetainedDeclaration : nil
+            ? (retainingBrowserDeclaration ?? browserRetainedDeclaration) : nil
         if let previous = retainedBrowserRate {
             plan.fps = previous.fps; plan.rawFPS = previous.rawFPS
             log("Browser refresh unknown: retaining previous native declaration \(previous.fps) FPS for this restart; not a new peer report")
@@ -4996,6 +4997,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             let startupID = UUID()
             localStartupID = startupID
             easyConnCanvasPreflightPending = config.easyConnCanvasPreflightEnabled
+            browserPreflightPending = config.browserAudio && config.videoOutputPort != nil
+            if browserPreflightPending { statusLabel.text = CWL("等待浏览器连接…") }
+            let initialBrowserViewer = primaryViewer
+            let initialBrowserRetainedDeclaration = browserRetainedDeclaration
+            var browserPreparedConfiguration: ReceiverConfiguration?
             if isLocalCarPlayOnly {
                 receiver.onNativePCMFormat = { [weak self] value in
                     guard let self, self.running, self.localStartupID == startupID, self.isLocalCarPlayOnly else { return }
@@ -5118,9 +5124,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 guard let self, self.running, self.localStartupID == startupID else { return }
                 let elapsed = Int((ProcessInfo.processInfo.systemUptime - startupAt) * 1000)
                 self.log("本机 CarPlay 启动计时：控制监听就绪，累计 \(elapsed) ms")
-                var live = self.carLifePreparedConfiguration ?? config; live.port = port
+                var live = browserPreparedConfiguration ?? self.carLifePreparedConfiguration ?? config; live.port = port
                 self.controlBrowser.start()
                 self.activeAccessoryConfiguration = live
+                if self.browserPreflightPending {
+                    self.browserPreflightPending = false
+                    self.scheduleScreenAdaptation()
+                }
                 if self.sourceVideoReadyForAutomation {
                     if live.carLifeEnabled, !self.isCallTransitionProtected {
                         self.sameDevice.listenerReady(configuration: live, identity: identity)
@@ -5137,8 +5147,37 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                           self.retriesNinebotNavigation else { return }
                     self.ninebotVehicle?.retryNavigationForWiFiRecovery()
                 } : nil
+            let prepareBrowserConfiguration: ((ReceiverConfiguration) -> ReceiverConfiguration?)? = browserPreflightPending
+                ? { [weak self] original in
+                    guard let self, self.running, self.localStartupID == startupID, self.outputMode == .browser else { return nil }
+                    var prepared = original
+                    // Current main-queue report, not a cached capability from another run.
+                    if self.reportedBrowserDisplay != nil {
+                        let previousScreenKey = self.liveBrowserScreenKey
+                        let retained = initialBrowserViewer != nil && self.primaryViewer == initialBrowserViewer &&
+                            previousScreenKey != nil && self.reportedScreen?.key == previousScreenKey ? initialBrowserRetainedDeclaration : nil
+                        self.configureDisplay(&prepared, retainingBrowserDeclaration: retained)
+                        do { try prepared.validate(requiresWiFiCredentials: requiresWiFiCredentials) }
+                        catch {
+                            self.log("Browser initial capability configuration invalid; using committed fallback: \(error.localizedDescription)")
+                            prepared = original
+                            self.liveBrowserScreenKey = previousScreenKey
+                        }
+                    }
+                    self.cancelScreenAdaptation()
+                    browserPreparedConfiguration = prepared
+                    self.liveDisplay = DisplayPlan(width: prepared.width, height: prepared.height, fps: prepared.maxFPS,
+                        codec: prepared.videoCodec, physicalWidthMM: prepared.widthPhysicalMM, rawFPS: prepared.rawFPS)
+                    self.captureSessionPreviewCrop(prepared)
+                    self.startupOperation = DerPlayGeometryAdapter.startupOperation(area: prepared.viewArea, override: prepared.protocolAreaOverride,
+                        width: prepared.width, height: prepared.height, localOnly: false)
+                    self.videoSurface.setStartupOperation(self.startupOperation)
+                    self.updateVideoAspect()
+                    self.log("Browser initial preflight: \(self.reportedBrowserDisplay == nil ? "no current report; committed fallback" : "current report available"), native \(prepared.width)x\(prepared.height)@\(prepared.maxFPS)")
+                    return prepared
+                } : nil
             receiver.start(configuration: config, identity: identity, preferredViewer: primaryViewer,
-                           requestNinebotNavigation: requestNinebotNavigation)
+                           requestNinebotNavigation: requestNinebotNavigation, prepareBrowserConfiguration: prepareBrowserConfiguration)
             beginVehicleProjection()
             watchStartupAddress(address)
             return
@@ -5370,6 +5409,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         receiver.onCarLifePreparedConfiguration = nil
         receiver.onEasyConnPreparedConfiguration = nil
         easyConnCanvasPreflightPending = false
+        browserPreflightPending = false
         receiver.onNativeInputRenegotiationNeeded = nil
         carLifePreparedConfiguration = nil
         receiver.onGenericEasyConnVideoNegotiation = nil
@@ -5791,7 +5831,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             if viewerID != nil, viewerID == primaryViewer, let previous = reportedScreen,
                previous.key == next.key {
                 if next.refreshHz <= 0 { next.refreshHz = previous.refreshHz }
-                if display.supportsH264 == nil, !next.supportsH265 { next.supportsH265 = previous.supportsH265 }
+                // Codec evidence is independent of the refresh report. Do not
+                // substitute a previous HEVC result for an unknown or negative one.
             }
             reportedScreen = next
         } else {
@@ -5810,7 +5851,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
 
     private func scheduleScreenAdaptation() {
         cancelScreenAdaptation()
-        guard running, outputMode == .browser, reportedScreen != nil,
+        guard running, outputMode == .browser, reportedScreen != nil, !browserPreflightPending,
               modeControl.selectedSegmentIndex == 1, let session = localStartupID,
               !isCallTransitionProtected else { return }
         // The browser already debounces interactive resizing. Coalesce the
@@ -5850,7 +5891,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         let sizeChanged = !(near(wanted.width, live.width) && near(wanted.height, live.height))
         var changes: [String] = []
         if sizeChanged { changes.append("\(live.width)×\(live.height) → \(wanted.width)×\(wanted.height)") }
-        let codecKnown = reportedBrowserDisplay?.supportsH264 != nil || screen.supportsH265
+        // H.264 probe results cannot establish whether HEVC is supported.
+        let codecKnown = screen.supportsH265 != nil
         let codecChanged = wanted.codec != live.codec && codecKnown
         // Unknown refresh never creates a restart. A material rate-only change
         // on the same profile is recorded by browserReportedDisplay
@@ -5918,6 +5960,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if forPerformance, !projectionRestart.admitPerformanceRestart() { return }
         log(CWL("自动重启 CarPlay：{1}", [String(describing: reason)]))
         let keepScreen = reportedScreen, keepViewer = primaryViewer, performance = projectionRestart.performance
+        let recoveryNetwork = ssidField.text ?? ""
         let recoveryOutput = outputMode
         let recoveringNinebot = recoveringInstrument == .ninebot
         updateProjectionActivity("reconnecting")
@@ -5935,9 +5978,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
                 self.endProjectionActivity()
                 return
             }
-            self.reportedScreen = keepScreen; self.primaryViewer = keepViewer
+            // Carry a provisional browser raster only for the same browser output
+            // and selected network. Audio reports are deliberately retired by stop.
+            if recoveryOutput == .browser, self.outputMode == .browser,
+               !self.isLocalCarPlayOnly, (self.ssidField.text ?? "") == recoveryNetwork {
+                self.reportedScreen = keepScreen; self.primaryViewer = keepViewer
+            }
             self.projectionRestart.restorePerformance(performance)
-            self.browserRetainedDeclaration = self.outputMode == .browser && recoveryOutput == .browser ? retainingBrowserRate : nil
+            self.browserRetainedDeclaration = self.primaryViewer != nil && self.reportedScreen != nil ? retainingBrowserRate : nil
             self.projectionRestart.performAutomatic { self.toggleReceiver() }
             self.browserRetainedDeclaration = nil
             if !self.running, !self.waitingForNetwork { self.endProjectionActivity() }
@@ -9395,6 +9443,9 @@ extension ReceiverViewController {
             if streams.isEmpty { self.log("Audio evidence: no accepted native audio stream currently available") }
             for stream in streams {
                 self.log("Audio SETUP \(stream.stream) \(stream.category) \(stream.codec) \(stream.sampleRate)Hz/\(stream.channels)ch output=\(stream.outputRoute) inputRequested=\(stream.inputRequested) initialInput=\(stream.initialInputRoute) localMicSubmission=\(stream.submittedMicrophoneSource ?? "unknown")")
+                if let observed = stream.observedOutput {
+                    self.log("Audio current submission: stream=\(stream.stream) stage=\(observed.stage) format=\(observed.representation) rate=\(observed.sampleRate.map { String($0) } ?? "unknown") channels=\(observed.channels.map(String.init) ?? "unknown") bits=\(observed.bitsPerChannel.map(String.init) ?? "unknown") interleaved=\(observed.interleaved.map { String($0) } ?? "unknown") shapeMatchesSETUP=\(stream.outputMatchesSetupShape.map { String($0) } ?? "unknown"); remote playback unverified")
+                }
             }
         }
     }

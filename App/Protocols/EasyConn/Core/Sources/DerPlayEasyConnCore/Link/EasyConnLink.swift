@@ -167,6 +167,12 @@ public final class EasyConnLink: @unchecked Sendable {
         return session === current ? channels : [:]
     }
 
+    /// Only generic routes use SETUP lifetimes; no change to named instrument transport.
+    public func retireInvalidWiFiAudio() {
+        lock.lock(); let current = session; lock.unlock()
+        current?.retireInvalidWiFiAudio()
+    }
+
     /// Offers decoded media PCM16, already interleaved little-endian.
     public func offerWiFiAudio(_ pcm: Data?, sampleRate: Int, channels: Int, source: UUID, navigation: Bool = false,
                                telephony: Bool = false, isCurrent: @escaping @Sendable () -> Bool) {

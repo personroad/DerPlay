@@ -3,7 +3,7 @@
 No Apple networking, CarPlay source, or actual audio hardware is simulated as a pass.
 """
 from pathlib import Path
-import subprocess, tempfile
+import subprocess, tempfile, sys
 root = Path(__file__).resolve().parents[1]
 r = (root/'App/Protocols/CarPlay/Receiver/NativeReceiver.swift').read_text()
 v = (root/'App/DerPlay/Outputs/Browser/VideoOutputServer.swift').read_text()
@@ -66,3 +66,7 @@ with tempfile.TemporaryDirectory() as tmp:
     p=Path(tmp)/'main.swift';p.write_text(fixture.replace('// SERVER',server))
     subprocess.run(['swiftc','-swift-version','5','-warnings-as-errors',str(p),'-o',str(Path(tmp)/'test')],check=True)
     subprocess.run([str(Path(tmp)/'test')],check=True)
+
+# Keep the existing Full gate and run the newly scoped initial-capability checks.
+for check in ('test_browser_initial_preflight.py','test_browser_touch_snapshot.py','test_current_audio_evidence.py'):
+    subprocess.run([sys.executable,str(root/'Tools'/check)],check=True)

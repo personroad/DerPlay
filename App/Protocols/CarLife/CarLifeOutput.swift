@@ -257,8 +257,19 @@ final class CarLifeOutput {
             guard let (frame, dropped) = job else { return }
             if dropped { self.session?.retireVideoIngressBacklog() }
             self.appendOnQueue(frame.data, codec: frame.codec, receivedAt: frame.receivedAt, nalRanges: frame.nalRanges)
-            // Give socket input, audio and the lifecycle queue a turn between pictures.
-            self.scheduleVideo(worker)
+            // Give socket input, audio and lifecycle a turn between pictures, but
+            // do not enqueue a redundant empty worker after the last picture.
+            // Retire under the same producer lock: a concurrent append either
+            // leaves work for this token or atomically creates its replacement.
+            let hasMore = self.videoIngressLock.withLock { () -> Bool in
+                guard self.videoWorker == worker else { return false }
+                guard !self.videoIngress.isEmpty else {
+                    self.videoWorker = nil
+                    return false
+                }
+                return true
+            }
+            if hasMore { self.scheduleVideo(worker) }
         }
     }
 
@@ -284,10 +295,12 @@ final class CarLifeOutput {
         let offeredAt: UInt64
         let duration: UInt64
         let isCurrent: () -> Bool
+        var setupLifetime: ReceiverAudioSetupLifetime? = nil
         var frames: Int { buffer.map { Int($0.frameLength) } ?? 1024 }
     }
 
-    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID, isCurrent: @escaping () -> Bool) {
+    func appendAudio(_ buffer: AVAudioPCMBuffer, stream: Int, run: UUID,
+                     setupLifetime: ReceiverAudioSetupLifetime? = nil, isCurrent: @escaping () -> Bool) {
         guard isCurrent(), (100...102).contains(stream) else { return }
         let frames = Int(buffer.frameLength)
         let rate = buffer.format.sampleRate
@@ -305,10 +318,12 @@ final class CarLifeOutput {
         let lane = stream == 101 ? navigationQueue : mediaQueue
         let duration = UInt64(frames) * 1_000_000_000 / UInt64(rate)
         let packet = QueuedAudio(buffer: buffer, stream: stream, run: run, linkID: linkID,
-                                 offeredAt: now, duration: duration, isCurrent: isCurrent)
-        let admission = lane.offer(packet, duration: duration)
+                                 offeredAt: now, duration: duration, isCurrent: isCurrent, setupLifetime: setupLifetime)
+        let admission = lane.offer(packet, duration: duration, admit: { setupLifetime?.isCurrent != false })
         readinessLock.unlock()
         switch admission {
+        case .retired:
+            audioDiagnostics.drop("retired", frames: frames, stream: stream, run: run)
         case .full:
             audioDiagnostics.drop("queueFull", frames: frames, stream: stream, run: run)
         case .queued:
@@ -328,8 +343,10 @@ final class CarLifeOutput {
                      UInt8(truncatingIfNeeded: size >> 3), UInt8((size & 7) << 5 | 0x1f), 0xfc]) + bytes
     }
 
-    func appendAAC(_ bytes: Data, rate: Int, run: UUID, isCurrent: @escaping () -> Bool) -> Bool {
-        guard isCurrent(), let adts = Self.adts(bytes, rate: rate) else { return false }
+    func appendAAC(_ bytes: Data, rate: Int, run: UUID,
+                   setupLifetime: ReceiverAudioSetupLifetime? = nil, isCurrent: @escaping () -> Bool) -> Bool {
+        // Validate without allocating a wire buffer on the producer queue.
+        guard isCurrent(), (1...8184).contains(bytes.count), rate == 44100 || rate == 48000 else { return false }
         let now = DispatchTime.now().uptimeNanoseconds
         readinessLock.lock()
         guard readinessRun == run, negotiationAACCapability == true else {
@@ -341,12 +358,13 @@ final class CarLifeOutput {
             return true
         }
         let duration = UInt64(1024) * 1_000_000_000 / UInt64(rate)
-        let packet = QueuedAudio(buffer: nil, aac: adts, aacRate: rate, stream: 102, run: run, linkID: linkID,
-                                 offeredAt: now, duration: duration, isCurrent: isCurrent)
-        let admission = mediaQueue.offer(packet, duration: duration)
+        let packet = QueuedAudio(buffer: nil, aac: bytes, aacRate: rate, stream: 102, run: run, linkID: linkID,
+                                 offeredAt: now, duration: duration, isCurrent: isCurrent, setupLifetime: setupLifetime)
+        let admission = mediaQueue.offer(packet, duration: duration, admit: { setupLifetime?.isCurrent != false })
         readinessLock.unlock()
         audioDiagnostics.receive(1024, stream: 102, run: run, now: now)
         switch admission {
+        case .retired: audioDiagnostics.drop("retired", frames: 1024, stream: 102, run: run)
         case .full: audioDiagnostics.drop("queueFull", frames: 1024, stream: 102, run: run)
         case .queued: break
         case .start(let worker):
@@ -411,16 +429,16 @@ final class CarLifeOutput {
             audioDiagnostics.drop(reason, frames: packet.frames, stream: packet.stream, run: packet.run)
             scheduleAudio(lane, worker: worker, at: now)
         } else {
-            // A drained music PCM burst needs no empty timer callback. Keep
-            // its sample boundary so a new producer cannot write early.
-            let deadline = musicPCM
-                ? lane.nextWrite(worker: worker, after: now, duration: packet.duration, retireIfEmpty: true, preserveMusicClock: true)
-                : lane.nextWrite(worker: worker, after: now, duration: packet.duration)
+            // All drained audio bursts can retire their worker without an empty
+            // timer. Keep the existing sample boundary and pacing per format.
+            let deadline = lane.nextWrite(worker: worker, after: now, duration: packet.duration,
+                                          retireIfEmpty: true, preserveMusicClock: musicPCM)
             if let deadline { scheduleAudio(lane, worker: worker, at: deadline) }
         }
     }
 
-    func callPlaybackSink(run: UUID, isCurrent: @escaping () -> Bool) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? {
+    func callPlaybackSink(run: UUID, isCurrent: @escaping () -> Bool,
+                          setupCurrent: @escaping () -> Bool = { true }) -> ((AVAudioPCMBuffer?, UInt64) -> Void)? {
         // CarPlay SETUP may arrive before CarLife channel 3 reaches ready. Keep the
         // sink and resolve the current channel for every packet instead of fixing
         // the call to the system route at SETUP time.
@@ -442,11 +460,11 @@ final class CarLifeOutput {
                 }
                 return
             }
-            guard isCurrent(), slots.wait(timeout: .now()) == .success else { return }
+            guard isCurrent(), setupCurrent(), slots.wait(timeout: .now()) == .success else { return }
             let offeredAt = DispatchTime.now().uptimeNanoseconds
             self.queue.async { [weak self] in
                 defer { slots.signal() }
-                guard let self, isCurrent(),
+                guard let self, isCurrent(), setupCurrent(),
                       let sessionID = self.currentCallSessionID(run: run),
                       let session = self.session, session.id == sessionID,
                       DispatchTime.now().uptimeNanoseconds - offeredAt <= 250_000_000 else { return }
@@ -525,9 +543,12 @@ final class CarLifeOutput {
     }
 
     func forwardVoice(_ buffer: AVAudioPCMBuffer?, sessionID: UUID, owner: UUID,
-                      isCurrent: @escaping () -> Bool) {
+                      scopeSession: Bool = false, isCurrent: @escaping () -> Bool) {
         guard let buffer else {
-            queue.async { [weak self] in self?.session?.stopVoice(owner: owner) }
+            queue.async { [weak self] in
+                guard let session = self?.session, !scopeSession || session.id == sessionID else { return }
+                session.stopVoice(owner: owner)
+            }
             return
         }
         guard isCurrent(), voiceQueueSlots.wait(timeout: .now()) == .success else { return }
@@ -958,6 +979,22 @@ final class CarLifeOutput {
 
     // MARK: Lifecycle
 
+    // Retirement is posted onto the output owner, never while the native token lock is held.
+    func releaseRetiredAudio() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            for lane in [self.mediaQueue, self.navigationQueue] {
+                let (removed, worker) = lane.pruneRetired { $0.setupLifetime?.isCurrent == false }
+                for packet in removed {
+                    self.audioDiagnostics.drop("retired", frames: packet.frames, stream: packet.stream, run: packet.run)
+                }
+                if let worker, let deadline = lane.resumeDeadline(worker: worker, now: .now()) {
+                    self.scheduleAudio(lane, worker: worker, at: deadline)
+                }
+            }
+        }
+    }
+
     private func resetAudioQueues() {
         clearAudio(mediaQueue, reason: "retired")
         clearAudio(navigationQueue, reason: "retired")
@@ -1026,7 +1063,7 @@ final class CarLifeOutput {
 
 /// Producer admission is synchronized. The consumer removes packets and paces writes on the CarLife queue.
 private final class CarLifePCMQueue<Packet> {
-    enum Admission { case full, queued, start(UUID) }
+    enum Admission { case retired, full, queued, start(UUID) }
 
     let limit: UInt64
     private let lock = NSLock()
@@ -1037,8 +1074,9 @@ private final class CarLifePCMQueue<Packet> {
 
     init(limit: UInt64) { self.limit = limit }
 
-    func offer(_ packet: Packet, duration: UInt64) -> Admission {
+    func offer(_ packet: Packet, duration: UInt64, admit: () -> Bool = { true }) -> Admission {
         lock.lock(); defer { lock.unlock() }
+        guard admit() else { return .retired }
         guard duration > 0, entries.count < 96, duration <= limit - buffered else { return .full }
         entries.append((packet, duration))
         buffered += duration
@@ -1089,6 +1127,29 @@ private final class CarLifePCMQueue<Packet> {
         // packet, or the producer obtains a new worker and resumes this clock.
         if retireIfEmpty && entries.isEmpty { worker = nil; return nil }
         return deadline
+    }
+
+    // Only the owner calls this. If the head is retired, invalidate its scheduled
+    // worker and progress callbacks; preserve any live suffix and sample boundary.
+    func pruneRetired(_ retired: (Packet) -> Bool) -> ([Packet], UUID?) {
+        lock.lock(); defer { lock.unlock() }
+        var replaceWorker = false
+        var removed: [Packet] = []
+        var removedDuration: UInt64 = 0
+        var first = true
+        entries.removeAll { entry in
+            let isHead = first
+            first = false
+            guard retired(entry.0) else { return false }
+            if isHead { replaceWorker = true }
+            removed.append(entry.0)
+            removedDuration += entry.1
+            return true
+        }
+        buffered -= removedDuration
+        guard replaceWorker else { return (removed, nil) }
+        worker = entries.isEmpty ? nil : UUID()
+        return (removed, worker)
     }
 
     func clear() -> [Packet] {
@@ -1759,6 +1820,7 @@ private final class Session {
         channels[link.channel] = link
         if link.channel == 1 { log?(CWL("车机 {1} 已连接", [String(describing: peer)])) }
         if link.channel == 2 {
+            releaseTouches()
             outputPictures.reset()
             videoLinkHasPicture = false
             waitingForKeyframe = true
@@ -1795,6 +1857,7 @@ private final class Session {
         guard active, authenticated, hasRequestedVideo, link.channel == 2, owns(link),
               let control = channels[1], control.ready, !control.stalled else { return false }
         channels.removeValue(forKey: 2)
+        releaseTouches()
         outputPictures.reset()
         // The existing command connection must renew its video request before
         // frames can be sent to a replacement video socket.
@@ -2079,9 +2142,11 @@ private final class Session {
         return link.waitForAudioProgress(until: expiry, queue: queue, resume: resume)
     }
 
-    func audioAAC(_ adts: Data, rate: Int, onWrite: @escaping (Bool) -> Void) -> String? {
+    func audioAAC(_ bytes: Data, rate: Int, onWrite: @escaping (Bool) -> Void) -> String? {
         guard programAudioReady, callPlaybackID == nil, let link = channels[3], link.ready else { return "notStreaming" }
         guard link.pendingBytes < rate else { return "socketBacklog" }
+        // Only construct ADTS when the current link can actually submit it.
+        guard let adts = CarLifeOutput.adts(bytes, rate: rate) else { return "format" }
         let format = AudioFormat(rate: rate, channels: 2, aac: true)
         if audioFormats[3] != format {
             if audioFormats[3] != nil {
@@ -2586,36 +2651,60 @@ private final class Session {
         }
         let masked = action & 255
         try require([0, 1, 2, 3, 5, 6].contains(masked), "invalid_touch")
-        func point(_ c: (id: Int, x: Int, y: Int)) -> TouchPoint {
-            let raster = videoGeometry.announced
-            return TouchPoint(id: c.id, x: min(max(Double(c.x) / Double(raster.width), 0), 1), y: min(max(Double(c.y) / Double(raster.height), 0), 1))
+        let raster = videoGeometry.announced
+        guard raster.width > 0, raster.height > 0 else { releaseTouches(); return }
+        // INIT is the peer's input coordinate contract. SPS alone cannot tell
+        // whether its renderer stretches or letterboxes the picture. Keep the
+        // announced space until a genuine INIT, but never clamp invalid input
+        // into a new edge press. Preserve the historical inclusive endpoint.
+        func point(_ c: (id: Int, x: Int, y: Int)) -> TouchPoint? {
+            guard (0...9).contains(c.id), (0...raster.width).contains(c.x),
+                  (0...raster.height).contains(c.y) else { return nil }
+            return TouchPoint(id: c.id, x: Double(c.x) / Double(raster.width), y: Double(c.y) / Double(raster.height))
         }
-        let valid = contacts.filter { (0...9).contains($0.id) }
-        func merge(_ update: [(id: Int, x: Int, y: Int)]) {
-            for contact in update {
-                if let index = touches.firstIndex(where: { $0.id == contact.id }) { touches[index] = point(contact) }
-                else { touches.append(point(contact)) }
+        var seen = Set<Int>()
+        let valid = contacts.filter { seen.insert($0.id).inserted }.compactMap(point)
+        let held = Set(touches.map(\.id))
+        func moveHeld() {
+            for contact in valid where held.contains(contact.id) {
+                if let index = touches.firstIndex(where: { $0.id == contact.id }) { touches[index] = contact }
             }
         }
         switch masked {
         case 1, 3:
-            // Move to the release position first, so the lift happens where the finger was.
-            let moved = valid.filter { contact in touches.contains { $0.id == contact.id } }
-            if !moved.isEmpty { merge(moved); onTouches?(touches, capture) }
+            // Never create a contact on release/cancel, even with invalid input.
+            moveHeld()
+            if masked == 1, !touches.isEmpty { onTouches?(touches, capture) }
             touches.removeAll()
         case 6:
             let releasedIndex = (action >> 8) & 255
             let releasedID = contacts.indices.contains(releasedIndex) ? contacts[releasedIndex].id
                 : touches.indices.contains(releasedIndex) ? touches[releasedIndex].id : nil
-            merge(valid)
+            moveHeld()
             if let releasedID {
-                // Report the lift position first, then release that finger.
-                onTouches?(touches, capture)
-                touches.removeAll { $0.id == releasedID }
+                if held.contains(releasedID) {
+                    onTouches?(touches, capture)
+                    touches.removeAll { $0.id == releasedID }
+                }
+            } else {
+                // A malformed pointer-up must not leave a contact permanently held.
+                touches.removeAll()
+            }
+        case 0, 5:
+            // A fresh DOWN may acquire valid contacts. Indexed raw pointer-down
+            // admits only the new target and held contacts. Keep the legacy
+            // protobuf explicit DOWN snapshot; its optional second contact does
+            // not establish an Android pointer-index contract.
+            if masked == 0 || !raw { touches = valid }
+            else {
+                let index = (action >> 8) & 255
+                let newID = contacts.indices.contains(index) ? contacts[index].id : nil
+                touches = valid.filter { held.contains($0.id) || $0.id == newID }
             }
         default:
-            var seen = Set<Int>()
-            touches = valid.filter { seen.insert($0.id).inserted }.map(point)
+            // A MOVE is a snapshot of already accepted contacts only. Leaving
+            // the announced raster releases that finger; re-entry needs DOWN.
+            touches = valid.filter { held.contains($0.id) }
         }
         onTouches?(touches, capture)
     }

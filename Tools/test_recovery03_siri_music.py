@@ -13,7 +13,7 @@ fixed=config[config.index('    var fixedProtocolMusicSampleRates:'):config.index
 rates=config[config.index('    var browserMusicSampleRate:'):config.index('    // Existing browser report, scoped')]
 cases=profile[profile.index('enum MotorcycleProfile:'):profile.index('    private var derPlayDefinition:')]
 mode=receiver[receiver.index('        let genericSiri ='):receiver.index('        let pxcAudio =')]
-selection=media[media.index('                let useSiriMic ='):media.index('                let mic:')]
+selection=media[media.index('                let useSiriMic ='):media.index('                let callMic: CarPlayCallMicSource?')]
 fixture=cases+'}\n'+'''struct ReceiverConfiguration {
     var carLifeEnabled = false
     var motorcycleProfile: MotorcycleProfile? = nil
@@ -36,7 +36,7 @@ func selectedMic(usesCallMicForSiri: Bool, streamType: Int, voiceType: String, h
     let format = (sampleRate: rate, unused: 0)
     let vehicleCallMicSource: ((Int) -> Int?)? = available ? { $0 } : nil
 '''+selection+'''
-    return callMic
+    return rawCallMic
 }
 var modes=0
 for p in [nil]+MotorcycleProfile.allCases.map(Optional.some) {

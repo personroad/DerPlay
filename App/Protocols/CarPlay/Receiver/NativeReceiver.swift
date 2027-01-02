@@ -248,8 +248,17 @@ final class NativeReceiver {
         queue.async { [weak self] in self?.ninebot.navigationConfirmed() }
     }
 
+    private var browserPreflightFinish: (() -> Void)?
+
+    private func finishBrowserPreflight(run: UUID) {
+        guard runtime.isCurrent(run), let finish = browserPreflightFinish else { return }
+        browserPreflightFinish = nil
+        finish()
+    }
+
     func start(configuration: ReceiverConfiguration, identity: AccessoryIdentity?, advertise: Bool = true,
-               preferredViewer: UUID? = nil, requestNinebotNavigation: (() -> Void)? = nil) {
+               preferredViewer: UUID? = nil, requestNinebotNavigation: (() -> Void)? = nil,
+               prepareBrowserConfiguration: ((ReceiverConfiguration) -> ReceiverConfiguration?)? = nil) {
         let listening = onListening
         queue.async { [weak self] in
             guard let self else { return }
@@ -266,6 +275,7 @@ final class NativeReceiver {
             var launched = false
             var carLifeStarted = false
             var easyConnStarted = false
+            var browserStarted = false
             let scopedInput = configuration.audioEnabled && !configuration.usesCarLinkAAC &&
                 ((configuration.carLifeEnabled && configuration.motorcycleProfile == nil) || configuration.usesGenericEasyConnAudio)
             let launch: (ReceiverConfiguration) -> Void = { [weak self] requestedConfiguration in
@@ -304,7 +314,7 @@ final class NativeReceiver {
                         self.inputState.configure(width: configuration.width, height: configuration.height)
                         self.startOutputs(configuration: configuration, preferredViewer: preferredViewer,
                                           requestNinebotNavigation: requestNinebotNavigation, carLifeAlreadyStarted: carLifeStarted,
-                                          easyConnAlreadyStarted: easyConnStarted)
+                                          easyConnAlreadyStarted: easyConnStarted, browserAlreadyStarted: browserStarted)
                     }, start: {
                         self.startCarPlay(engine: engine, configuration: configuration, identity: identity, advertise: advertise, onReady: listening)
                         if scopedInput && configuration.nativeInputPreflightEnabled {
@@ -323,7 +333,35 @@ final class NativeReceiver {
             if let rates = configuration.fixedProtocolMusicSampleRates {
                 self.log("Fixed protocol music rates (not peer reports): \(rates) Hz")
             }
-            if configuration.carLifePreflightEnabled && configuration.carLifeEnabled {
+            if let prepareBrowserConfiguration, configuration.browserAudio, configuration.videoOutputPort != nil {
+                // The page reports capabilities without waiting for native media. Keep the
+                // listener and clients alive across the one-shot initial configuration commit.
+                browserStarted = true
+                self.browserPreflightFinish = { [weak self] in
+                    guard let self, self.runtime.isCurrent(startupRun) else { return }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.runtime.isCurrent(startupRun),
+                              let prepared = prepareBrowserConfiguration(configuration) else { return }
+                        self.queue.async { [weak self] in
+                            guard let self, self.runtime.isCurrent(startupRun) else { return }
+                            self.videoOutput.commitInitialConfiguration(width: prepared.width, height: prepared.height,
+                                fps: prepared.maxFPS, browserAudio: prepared.effectiveBrowserAudio) { [weak self] committed in
+                                    self?.queue.async { [weak self] in
+                                        guard let self, self.runtime.isCurrent(startupRun) else { return }
+                                        guard committed else { self.fail("Browser initial configuration commit failed"); return }
+                                        launch(prepared)
+                                    }
+                                }
+                        }
+                    }
+                }
+                self.startBrowserOutput(configuration: configuration, preferredViewer: preferredViewer, run: startupRun,
+                    onInitialDisplay: { [weak self] in
+                        self?.queue.async { [weak self] in self?.finishBrowserPreflight(run: startupRun) }
+                    })
+                // A missing/disconnected viewer must never block the native source indefinitely.
+                self.queue.asyncAfter(deadline: .now() + 8) { [weak self] in self?.finishBrowserPreflight(run: startupRun) }
+            } else if configuration.carLifePreflightEnabled && configuration.carLifeEnabled {
                 let run = self.generation
                 let preparedCallback = self.onCarLifePreparedConfiguration
                 self.log("CarLife: waiting for authenticated video INIT before native source startup")
@@ -745,7 +783,8 @@ final class NativeReceiver {
 
     /// Installed on the browser server's owner queue after the previous server
     /// has stopped. Old callbacks retain their original run, even across queues.
-    private func configureBrowserCallbacks(_ output: VideoOutputServer, run: UUID) {
+    private func configureBrowserCallbacks(_ output: VideoOutputServer, run: UUID,
+                                           onInitialDisplay: (() -> Void)? = nil) {
         output.onLog = { [weak self] in self?.log($0) }
         output.onState = { [weak self] message in
             guard let self, self.generation == run else { return }
@@ -766,6 +805,7 @@ final class NativeReceiver {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.generation == run else { return }
                 self.onBrowserDisplay?(display, viewerID)
+                if display != nil { onInitialDisplay?() }
             }
         }
         output.onStaleBrowserSource = { [weak self] in
@@ -798,7 +838,7 @@ final class NativeReceiver {
 
     private func startOutputs(configuration: ReceiverConfiguration, preferredViewer: UUID?,
                               requestNinebotNavigation: (() -> Void)?, carLifeAlreadyStarted: Bool = false,
-                              easyConnAlreadyStarted: Bool = false) {
+                              easyConnAlreadyStarted: Bool = false, browserAlreadyStarted: Bool = false) {
         let outputRun = generation
         let resolvedCFMotoTarget = configuration.cfmotoAddress.flatMap { $0.isEmpty ? nil : $0 }
             ?? PxcConnection.gateway(for: configuration.address)
@@ -1024,18 +1064,24 @@ final class NativeReceiver {
             }
         }
         providers[.browser] = {
-
-            if let port = configuration.videoOutputPort {
-                let run = self.generation
-                self.videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
-                                       width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
-                                       performance: configuration.browserPerformance, showTouches: configuration.showTouches,
-                                       preferredViewer: preferredViewer, browserAudio: configuration.effectiveBrowserAudio,
-                                       configureCallbacks: { [weak self] output in self?.configureBrowserCallbacks(output, run: run) })
+            if !browserAlreadyStarted {
+                self.startBrowserOutput(configuration: configuration, preferredViewer: preferredViewer, run: outputRun)
             }
         }
         let selectedActions = providers.filter { selectedProviders.contains($0.key) }
         runtime.startSelectedOutputs(actions: selectedActions, selected: selectedProviders)
+    }
+
+    private func startBrowserOutput(configuration: ReceiverConfiguration, preferredViewer: UUID?, run: UUID,
+                                    onInitialDisplay: (() -> Void)? = nil) {
+        guard let port = configuration.videoOutputPort else { return }
+        videoOutput.start(port: port, securePort: configuration.secureVideoOutputPort,
+            width: configuration.width, height: configuration.height, fps: configuration.maxFPS,
+            performance: configuration.browserPerformance, showTouches: configuration.showTouches,
+            preferredViewer: preferredViewer, browserAudio: configuration.effectiveBrowserAudio,
+            configureCallbacks: { [weak self] output in
+                self?.configureBrowserCallbacks(output, run: run, onInitialDisplay: onInitialDisplay)
+            })
     }
 
     func requestHondaMirrorPage(completion: @escaping (Bool) -> Void) {
@@ -1365,6 +1411,7 @@ final class NativeReceiver {
         log(CWL("关键帧已到达（{1} ms，{2} 次请求）", [String(describing: completion.elapsedMilliseconds), String(describing: completion.attempts)]))
     }
     private func stopOnQueue() {
+        browserPreflightFinish = nil
         outputPictureReadID = nil
         zeehoConfirmHeld = false
         let retiringRun = generation
@@ -1651,6 +1698,56 @@ final class NativeReceiver {
             } else if configuration.effectiveBrowserAudio {
                 source.compatibleMediaAAC = { [weak self] bytes, stamp, rate in
                     self?.videoOutput.appendAAC(bytes, rate: rate, stamp: stamp, isCurrent: isCurrent) == true
+                }
+            }
+        }
+        if configuration.audioEnabled, !configuration.usesCarLinkAAC,
+           let scoped = media as? any ReceiverScopedAudioMediaSession {
+            if sendsCarLifeAudio && configuration.motorcycleProfile == nil {
+                scoped.scopedAudioRetired = { [weak self] in self?.carLife.releaseRetiredAudio() }
+                scoped.scopedDecodedAudio = { [weak self] lifetime, buffer, _ in
+                    self?.carLife.appendAudio(buffer, stream: lifetime.stream, run: run, setupLifetime: lifetime,
+                        isCurrent: { isCurrent() && lifetime.isCurrent })
+                }
+                scoped.scopedCompatibleAAC = { [weak self] lifetime, bytes, _, rate in
+                    guard lifetime.isCurrent else { return true }
+                    return self?.carLife.appendAAC(bytes, rate: rate, run: run, setupLifetime: lifetime,
+                        isCurrent: { isCurrent() && lifetime.isCurrent }) == true
+                }
+                scoped.scopedVehicleVoiceSink = { [weak self] lifetime, type, owner in
+                    guard lifetime.stream == 100 else { return nil }
+                    if type == "telephony" {
+                        return self?.carLife.callPlaybackSink(run: run, isCurrent: isCurrent, setupCurrent: { lifetime.isCurrent })
+                    }
+                    if type == "speechrecognition", let id = self?.carLife.voiceSessionID(run: run) {
+                        return { [weak self] buffer, _ in
+                            self?.carLife.forwardVoice(buffer, sessionID: id, owner: owner, scopeSession: true,
+                                isCurrent: { isCurrent() && lifetime.isCurrent })
+                        }
+                    }
+                    guard type == "alert" || type == "navigation" else { return nil }
+                    return { [weak self] buffer, _ in
+                        guard let buffer else { return }
+                        self?.carLife.appendAudio(buffer, stream: 101, run: run, setupLifetime: lifetime,
+                            isCurrent: { isCurrent() && lifetime.isCurrent })
+                    }
+                }
+            } else if genericSiri, let program = motorcyclePXC.scopedGenericProgramAudioOutput(isCurrent: isCurrent) {
+                scoped.scopedAudioRetired = motorcyclePXC.genericAudioRetirementSink()
+                scoped.scopedDecodedAudio = { lifetime, buffer, _ in
+                    if lifetime.stream == 102 { program(buffer, lifetime) }
+                }
+                scoped.scopedVehicleVoiceSink = { [weak self] lifetime, type, _ in
+                    if lifetime.stream == 100, type == "media" {
+                        return { buffer, _ in if let buffer { program(buffer, lifetime) } }
+                    }
+                    if lifetime.stream == 100, type == "telephony",
+                       let call = self?.motorcyclePXC.wifiCallOutput(isCurrent: isCurrent, setupCurrent: { lifetime.isCurrent }) {
+                        return { buffer, _ in call(buffer) }
+                    }
+                    let prompt = (lifetime.stream == 101 && ["", "default", "compatibility", "alert", "navigation"].contains(type)) ||
+                        (lifetime.stream == 100 && ["alert", "navigation", "speechrecognition"].contains(type))
+                    return prompt ? self?.motorcyclePXC.wifiNavigationOutput(isCurrent: isCurrent, setupCurrent: { lifetime.isCurrent }) : nil
                 }
             }
         }

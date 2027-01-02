@@ -48,6 +48,9 @@ final class CarPlayMediaSession {
     private var timing: MediaTiming?
     private var audio: [Int: CarPlayAudio] = [:]
     // Diagnostic metadata only; never consulted for media routing or audio focus.
+    // Snapshot supplied by the current control request; each new screen captures
+    // it at installation. A later /info cannot rewrite that screen's evidence.
+    var setupDeclarationEvidence: CarPlaySetupDeclarationEvidence?
     private var audioRoleEvidence: [Int: String] = [:]
     var audioEvidenceEnabled = false
     var carLifeVoiceEvidenceEnabled = false
@@ -81,6 +84,10 @@ final class CarPlayMediaSession {
     var nativeAccessoryInputSuppressed: (() -> Bool)?
     var vehicleCallMicSource: ((Int) -> CarPlayCallMicSource?)?
     var compatibleMediaAAC: ((Data, UInt64, Int) -> Bool)?
+    var scopedAudioRetired: (() -> Void)?
+    var scopedDecodedAudio: ((ReceiverAudioSetupLifetime, AVAudioPCMBuffer, UInt64) -> Void)?
+    var scopedCompatibleAAC: ((ReceiverAudioSetupLifetime, Data, UInt64, Int) -> Bool)?
+    var scopedVehicleVoiceSink: ((ReceiverAudioSetupLifetime, String, UUID) -> ((AVAudioPCMBuffer?, UInt64) -> Void)?)?
     var onMediaAAC48: ((Data, UInt64) -> Void)?
     var onBrowserAudio: ((Int, AVAudioPCMBuffer, UInt64) -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
@@ -226,13 +233,24 @@ final class CarPlayMediaSession {
                 }
                 let mediaAAC = streamType == 102 && format.isAAC && format.sampleRate == 48000 && format.channels == 2 &&
                     !microphone.privatePlayback && !microphone.requested ? onMediaAAC48 : nil
+                let setupLifetime = ReceiverAudioSetupLifetime(stream: streamType, connectionID: connectionID.uint64Value,
+                    codec: format.name, sampleRate: format.sampleRate, channels: Int(format.channels),
+                    onRetire: scopedAudioRetired)
+                let scopedAAC: ((Data, UInt64, Int) -> Bool)? = scopedCompatibleAAC.map { sink in
+                    { bytes, stamp, rate in
+                        // A retired stream must not request a PCM fallback.
+                        guard setupLifetime.isCurrent else { return true }
+                        return sink(setupLifetime, bytes, stamp, rate)
+                    }
+                }
                 let compatibleAAC = streamType == 102 && format.isAAC && format.channels == 2 &&
                     [44100, 48000].contains(format.sampleRate) && !microphone.privatePlayback &&
-                    !microphone.requested && mediaAAC == nil ? compatibleMediaAAC : nil
+                    !microphone.requested && mediaAAC == nil ? (scopedAAC ?? compatibleMediaAAC) : nil
                 let output = try CarPlayAudio(secret: secret, peerAddress: peerAddress,
                     connectionID: connectionID.uint64Value, format: format, streamType: streamType, microphonePort: microphone.capturePort,
                     aacPassthrough: mediaAAC != nil, compatibleAAC: compatibleAAC != nil, prefersNativePCM16: prefersNativePCM16, playbackFlow: audioPolicy.makePlaybackFlow(), interruptionGate: interruptionGate,
                     holdsBackgroundAudioSession: { [audioPolicy] in audioPolicy.holdsBackgroundAudioSession() })
+                output.setupLifetime = setupLifetime
                 let voiceType = (fields["audioType"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 let isCall = streamType == 100 && voiceType == "telephony"
                 let isSiri = streamType == 100 && voiceType == "speechrecognition"
@@ -242,27 +260,51 @@ final class CarPlayMediaSession {
                     let flag = (fields["input"] as? Bool).map { String($0) } ?? "absent"
                     onLog?("CarPlay native route evidence role=\(voiceType) inputFlag=\(flag) peerPortPresent=\(((fields["dataPort"] as? NSNumber)?.intValue ?? 0) > 0) accessoryCaptureSuppressed=\(suppressAccessoryInput); actual OS microphone unknown")
                 }
-                let callPlayback = isCall ? vehicleCallPlaybackSink?() : nil
                 // One owner for this negotiated voice stream, including its paired CarLife playback and capture.
                 let voiceOwner = UUID()
-                let voice = callPlayback ?? ((!microphone.privatePlayback || privateVehicleVoice) ? vehicleVoiceSink?(streamType, voiceType, voiceOwner) : nil)
+                let scopedVoice = (!microphone.privatePlayback || privateVehicleVoice) ? scopedVehicleVoiceSink?(setupLifetime, voiceType, voiceOwner) : nil
+                let callPlayback = isCall ? (scopedVoice ?? vehicleCallPlaybackSink?()) : nil
+                let voice = callPlayback ?? ((!microphone.privatePlayback || privateVehicleVoice) ? (scopedVoice ?? vehicleVoiceSink?(streamType, voiceType, voiceOwner)) : nil)
                 // Generic EasyConn opts in to the existing cancellable call microphone.
                 // Other voice paths retain their original request/stop contract.
                 let useSiriMic = usesCallMicForSiri && isSiri && voice != nil
                 let voiceMicAdmitted = !privateVehicleVoice || vehicleMicAdmission?() != false
-                let callMic = voiceMicAdmitted && (callPlayback != nil || useSiriMic) && microphone.capturePort != nil
+                let rawCallMic = voiceMicAdmitted && (callPlayback != nil || useSiriMic) && microphone.capturePort != nil
                     ? vehicleCallMicSource?(format.sampleRate) : nil
+                let callMic: CarPlayCallMicSource?
+                if let rawCallMic, scopedVoice != nil {
+                    callMic = { receive, unavailable in
+                        guard setupLifetime.isCurrent else { return {} }
+                        return rawCallMic({ data in
+                            if setupLifetime.isCurrent { receive(data) }
+                        }, { if setupLifetime.isCurrent { unavailable() } })
+                    }
+                } else { callMic = rawCallMic }
                 let mic: ((((Data) -> Void)?, (() -> Void)?) -> Void)?
                 if voiceMicAdmitted, callPlayback == nil, voice != nil, privateVehicleVoice,
                    microphone.capturePort != nil, let request = vehicleMicRequest {
-                    mic = { sink, unavailable in request(streamType, format.sampleRate, voiceOwner, sink, unavailable) }
+                    mic = { sink, unavailable in
+                        if scopedVoice != nil, let sink {
+                            guard setupLifetime.isCurrent else { return }
+                            request(streamType, format.sampleRate, voiceOwner, { data in
+                                if setupLifetime.isCurrent { sink(data) }
+                            }, { if setupLifetime.isCurrent { unavailable?() } })
+                        } else { request(streamType, format.sampleRate, voiceOwner, sink, unavailable) }
+                    }
                 } else { mic = nil }
                 let browser: ((AVAudioPCMBuffer, UInt64) -> Void)?
                 // The browser path never receives private voice, even during vehicle forwarding.
                 if voice == nil, let onBrowserAudio, audioPolicy.route(browserAvailable: true,
                     privatePlayback: microphone.privatePlayback,
                     microphoneRequested: microphone.requested) == .browser {
-                    browser = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
+                    if let scopedDecodedAudio {
+                        browser = { buffer, stamp in
+                            guard setupLifetime.isCurrent else { return }
+                            scopedDecodedAudio(setupLifetime, buffer, stamp)
+                        }
+                    } else {
+                        browser = { buffer, stamp in onBrowserAudio(streamType, buffer, stamp) }
+                    }
                 } else { browser = nil }
                 if streamType == 102, onMediaAAC48 != nil, mediaAAC == nil {
                     onLog?("CarLink AAC passthrough unavailable for negotiated stream 102 format")
@@ -349,22 +391,42 @@ final class CarPlayMediaSession {
             outputLimit: { ProtocolError.limitExceeded(CWL("事件输出队列")) })
     }
 
+    private func observeVideoConfiguration(_ record: ScreenStream.Record, type: Int,
+                                           declaration: CarPlaySetupDeclarationEvidence?, last: inout String?) {
+        guard record.isConfiguration else { return }
+        var sets = VideoParameterSets(codec: record.codec)
+        if let units = try? AnnexB.units(in: record.data) {
+            for unit in units { sets.absorb(unit) }
+        }
+        let size = sets.encodedPresentationDimensions()
+        let width = size.flatMap { Int(exactly: $0.width) }
+        let height = size.flatMap { Int(exactly: $0.height) }
+        let evidence = CarPlaySetupDeclarationEvidence.observedVideo(type: type, codec: record.codec.rawValue,
+            width: width, height: height, declaration: declaration)
+        guard last != evidence else { return }
+        last = evidence
+        onLog?("CarPlay video configuration comparison: " + evidence)
+    }
+
     private func setupMap(_ id: UInt64, listener: MediaTCPListener) {
         verifiedStreams?.rememberScreenID(id)
         stopMap()
         mapID = id
         mapListener = listener
+        let declaration = setupDeclarationEvidence
         listener.onConnection = { [weak self, weak listener] connection in
             guard let self, let listener, self.mapListener === listener, self.mapConnection == nil else {
                 connection.stop(); return
             }
             let screen = ScreenStream(secret: self.secret, connectionID: id)
             self.mapConnection = connection
+            var lastConfiguration: String?
             connection.reportsTerminalState = true
             connection.onBytes = { [weak self, weak connection] bytes in
                 guard let self, let connection, self.mapConnection === connection else { return }
-                for unit in try screen.append(bytes) {
-                    self.browserScreens?.receive(unit, codec: screen.codec, map: true)
+                for record in try screen.appendRecords(bytes) {
+                    self.observeVideoConfiguration(record, type: 111, declaration: declaration, last: &lastConfiguration)
+                    self.browserScreens?.receive(record.data, codec: record.codec, map: true)
                 }
             }
             connection.onClose = { [weak self, weak connection] _ in
@@ -408,9 +470,10 @@ final class CarPlayMediaSession {
         stopVideoSource()
         let sourceID = UUID()
         videoListener = listener; videoSourceID = sourceID; screenConnectionID = id
+        let declaration = setupDeclarationEvidence
         listener.onConnection = { [weak self, weak listener] connection in
             guard let self, let listener, self.videoListener === listener, self.video == nil else { connection.stop(); return }
-            self.acceptVideo(connection, id: id, sourceID: sourceID)
+            self.acceptVideo(connection, id: id, sourceID: sourceID, declaration: declaration)
         }
         onLog?(CWL("视频监听器已在端口 {1} 就绪", [String(describing: listener.port)]))
     }
@@ -421,6 +484,7 @@ final class CarPlayMediaSession {
         videoPackets = 0
         videoBytes = 0
         videoListener = listener
+        let declaration = setupDeclarationEvidence
         listener.onConnection = { [weak self, weak listener] connection in
             guard let self, let listener, self.videoListener === listener, self.video == nil else { connection.stop(); return }
             self.videoBytes = 0
@@ -429,16 +493,19 @@ final class CarPlayMediaSession {
             self.video = connection; self.onLog?(CWL("视频 TCP 通道已连接"))
             self.onStartupMilestone?(.videoTCP)
             self.onVideoSourceState?(sourceID, true)
+            var lastConfiguration: String?
             connection.onBytes = { [weak self, weak connection] bytes in
                 guard let self, let connection, self.video === connection, let screen = self.screen else { return }
                 self.videoBytes += bytes.count
                 do {
-                    for unit in try screen.append(bytes) {
+                    for record in try screen.appendRecords(bytes) {
+                        self.observeVideoConfiguration(record, type: 110, declaration: declaration, last: &lastConfiguration)
+                        let unit = record.data
                         self.videoPackets += 1
                         if self.videoPackets <= 2 {
-                            self.onLog?(CWL("已解码 {1} 访问单元 {2}（{3} 字节）", [String(describing: screen.codec.displayName), String(describing: self.videoPackets), String(describing: unit.count)]))
+                            self.onLog?(CWL("已解码 {1} 访问单元 {2}（{3} 字节）", [String(describing: record.codec.displayName), String(describing: self.videoPackets), String(describing: unit.count)]))
                         }
-                        self.onVideo?(unit, screen.codec)
+                        self.onVideo?(unit, record.codec)
                     }
                 } catch { self.onLog?(CWL("视频数据被拒绝：{1}", [String(describing: error)])); throw error }
             }
@@ -453,7 +520,7 @@ final class CarPlayMediaSession {
         onLog?(CWL("视频监听器已在端口 {1} 就绪", [String(describing: listener.port)]))
     }
 
-    private func acceptVideo(_ connection: MediaTCPConnection, id: UInt64, sourceID: UUID) {
+    private func acceptVideo(_ connection: MediaTCPConnection, id: UInt64, sourceID: UUID, declaration: CarPlaySetupDeclarationEvidence?) {
         let screen = ScreenStream(secret: secret, connectionID: id)
         self.screen = screen; video = connection
         connection.reportsTerminalState = true
@@ -462,17 +529,20 @@ final class CarPlayMediaSession {
         onStartupMilestone?(.videoTCP)
         videoSourceActive = true
         onVideoSourceState?(sourceID, true)
+        var lastConfiguration: String?
         connection.onBytes = { [weak self, weak connection] bytes in
             guard let self, let connection, self.video === connection else { return }
             self.videoBytes += bytes.count
             do {
-                for unit in try screen.append(bytes) {
+                for record in try screen.appendRecords(bytes) {
+                    self.observeVideoConfiguration(record, type: 110, declaration: declaration, last: &lastConfiguration)
+                    let unit = record.data
                     self.videoPackets += 1
                     if self.videoPackets <= 2 {
-                        self.onLog?(CWL("已解码 {1} 访问单元 {2}（{3} 字节）", [screen.codec.displayName, String(self.videoPackets), String(unit.count)]))
+                        self.onLog?(CWL("已解码 {1} 访问单元 {2}（{3} 字节）", [record.codec.displayName, String(self.videoPackets), String(unit.count)]))
                     }
-                    self.browserScreens?.receive(unit, codec: screen.codec, map: false)
-                    self.onVideo?(unit, screen.codec)
+                    self.browserScreens?.receive(unit, codec: record.codec, map: false)
+                    self.onVideo?(unit, record.codec)
                 }
             } catch { self.onLog?(CWL("视频数据被拒绝：{1}", [String(describing: error)])); throw error }
         }

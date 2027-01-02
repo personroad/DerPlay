@@ -25,6 +25,7 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
     private let carLifeVoiceEvidenceEnabled: Bool
     private let nativeAccessoryInputUnavailable: (() -> Bool?)?
     private var nativeInputPolicy = NativeAccessoryInputPolicy()
+    private var setupDeclarationEvidence: CarPlaySetupDeclarationEvidence?
     // Read by the native receiver only on its owner queue and for the current verified session.
     var declaredAccessoryInputUnavailable: Bool? { nativeInputPolicy.declaredUnavailable }
     var hasActiveNativeVoice: Bool {
@@ -109,7 +110,12 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 self.media = media
             }
             do {
-                return RTSPResponse(body: try self.media!.setup(request.body), contentType: "application/x-apple-binary-plist")
+                self.media!.setupDeclarationEvidence = setupDeclarationEvidence
+                let reply = try self.media!.setup(request.body)
+                for evidence in CarPlaySetupDeclarationEvidence.acceptedStreams(request.body, declaration: setupDeclarationEvidence) {
+                    log("CarPlay SETUP declaration comparison: " + evidence)
+                }
+                return RTSPResponse(body: reply, contentType: "application/x-apple-binary-plist")
             } catch let refusal as CarPlayMediaSession.VerifiedMediaStreams.Refusal {
                 log(refusal == .reusedID ? "CarPlay screen: retired stream ID; a fresh video SETUP is required"
                                          : "CarPlay screen: stream ID history full; a new verified control session is required")
@@ -153,6 +159,7 @@ final class CarPlayControlSession: ReceiverControlSessionPort {
                 log("CarPlay native input policy: profile=\(profile); frozenReport=\(suppress ? "unavailable" : "compatibility"); currentReport=\(report.map { $0 ? "unavailable" : "available" } ?? "unknown"); captureSuppressed=\(suppress || live); \(suppress ? "complete OS audio routing expected" : "compatible native audio retained"); actual OS route unverified; output masks unchanged")
                 log("CarPlay actual input field evidence: " + CarPlayInfo.inputFieldEvidence(body))
             } else { body = baseline }
+            setupDeclarationEvidence = CarPlaySetupDeclarationEvidence(body: body, authenticated: control.isEncrypted && authenticated)
             log("DerPlay /info serialized geometry: " + CarPlayInfo.declarationEvidence(body) + "; " + CarPlayInfo.audioDeclarationEvidence(body) + "; peer presentation unverified")
             return RTSPResponse(body: body, contentType: "application/x-apple-binary-plist")
         case ("POST", "/auth-setup"):
@@ -254,3 +261,5 @@ extension CarPlayMediaSession: ReceiverSecondaryDisplayMedia, ReceiverAACMediaSe
 extension CarPlayMediaSession: ReceiverVehicleCallMicrophoneSession {}
 extension CarPlayMediaSession: ReceiverNativePCMFormatSession {}
 extension CarPlayMediaSession: ReceiverAudioEvidenceSession {}
+
+extension CarPlayMediaSession: ReceiverScopedAudioMediaSession {}
