@@ -75,6 +75,10 @@ final class CarLinkDirect {
     #if CARLINK_DIRECT
     private var session: OpaquePointer?
     private var timer: DispatchSourceTimer?
+    private var networkAddress: (() -> String?)?
+    private var boundAddress = ""
+    private var missingAddressSince: TimeInterval?
+    private var nextNetworkCheck: TimeInterval = 0
     private var pollBuffer = [UInt8](repeating: 0, count: 8192)
     private var microphone: (stream: UInt8, owner: UUID, bytes: Int, sink: (Data) -> Void)?
     private var pairingID: UUID?
@@ -98,10 +102,15 @@ final class CarLinkDirect {
         #endif
     }
 
-    func start(headUnit: String, localIP: String, fps: Int) {
+    func start(headUnit: String, localIP: String, fps: Int,
+               currentAddress: @escaping () -> String? = ReceiverConfiguration.wifiIPv4Address) {
         stop()
         outputPictureSessionID = UUID()
         #if CARLINK_DIRECT
+        guard currentAddress() == localIP else {
+            onState?(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。"))
+            return
+        }
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             onState?(CWL("无法打开 CarLink 配对存储。"))
             return
@@ -113,10 +122,13 @@ final class CarLinkDirect {
         }
         session = handle
         headUnitAddress = headUnit
+        boundAddress = localIP
+        networkAddress = currentAddress
         self.fps = fps
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now(), repeating: .milliseconds(16), leeway: .milliseconds(4))
-        timer.setEventHandler { [weak self] in self?.poll() }
+        let run = outputPictureSessionID
+        timer.setEventHandler { [weak self] in self?.poll(run: run) }
         self.timer = timer
         timer.resume()
         #else
@@ -128,13 +140,14 @@ final class CarLinkDirect {
         #if CARLINK_DIRECT
         timer?.cancel()
         timer = nil
-        if let session {
-            cw_clink_close(session)
-            onTouches?([])
-            if pairingID != nil { onPairingEnded?() }
-        }
+        let retired = session
+        let hadPairing = pairingID != nil
         session = nil
         outputPictureSessionID = UUID()
+        networkAddress = nil
+        boundAddress = ""
+        missingAddressSince = nil
+        nextNetworkCheck = 0
         microphone = nil
         pairingID = nil
         parameterSets = VideoParameterSets(codec: .h264)
@@ -145,12 +158,18 @@ final class CarLinkDirect {
         failed = false
         openingPairingChannel = true
         headUnitAddress = ""
+        // Invalidate all Swift state before closing or invoking outward callbacks.
+        if let retired {
+            cw_clink_close(retired)
+            if hadPairing { onPairingEnded?() }
+            onTouches?([])
+        }
         #endif
     }
 
     func reply(_ value: String, to request: UUID) {
         #if CARLINK_DIRECT
-        guard let session, pairingID == request else { return }
+        guard let session, !failed, pairingID == request else { return }
         pairingID = nil
         cw_clink_reply(session, value)
         #endif
@@ -158,7 +177,7 @@ final class CarLinkDirect {
 
     func append(_ unit: Data, codec: VideoCodec) {
         #if CARLINK_DIRECT
-        guard let session, codec == .h264, unit.count <= 2 * 1024 * 1024,
+        guard let session, !failed, codec == .h264, unit.count <= 2 * 1024 * 1024,
               let nals = try? AnnexB.units(in: unit) else { return }
         var picture: [Data] = []
         var keyframe = false
@@ -252,7 +271,7 @@ final class CarLinkDirect {
 
     func requestMic(_ stream: UInt8, owner: UUID, rate: Int, sink: ((Data) -> Void)?) {
         #if CARLINK_DIRECT
-        guard let session, (8000...48000).contains(rate), rate.isMultiple(of: 50) else { return }
+        guard let session, !failed, (8000...48000).contains(rate), rate.isMultiple(of: 50) else { return }
         guard sink != nil || microphone?.owner == owner else { return }
         microphone = sink.map { (stream, owner, rate / 50 * 2, $0) }
         cw_clink_request_mic(session, UInt32(stream), sink == nil ? 0 : UInt32(rate))
@@ -260,8 +279,26 @@ final class CarLinkDirect {
     }
 
     #if CARLINK_DIRECT
-    private func poll() {
-        guard let session else { return }
+    // The timer is owned by the receiver queue. Check the actual bound address
+    // at most once per second, not for every media frame. Never guess a new peer.
+    private func networkIsValid(now: TimeInterval) -> Bool {
+        guard now >= nextNetworkCheck else { return true }
+        nextNetworkCheck = now + 1
+        if let address = networkAddress?() {
+            missingAddressSince = nil
+            return address == boundAddress
+        }
+        if missingAddressSince == nil { missingAddressSince = now }
+        return now - (missingAddressSince ?? now) < 3
+    }
+
+    private func poll(run: UUID) {
+        guard outputPictureSessionID == run, let session else { return }
+        guard networkIsValid(now: ProcessInfo.processInfo.systemUptime) else {
+            stop()
+            onState?(CWL("请先加入 CarLink 车机可访问的 Wi-Fi。"))
+            return
+        }
         for _ in 0..<32 {
             let size = pollBuffer.withUnsafeMutableBufferPointer { buffer in
                 cw_clink_poll(session, buffer.baseAddress, buffer.count)
@@ -270,11 +307,14 @@ final class CarLinkDirect {
             guard let json = (try? JSONSerialization.jsonObject(with: Data(pollBuffer.prefix(size)))) as? [String: Any]
             else { continue }
             handle(json)
-            guard self.session == session else { return }
+            guard outputPictureSessionID == run, self.session == session else { return }
         }
     }
 
     private func handle(_ event: [String: Any]) {
+        // A terminal failure must not deliver queued controls, mic data, or
+        // pairing prompts while the native lifecycle is winding down.
+        if failed && !(event["type"] as? String == "state" && event["value"] as? String == "Ended") { return }
         switch event["type"] as? String {
         case "mic":
             guard let microphone, event["stream"] as? Int == Int(microphone.stream),
@@ -324,8 +364,9 @@ final class CarLinkDirect {
                 onKeyframe?()
                 onState?(CWL("CarLink 投屏会话已建立。"))
             case "Ended":
-                if !failed { onState?(CWL("CarLink 会话已结束。")) }
+                let report = !failed
                 stop()
+                if report { onState?(CWL("CarLink 会话已结束。")) }
             default: break
             }
         default: break

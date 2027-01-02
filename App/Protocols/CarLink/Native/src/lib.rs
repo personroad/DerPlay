@@ -22,6 +22,11 @@ use std::{
 
 const SESSION_ID: i64 = 1;
 
+// The close timeout is not evidence that the old lifecycle has exited.
+// Keep the native owner until await_closed succeeds, and serialize close/open
+// across callers. Do not create a new connection while a prior one retires.
+static RETIRING: Mutex<Vec<Box<Session>>> = Mutex::new(Vec::new());
+
 struct Session {
     output: ClinkOutput,
     events: Arc<Events>,
@@ -222,6 +227,11 @@ unsafe extern "C" fn cw_clink_open(
     local: *const c_char,
     directory: *const c_char,
 ) -> *mut Session {
+    let mut retiring = RETIRING.lock().unwrap();
+    retiring.retain(|session| !session.output.await_closed(Duration::ZERO));
+    if !retiring.is_empty() {
+        return std::ptr::null_mut();
+    }
     let session = (|| {
         let head = CStr::from_ptr(head_unit).to_str()?;
         let local = CStr::from_ptr(local).to_str()?;
@@ -382,10 +392,14 @@ unsafe extern "C" fn cw_clink_reply(session: &Session, value: *const c_char) {
 
 #[no_mangle]
 unsafe extern "C" fn cw_clink_close(session: *mut Session) {
+    let mut retiring = RETIRING.lock().unwrap();
     let session = Box::from_raw(session);
     session.events.cancel();
     session.output.close();
-    session.output.await_closed(Duration::from_secs(3));
+    retiring.retain(|old| !old.output.await_closed(Duration::ZERO));
+    if !session.output.await_closed(Duration::from_secs(3)) {
+        retiring.push(session);
+    }
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ final class CarLinkRelay {
     private let queue: DispatchQueue
     private var connection: NWConnection?
     private var input = Data()
+    private var transportReady = false
     private var ready = false
     private var waitingForKeyframe = true
     private var sentFormat = false
@@ -41,6 +42,8 @@ final class CarLinkRelay {
             guard let self, let candidate, self.connection === candidate else { return }
             switch state {
             case .ready:
+                guard !self.transportReady else { return }
+                self.transportReady = true
                 self.sendJSON(["type": "hello", "version": 0, "role": "producer", "name": "DerPlay", "client": "default"])
                 self.receive(candidate)
             case .failed(let error):
@@ -166,11 +169,12 @@ final class CarLinkRelay {
     }
 
     func stop() {
-        connection?.stateUpdateHandler = nil
-        connection?.cancel()
-        if connection != nil { onTouches?([]) }
+        let retired = connection
         connection = nil
+        retired?.stateUpdateHandler = nil
+        retired?.cancel()
         input.removeAll()
+        transportReady = false
         ready = false; waitingForKeyframe = true; sentFormat = false
         pendingBytes = 0; sequence = 0
         audioSequence = 0
@@ -178,6 +182,7 @@ final class CarLinkRelay {
         microphone = nil
         sentAACFormat = false
         parameterSets = VideoParameterSets(codec: .h264)
+        if retired != nil { onTouches?([]) }
     }
 
     private func fail(_ message: String) {

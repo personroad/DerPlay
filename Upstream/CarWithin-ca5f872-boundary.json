@@ -28,9 +28,9 @@
     "App/NinebotVehicleConnection.swift": "236822763be36128727afc895a74cf23de38530e2851256a04cd066594107d7c",
     "App/NinebotVehicleKeyStore.swift": "21077cef4a871fc7dbd2f598ddfd627c375a1880d2d339d933fad6e25941e282",
     "App/NinebotVehiclePairingView.swift": "fd7c0f11e5ba61f62ff125418301d514b3f8d2759da8115c92b7e45a874d313e",
-    "App/Protocols/CarLink/CarLinkDirect.swift": "a124f34e1f898831ff0897d1dff49bdf0f9486dadc2b5132987a1e26514e12bb",
+    "App/Protocols/CarLink/CarLinkDirect.swift": "fa4930715ac26f7d055d8fa5bc71c14c1265695d7cdb80e67a385e50dfbd07c2",
     "App/Protocols/CarLink/CarLinkDirect.xcconfig": "de909b17a32f55488af49b8ca3d503f8c0a091487f1b6275afe4b01cc1406fc7",
-    "App/Protocols/CarLink/CarLinkRelay.swift": "319b86d705adc98b2a2378f4572252aa3e94bd36c54b17ca50e5609b0cd059fe",
+    "App/Protocols/CarLink/CarLinkRelay.swift": "f570d32a61889ef1716ccea46fdd8356a43bc8c9cd50b1bc6084ad5c3f4c4fe2",
     "App/Protocols/CarLink/Native/Cargo.lock": "3240ed337f4543df7ffc78bf10161f8b9d5672ac917b7a714b7a71da7f914025",
     "App/Protocols/CarLink/Native/Cargo.toml": "fde3d56ee419e9241d28807e88f2ac05836dbe2346ffc87faa3f4e239a30fdd1",
     "App/Protocols/CarLink/Native/ProtocolSources/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
@@ -111,7 +111,7 @@
     "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/invalid.json.license": "2a54f7a3e1679c196c85a3996893cf1a3cb3246b20d1bfa1d189985ffc05f183",
     "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/valid.json": "71be246d98d8a50a4816a29ba6dd119e26a9ddfc35494f38ff5042241db0bcfc",
     "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/valid.json.license": "2a54f7a3e1679c196c85a3996893cf1a3cb3246b20d1bfa1d189985ffc05f183",
-    "App/Protocols/CarLink/Native/src/lib.rs": "fb7937b0c00b532ad0df7b57e01bf5c069aed3f5134aedd47e89b39a70bcf606",
+    "App/Protocols/CarLink/Native/src/lib.rs": "3e67a9527bc95a73beb2855fe3f77a677b1b952cb94851b743b1de6cac960bec",
     "Modules/DerPlayBMSCredentials/Package.swift": "dfd7d064f756a10230666041319b9fd72efc7b7b62482d15fd223242dcb11604",
     "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
     "Modules/DerPlayNinebotProtocol/Package.swift": "f485102feab1f064285fd8d6452cb83b8cfeef6e39e7457f948e19600539c487",
@@ -199,8 +199,8 @@
       "upstream": "App/CarLinkDirect.swift",
       "destination": "App/Protocols/CarLink/CarLinkDirect.swift",
       "status": "different",
-      "destinationSHA256": "a124f34e1f898831ff0897d1dff49bdf0f9486dadc2b5132987a1e26514e12bb",
-      "reason": "different bytes; review required, no equivalence asserted"
+      "destinationSHA256": "fa4930715ac26f7d055d8fa5bc71c14c1265695d7cdb80e67a385e50dfbd07c2",
+      "reason": "UPSTREAM-09 independently reviewed lifecycle/address guards; no upstream equivalence asserted"
     },
     {
       "upstream": "App/CarLinkDirect.xcconfig",
@@ -227,8 +227,8 @@
       "upstream": "App/CarLinkRelay.swift",
       "destination": "App/Protocols/CarLink/CarLinkRelay.swift",
       "status": "different",
-      "destinationSHA256": "319b86d705adc98b2a2378f4572252aa3e94bd36c54b17ca50e5609b0cd059fe",
-      "reason": "different bytes; review required, no equivalence asserted"
+      "destinationSHA256": "f570d32a61889ef1716ccea46fdd8356a43bc8c9cd50b1bc6084ad5c3f4c4fe2",
+      "reason": "UPSTREAM-09 independently reviewed lifecycle/address guards; no upstream equivalence asserted"
     },
     {
       "upstream": "App/CarLinkSetupViewController.swift",
@@ -539,6 +539,33 @@
       "reviewedSHA256": "bf390302bb47c62172d7aa6eeb2c0ba98c94c309a73f9f4aa4b1f8c309b2f1f4",
       "evidence": "Tools/test_ninebot_wifi_rebind.py",
       "scope": "manual JPEG Wi-Fi rebind and pending heartbeat rejection; existing BLE navigation reset and media chain retained"
+    },
+    {
+      "task": "UPSTREAM-09",
+      "previousCommit": "a0fa86c",
+      "path": "App/Protocols/CarLink/CarLinkDirect.swift",
+      "previousSHA256": "a124f34e1f898831ff0897d1dff49bdf0f9486dadc2b5132987a1e26514e12bb",
+      "reviewedSHA256": "fa4930715ac26f7d055d8fa5bc71c14c1265695d7cdb80e67a385e50dfbd07c2",
+      "evidence": "Tools/test_carlink_session_recovery.py",
+      "scope": "Swift lifecycle mock and Rust retirement structural checks; Apple/Rust/device acceptance pending"
+    },
+    {
+      "task": "UPSTREAM-09",
+      "previousCommit": "a0fa86c",
+      "path": "App/Protocols/CarLink/CarLinkRelay.swift",
+      "previousSHA256": "319b86d705adc98b2a2378f4572252aa3e94bd36c54b17ca50e5609b0cd059fe",
+      "reviewedSHA256": "f570d32a61889ef1716ccea46fdd8356a43bc8c9cd50b1bc6084ad5c3f4c4fe2",
+      "evidence": "Tools/test_carlink_session_recovery.py",
+      "scope": "Swift lifecycle mock and Rust retirement structural checks; Apple/Rust/device acceptance pending"
+    },
+    {
+      "task": "UPSTREAM-09",
+      "previousCommit": "a0fa86c",
+      "path": "App/Protocols/CarLink/Native/src/lib.rs",
+      "previousSHA256": "fb7937b0c00b532ad0df7b57e01bf5c069aed3f5134aedd47e89b39a70bcf606",
+      "reviewedSHA256": "3e67a9527bc95a73beb2855fe3f77a677b1b952cb94851b743b1de6cac960bec",
+      "evidence": "Tools/test_carlink_session_recovery.py",
+      "scope": "Swift lifecycle mock and Rust retirement structural checks; Apple/Rust/device acceptance pending"
     }
   ]
 }
