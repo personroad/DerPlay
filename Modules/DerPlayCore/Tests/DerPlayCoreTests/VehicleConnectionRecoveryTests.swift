@@ -42,4 +42,28 @@ final class VehicleConnectionRecoveryTests: XCTestCase {
         recovery.markDisconnecting(ant, now: 100); recovery.clearDisconnects()
         XCTAssertFalse(recovery.shouldWaitForDisconnect(ant, now: 100, allowsTimeout: false))
     }
+    func testRetirementRequiresRealDisconnectionAndBoundedResumeGrace() {
+        var recovery = VehicleConnectionRecovery()
+        let id = UUID()
+        recovery.markDisconnecting(id, now: 1)
+        XCTAssertTrue(recovery.shouldWaitForDisconnect(id, now: 1000, allowsTimeout: false, minimumWait: 8))
+        XCTAssertTrue(recovery.shouldWaitForDisconnect(id, now: 8.99, allowsTimeout: true, minimumWait: 8))
+        XCTAssertFalse(recovery.shouldWaitForDisconnect(id, now: 9, allowsTimeout: true, minimumWait: 8))
+        recovery.beginConnect(now: 1); recovery.beginChannel(now: 2)
+        recovery.recordReading(now: 3, channelData: true); recovery.observeTick(now: 3.1)
+        recovery.observeTick(now: 20)
+        XCTAssertEqual(recovery.lastReadingUptime, 3)
+        XCTAssertNil(recovery.timeout(now: 23.99, writeOutstanding: false, firstDataTimeout: 12))
+        recovery.noteResume(now: 23.99)
+        XCTAssertEqual(recovery.timeout(now: 24, writeOutstanding: false, firstDataTimeout: 12), .interruptedData)
+        recovery.queuedWrite(now: 20)
+        recovery.recordReading(now: 25, channelData: true); recovery.noteResume(now: 40)
+        XCTAssertEqual(recovery.timeout(now: 40, writeOutstanding: true, firstDataTimeout: 12), .write)
+        XCTAssertNil(recovery.timeout(now: 40, writeOutstanding: false, firstDataTimeout: 12))
+        recovery.resetConnection(); recovery.beginConnect(now: 50)
+        recovery.noteResume(now: 100)
+        XCTAssertEqual(recovery.timeout(now: 100, writeOutstanding: false, firstDataTimeout: 12), .connect)
+        recovery.beginChannel(now: 101); recovery.observeTick(now: 200)
+        XCTAssertEqual(recovery.timeout(now: 200, writeOutstanding: false, firstDataTimeout: 12), .firstData)
+    }
 }

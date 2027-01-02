@@ -10,6 +10,10 @@ final class ANTBMSClient: NSObject {
     private var pendingSelection: Selection?
     private var recovery = VehicleConnectionRecovery()
     private var reconnectPolicy = BMSReconnectPolicy()
+    // Keep the exact retiring peripheral until its disconnect event or its actual
+    // disconnected state is observed. Never attach a new session on a timer alone.
+    private var retiringPeripherals: [UUID: CBPeripheral] = [:]
+    private var awaitingConnectCallback = false
     private(set) var phase: BMSConnectionPhase = .idle
     var isConfirmingSelection: Bool { pendingSelection != nil }
     var isScanning: Bool { central?.isScanning == true }
@@ -145,7 +149,10 @@ final class ANTBMSClient: NSObject {
         self.timer=timer;RunLoop.main.add(timer,forMode:.common)
     }
     private func handleForeground() {
-        guard enabled, selectedFamily == .ant, automaticReconnect, peripheral == nil, central?.state == .poweredOn else { return }
+        guard enabled, automaticReconnect, selectedFamily.supportsGATT,
+              central?.state == .poweredOn else { return }
+        if peripheral != nil { recovery.noteResume(now: ProcessInfo.processInfo.systemUptime); return }
+        guard !scanRequested, selectedID != nil else { return }
         reconnectWork?.cancel(); reconnectWork = nil
         recovery.resetBackoff()
         connectRememberedOrScan()
@@ -154,7 +161,7 @@ final class ANTBMSClient: NSObject {
         enabled=false;scanRequested=false;timer?.invalidate();timer=nil
         reconnectWork?.cancel();reconnectWork=nil;scanTimeout?.cancel();scanTimeout=nil
         if let foregroundObserver { NotificationCenter.default.removeObserver(foregroundObserver); self.foregroundObserver = nil }
-        central?.stopScan();pendingSelection=nil;recovery.clearReadingHistory();recovery.clearDisconnects();clearConnection();update("未连接 BMS", phase: .idle)
+        central?.stopScan();pendingSelection=nil;recovery.clearReadingHistory();clearConnection();update("未连接 BMS", phase: .idle)
     }
     func scan() {
         guard enabled else { return }
@@ -261,7 +268,7 @@ final class ANTBMSClient: NSObject {
             if scanRequested {beginScan()}else{connectRememberedOrScan()}
         } else {
             reconnectWork?.cancel();reconnectWork=nil;scanTimeout?.cancel();scanTimeout=nil
-            clearConnection();recovery.clearDisconnects()
+            clearConnection();recovery.clearDisconnects();retiringPeripherals.removeAll()
             switch state {
             case .unauthorized:update("蓝牙权限未允许，请在系统设置中开启", phase: .bluetoothUnavailable)
             case .poweredOff:update("蓝牙已关闭，请在系统设置中开启", phase: .bluetoothUnavailable)
@@ -280,8 +287,16 @@ final class ANTBMSClient: NSObject {
             return
         }
         let now = ProcessInfo.processInfo.systemUptime
-        if recovery.shouldWaitForDisconnect(id, now: now, allowsTimeout: family == .ant || family == .luxing) {
-            scheduleReconnect(); return
+        if let retiring = retiringPeripherals[id] {
+            let disconnected = retiring.state == .disconnected
+            let minimumWait = family == .ant || family == .luxing ? 3.0 : 8.0
+            if recovery.shouldWaitForDisconnect(id, now: now, allowsTimeout: disconnected, minimumWait: minimumWait) {
+                // Retry cancellation only on the existing reconnect backoff. Do
+                // not create a concurrent connection while CoreBluetooth is busy.
+                if !disconnected, reconnectWork == nil { central.cancelPeripheralConnection(retiring) }
+                scheduleReconnect(); return
+            }
+            retiringPeripherals.removeValue(forKey: id)
         }
         if reconnectPolicy.action(id: id, family: family, disconnectAge: nil) == .rescan {
             if !scanRequested || !central.isScanning { scanRequested = true; beginScan() }
@@ -291,8 +306,9 @@ final class ANTBMSClient: NSObject {
         let serviceUUIDs = Array(Set(family.channels.map(\.service))).map(CBUUID.init(string:))
         let systemConnected = family == .ant ? central.retrieveConnectedPeripherals(withServices: serviceUUIDs).first { $0.identifier == id } : nil
         if let target = systemConnected ?? discovered[id] ?? central.retrievePeripherals(withIdentifiers:[id]).first {
+            guard target.state != .disconnecting else { scheduleReconnect(); return }
             scanRequested = false; reconnectWork?.cancel(); reconnectWork = nil
-            central.stopScan();scanTimeout?.cancel();gatt.attach(target)
+            central.stopScan();scanTimeout?.cancel();gatt.attach(target);awaitingConnectCallback=true
             parser=BMSReadOnlyProtocol(family:family,password:access?.password,mac:access?.mac)
             recovery.beginConnect(now: now)
             update("正在连接 \(selectedName)（\(family.shortName)）…", phase: .connecting);central.connect(target)
@@ -350,13 +366,22 @@ final class ANTBMSClient: NSObject {
         }
     }
     private func handleConnect(_ item: CBPeripheral) {
-        guard enabled,item === peripheral else{return}
+        guard enabled,item === peripheral,item.state == .connected,awaitingConnectCallback else{return}
+        awaitingConnectCallback = false
         recovery.beginConnect(now: ProcessInfo.processInfo.systemUptime)
         update("已连接蓝牙，正在发现 \(selectedFamily.shortName) 通道…", phase: .discovering)
         gatt.discoverServices(Array(Set(selectedFamily.channels.map(\.service))).map(CBUUID.init(string:)))
     }
     private func disconnected(_ item:CBPeripheral,_ reason:String) {
-        if recovery.consumeDisconnect(item.identifier) {if enabled,peripheral==nil{scheduleReconnect()};return}
+        // CoreBluetooth does not supply a request generation. A late callback
+        // is not proof of disconnection if the peripheral is connecting/connected.
+        guard item.state == .disconnected else { return }
+        if let retiring = retiringPeripherals[item.identifier] {
+            guard item === retiring else { return }
+            retiringPeripherals.removeValue(forKey: item.identifier)
+            _ = recovery.consumeDisconnect(item.identifier)
+            if enabled,peripheral==nil{scheduleReconnect()};return
+        }
         guard item === peripheral else{return}
         clearConnection();guard enabled else{return};update(reason+"，等待重连", phase: .reconnecting);scheduleReconnect()
     }
@@ -434,6 +459,14 @@ final class ANTBMSClient: NSObject {
     private func tick() {
         guard enabled else{return}
         let now=ProcessInfo.processInfo.systemUptime
+        recovery.observeTick(now: now)
+        // Prune completed retirements for devices no longer selected, even when
+        // a system disconnect callback never arrived.
+        for (id, item) in retiringPeripherals where id != selectedID && item.state == .disconnected {
+            if !recovery.shouldWaitForDisconnect(id, now: now, allowsTimeout: true, minimumWait: 8) {
+                retiringPeripherals.removeValue(forKey: id)
+            }
+        }
         if parser.halted {
             let message = parser.error ?? "所选板型协议不兼容，请核对配置后重试"
             automaticReconnect = false
@@ -480,10 +513,11 @@ final class ANTBMSClient: NSObject {
             discovered.removeValue(forKey: previous.identifier)
             onLog?("陆行连接已清理，下次重连先重新扫描已选设备")
         }
-        gatt.detach();channels.reset();sample=nil;recovery.resetConnection()
+        awaitingConnectCallback=false;gatt.detach();channels.reset();sample=nil;recovery.resetConnection()
         access=nil
         parser=BMSReadOnlyProtocol(family:.ant)
         if let previous,previous.state != .disconnected {
+            retiringPeripherals[previous.identifier] = previous
             recovery.markDisconnecting(previous.identifier, now: ProcessInfo.processInfo.systemUptime)
             central?.cancelPeripheralConnection(previous)
         }

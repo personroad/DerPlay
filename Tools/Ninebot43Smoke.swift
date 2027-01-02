@@ -226,6 +226,33 @@ struct Ninebot43Smoke {
         print("PASS: 5-inch output retries and binds successfully after UDP 5012 is released")
     }
 
+    private static func testManualWiFiReconnect(localAddress: String) throws {
+        let instrument = try InstrumentPort(port: NinebotH264Packetizer.controlPort)
+        let output = NinebotOutput()
+        defer { output.stop() }
+        let wifi = SimulatedWiFiAddress(); wifi.current = localAddress
+        let initialReply = DispatchSemaphore(value: 0)
+        let recovered = DispatchSemaphore(value: 0)
+        output.start(localAddress: localAddress, targetAddress: "127.0.0.1", mode: .fourThreeInch,
+                     onState: { _ in }, onLog: { if $0.contains("收到 RTCP 回应") { initialReply.signal() } }, requestKeyframe: {},
+                     currentWiFiAddress: { wifi.current }, onTransportRecovered: { _ in recovered.signal() })
+        let old = try instrument.receive()
+        try require(old == NinebotJPEGPacketizer.heartbeat(counter: 0), "Unexpected manual JPEG initial counter")
+        try instrument.reply(acknowledgement(for: old))
+        try require(initialReply.wait(timeout: .now() + 1) == .success, "Missing initial manual JPEG reply")
+        wifi.current = nil
+        let sentWhileDisconnected = try instrument.hasDatagram(timeoutMilliseconds: 1800)
+        try require(!sentWhileDisconnected, "Manual JPEG kept using stale Wi-Fi")
+        wifi.current = localAddress
+        let fresh = try instrument.receive(timeoutMilliseconds: 4000)
+        try require(fresh == NinebotJPEGPacketizer.heartbeat(counter: 1), "Manual JPEG reset the heartbeat counter on rebind")
+        try instrument.reply(acknowledgement(for: old))
+        try require(recovered.wait(timeout: .now() + 0.15) == .timedOut, "Old JPEG heartbeat acknowledged a new socket")
+        try instrument.reply(acknowledgement(for: fresh))
+        try require(recovered.wait(timeout: .now() + 1) == .success, "Manual JPEG did not recover after fresh RTCP")
+        print("PASS: manual 4.3-inch Wi-Fi rebind retains counter and rejects old RTCP")
+    }
+
     private static func testReconnect(localAddress: String) throws {
         let instrument = try InstrumentPort(port: NinebotH264Packetizer.controlPort)
         let output = NinebotOutput()
@@ -788,6 +815,7 @@ struct Ninebot43Smoke {
         if let localAddress = CommandLine.arguments.dropFirst().first, !localAddress.isEmpty {
             try testAutoStart(localAddress: localAddress)
             try testReconnect(localAddress: localAddress)
+            try testManualWiFiReconnect(localAddress: localAddress)
             try testCarPlayVideo(localAddress: localAddress)
             try testBusyPort(localAddress: localAddress)
         } else {

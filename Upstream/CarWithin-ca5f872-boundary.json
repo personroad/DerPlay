@@ -14,7 +14,7 @@
     "policy": "no replacement, no synthetic manifest, old audit retained"
   },
   "protectedFiles": {
-    "App/ANTBMSClient.swift": "ac3631fcb0517f96297cdf1d507e58285bce30645f2ca3ac89f44f67a7fd21dd",
+    "App/ANTBMSClient.swift": "8a40ac35414c6c8a26acc95db170c3bc40f9e98084600c1b7b98d47b52bc1a69",
     "App/ANTBMSController.swift": "ac576a81c1c5ea9e8db36d35bf25660f0a603fd43e5fa8d1b3d9d169831e8d6c",
     "App/BMSLiveSummaryView.swift": "0f9b320a3b8f6083a96cb366cca6fa3789afcbc531b71a78187a89146c88ac18",
     "App/BMSVoltageTrendView.swift": "869e7d2867518ac68fef6b21ad57334cf136c019a3b3082a850f959eddb7e4ce",
@@ -23,7 +23,7 @@
     "App/DerPlay/Adapters/ReceiverBMSProvider.swift": "3aff72a01101c48ae8bf2320280a0c61c1433fa3fd3a5cda20d9f4705e9b74ea",
     "App/NinebotH264Encoder.swift": "645ede41b488208a43bb40605c12534ff90d395a0847d22a5d68c64af1bdd6f8",
     "App/NinebotKCPVideo.swift": "6d9211a8bf5d6b3f9e85ae1e4e26d2ef39690464d8fc4861d088e3db61305161",
-    "App/NinebotOutput.swift": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
+    "App/NinebotOutput.swift": "bf390302bb47c62172d7aa6eeb2c0ba98c94c309a73f9f4aa4b1f8c309b2f1f4",
     "App/NinebotUDPSocket.swift": "5406fae3f2f73968491566fabcae98f0280796cf49d1cd14016518a6f62bae45",
     "App/NinebotVehicleConnection.swift": "236822763be36128727afc895a74cf23de38530e2851256a04cd066594107d7c",
     "App/NinebotVehicleKeyStore.swift": "21077cef4a871fc7dbd2f598ddfd627c375a1880d2d339d933fad6e25941e282",
@@ -138,7 +138,7 @@
       "upstream": "App/ANTBMSClient.swift",
       "destination": "App/ANTBMSClient.swift",
       "status": "different",
-      "destinationSHA256": "ac3631fcb0517f96297cdf1d507e58285bce30645f2ca3ac89f44f67a7fd21dd",
+      "destinationSHA256": "8a40ac35414c6c8a26acc95db170c3bc40f9e98084600c1b7b98d47b52bc1a69",
       "reason": "different bytes; review required, no equivalence asserted"
     },
     {
@@ -262,7 +262,7 @@
       "upstream": "App/NinebotOutput.swift",
       "destination": "App/NinebotOutput.swift",
       "status": "different",
-      "destinationSHA256": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
+      "destinationSHA256": "bf390302bb47c62172d7aa6eeb2c0ba98c94c309a73f9f4aa4b1f8c309b2f1f4",
       "reason": "UPSTREAM-04: independently reviewed cancellation-only change; not full upstream equivalence"
     },
     {
@@ -521,6 +521,24 @@
       "reviewedSHA256": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
       "evidence": "Tools/test_ninebot_discovery_cancellation.py",
       "scope": "control socket lease only; packetizer, codec, mode and media lifecycle unchanged"
+    },
+    {
+      "task": "UPSTREAM-05",
+      "previousCommit": "3fe9f40",
+      "path": "App/ANTBMSClient.swift",
+      "previousSHA256": "ac3631fcb0517f96297cdf1d507e58285bce30645f2ca3ac89f44f67a7fd21dd",
+      "reviewedSHA256": "8a40ac35414c6c8a26acc95db170c3bc40f9e98084600c1b7b98d47b52bc1a69",
+      "evidence": "Tools/test_coarse_bms_provider.py",
+      "scope": "state-gated disconnect retirement, single resume grace, existing read-only GATT and credentials retained"
+    },
+    {
+      "task": "UPSTREAM-06",
+      "previousCommit": "3fe9f40",
+      "path": "App/NinebotOutput.swift",
+      "previousSHA256": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
+      "reviewedSHA256": "bf390302bb47c62172d7aa6eeb2c0ba98c94c309a73f9f4aa4b1f8c309b2f1f4",
+      "evidence": "Tools/test_ninebot_wifi_rebind.py",
+      "scope": "manual JPEG Wi-Fi rebind and pending heartbeat rejection; existing BLE navigation reset and media chain retained"
     }
   ]
 }

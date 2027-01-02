@@ -44,7 +44,7 @@ precondition(!upstream.connectionTimedOut(now: 1000, started: 1, connecting: tru
 precondition(upstream.connectionTimedOut(now: 1000, started: 1, connecting: false))
 upstream.foregrounded()
 precondition(upstream.connectionTimedOut(now: 1000, started: 1, connecting: true))
-print("PASS: current lost-disconnect wait and interrupted-data timeout reproduced; upstream one-shot grace and background connecting exception reproduced; no BLE integration tested")
+print("PASS: disconnect timing primitive (without actual disconnected-state evidence) and interrupted-data timeout reproduced; upstream one-shot grace and background connecting exception reproduced; current client integration is separately covered by test_coarse_bms_provider.py")
 '''
 with tempfile.TemporaryDirectory() as td:
     d=Path(td); (d/'main.swift').write_text(fixture); (d/'Watchdog.swift').write_text('import Foundation\n'+watchdog)

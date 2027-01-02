@@ -35,3 +35,7 @@
 两项新增脚本均退出0：`test_ninebot_discovery_cancellation.py`、`test_carwithin_recovery_research.py --archive /path/CarWithin-main.zip`。后者编译真实策略片段并比较实际 C ABI 声明，非完整 BLE/Rust 执行。13项扩展命令最终全部退出0（12项首次通过，连接配置提取夹具修复后复测通过）：`test_ninebot_picture_bridge.py`、`test_carlink_picture_bridge.py`、`test_carlink_resources.py`、`test_bms_mode_display_policy.py`、`test_coarse_bms_provider.py`、`test_connection_profiles.py`、`test_audio_capability_admission.py`、`test_startup_progress_wiring.py`、`test_autonomous_runtime_integration.py`、新版上游边界带ZIP及反例、新版 wire 差分、Ninebot XCTest 7项、VehicleConnectionRecovery XCTest 2项。另单独执行 `DiscoveryAudioTests.testAutoStartArbitratesStaleProbesAndManualStop` 1项退出0（避免只按不存在的 DeviceAutoStartTests 类过滤）；连接刷新专项独立复测退出0。新增测试不修改正式 CI 工作流；未执行双架构 Full CI、正式 IPA、Apple Swift 类型检查、BLE 真机、实际编码性能及车机验收。
 
 本轮仅UPSTREAM-04源码阶段完成；05、06、08待实际设备/性能证据及独立移植决定；07不自动换档（边界明确）；09完成声明级审查，潜在改进仍待独立验证。原38项不重新计数，不升版、不推送、不发布。正式验收仍以实际候选源码及真机证据为准。
+
+## 后续检查点（恢复专项）
+
+UPSTREAM-05/06 已开展后续窄范围源码修改及本地验证；详见 `Build295-CarWithin-Recovery-Implementation.md`。本文件上述内容为前一检查点的真实历史，不将当时未实现的项目倒改为通过。

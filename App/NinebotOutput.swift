@@ -237,8 +237,8 @@ final class NinebotOutput {
                 }
                 report(error.isAddressInUse ? CWL("九号投屏端口被占用，请退出其他投屏应用，正在重试…") : CWL("未收到车机回应，请检查 Wi-Fi 和车机 IP。"))
                 queue.asyncAfter(deadline: .now() + 1) { [weak self] in
-                    guard let self else { return }
-                    if !self.usesJPEG, let currentWiFiAddress = self.currentWiFiAddress {
+                    guard let self, self.active else { return }
+                    if let currentWiFiAddress = self.currentWiFiAddress {
                         guard let address = currentWiFiAddress() else {
                             self.beginTransportRecovery("等待车机 Wi-Fi 恢复")
                             self.scheduleTicks()
@@ -249,7 +249,7 @@ final class NinebotOutput {
                         self.start(local)
                     }
                 }
-            } catch let error as NinebotSocketError where !usesJPEG && error.isRoutingError && currentWiFiAddress != nil {
+            } catch let error as NinebotSocketError where error.isRoutingError && currentWiFiAddress != nil {
                 beginTransportRecovery(error.localizedDescription)
                 scheduleTicks()
             } catch { fail(error) }
@@ -317,7 +317,9 @@ final class NinebotOutput {
             origin = now
             waitingForRecoveryReply = true
             if usesJPEG {
-                counter = .max
+                // BLE navigation restarts the instrument's session. Wi-Fi-only
+                // rebinds retain the counter so delayed old replies cannot match.
+                if waitsForNavigationAfterLoss { counter = .max }
                 jpegPacketizer = NinebotJPEGPacketizer()
             }
             recoveryNeedsNavigation = false
@@ -459,8 +461,7 @@ final class NinebotOutput {
             guard let video, let control else { return }
             do {
                 if now >= nextHeartbeat {
-                    if !usesJPEG || waitsForNavigationAfterLoss,
-                       let currentWiFiAddress, currentWiFiAddress() != boundAddress {
+                    if let currentWiFiAddress, currentWiFiAddress() != boundAddress {
                         beginTransportRecovery("Wi-Fi 地址已断开或改变", needsNavigation: needsNavigationForRecovery)
                         return
                     }
@@ -473,10 +474,10 @@ final class NinebotOutput {
                         pendingHeartbeats = pendingHeartbeats.filter { now - $0.value < Self.replyTimeout }
                         pendingHeartbeats[counter] = now
                     }
-                    catch let error as NinebotSocketError where error.isTransient || (usesJPEG && !waitsForNavigationAfterLoss && error.isRoutingError) {}
+                    catch let error as NinebotSocketError where error.isTransient || (usesJPEG && currentWiFiAddress == nil && error.isRoutingError) {}
                 }
                 for _ in 0..<8 {
-                    guard let response = try control.receive(toleratingRoutingErrors: usesJPEG && !waitsForNavigationAfterLoss) else { break }
+                    guard let response = try control.receive(toleratingRoutingErrors: usesJPEG && currentWiFiAddress == nil) else { break }
                     let wide = NinebotH264Packetizer.sevenInchHeartbeatReply(response)
                     let standard = NinebotH264Packetizer.heartbeatReplyCounter(response)
                     // 4.3 and 5 share a 20-byte response. A 16-byte mpv echo
@@ -553,8 +554,8 @@ final class NinebotOutput {
                 if usesJPEG {
                     guard let lastReply else {
                         if now - origin >= Self.replyTimeout {
-                            if waitsForNavigationAfterLoss && waitingForRecoveryReply {
-                                beginTransportRecovery("4.3 寸重绑后未收到 RTCP", needsNavigation: true)
+                            if currentWiFiAddress != nil && waitingForRecoveryReply {
+                                beginTransportRecovery("4.3 寸重绑后未收到 RTCP", needsNavigation: waitsForNavigationAfterLoss)
                             } else {
                                 report(CWL("未收到车机回应，请检查 Wi-Fi 和车机 IP。"))
                             }
@@ -562,7 +563,7 @@ final class NinebotOutput {
                         return
                     }
                     guard now - lastReply < Self.replyTimeout else {
-                        if waitsForNavigationAfterLoss {
+                        if currentWiFiAddress != nil {
                             beginTransportRecovery("4.3 寸 RTCP 超时", needsNavigation: needsNavigationForRecovery)
                             return
                         }
@@ -678,7 +679,7 @@ final class NinebotOutput {
 
         private func handleTransportError(_ error: Error) {
             let linkTimedOut = (error as? NinebotKCPVideo.Failure) == .noAcknowledgement
-            if (!usesJPEG || waitsForNavigationAfterLoss), currentWiFiAddress != nil,
+            if currentWiFiAddress != nil,
                linkTimedOut || (error as? NinebotSocketError)?.requiresRebind == true {
                 beginTransportRecovery(error.localizedDescription, needsNavigation: needsNavigationForRecovery)
             } else {
