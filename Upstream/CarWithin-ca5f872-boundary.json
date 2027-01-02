@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 1,
+  "reviewedDerPlayCommit": "312d4c8a0f47613ab9f842023cd140fcfe02864b",
+  "referenceCommitComment": "ca5f872df2e7edfd800f545719d8870dbda0740d",
+  "historicalAudit": {
+    "status": "historical archive unavailable; not verified",
+    "originalTest": "Tools/test_ninebot_bms_boundary.py",
+    "missing": [
+      "Upstream/manifest.json",
+      "Upstream/snapshots/CarWithin-2b17cab.zip",
+      "Upstream/snapshots/CarWithin-75d6b348.zip",
+      "Upstream/snapshots/CarWithin-base-ffc00a14.zip"
+    ],
+    "policy": "no replacement, no synthetic manifest, old audit retained"
+  },
+  "protectedFiles": {
+    "App/ANTBMSClient.swift": "ac3631fcb0517f96297cdf1d507e58285bce30645f2ca3ac89f44f67a7fd21dd",
+    "App/ANTBMSController.swift": "ac576a81c1c5ea9e8db36d35bf25660f0a603fd43e5fa8d1b3d9d169831e8d6c",
+    "App/BMSLiveSummaryView.swift": "0f9b320a3b8f6083a96cb366cca6fa3789afcbc531b71a78187a89146c88ac18",
+    "App/BMSVoltageTrendView.swift": "869e7d2867518ac68fef6b21ad57334cf136c019a3b3082a850f959eddb7e4ce",
+    "App/DerPlay/Adapters/BMSAccessStoreAlias.swift": "32acd0b60e5a441b0a2c49bb7ee5d3e572378ede0dac37d355721c6cd81db4d0",
+    "App/DerPlay/Adapters/NinebotProtocolAliases.swift": "74c3bd0bf39dd70c7b7b403b0a79d42c0ae6593418667a48b8755255eaca5a17",
+    "App/DerPlay/Adapters/ReceiverBMSProvider.swift": "3aff72a01101c48ae8bf2320280a0c61c1433fa3fd3a5cda20d9f4705e9b74ea",
+    "App/NinebotH264Encoder.swift": "645ede41b488208a43bb40605c12534ff90d395a0847d22a5d68c64af1bdd6f8",
+    "App/NinebotKCPVideo.swift": "6d9211a8bf5d6b3f9e85ae1e4e26d2ef39690464d8fc4861d088e3db61305161",
+    "App/NinebotOutput.swift": "3a444f8e50d1092ea668977fd90b35a0a94b285a451f47660da7a301f3c65e3b",
+    "App/NinebotUDPSocket.swift": "5406fae3f2f73968491566fabcae98f0280796cf49d1cd14016518a6f62bae45",
+    "App/NinebotVehicleConnection.swift": "236822763be36128727afc895a74cf23de38530e2851256a04cd066594107d7c",
+    "App/NinebotVehicleKeyStore.swift": "21077cef4a871fc7dbd2f598ddfd627c375a1880d2d339d933fad6e25941e282",
+    "App/NinebotVehiclePairingView.swift": "fd7c0f11e5ba61f62ff125418301d514b3f8d2759da8115c92b7e45a874d313e",
+    "App/Protocols/CarLink/CarLinkDirect.swift": "a124f34e1f898831ff0897d1dff49bdf0f9486dadc2b5132987a1e26514e12bb",
+    "App/Protocols/CarLink/CarLinkDirect.xcconfig": "de909b17a32f55488af49b8ca3d503f8c0a091487f1b6275afe4b01cc1406fc7",
+    "App/Protocols/CarLink/CarLinkRelay.swift": "319b86d705adc98b2a2378f4572252aa3e94bd36c54b17ca50e5609b0cd059fe",
+    "App/Protocols/CarLink/Native/Cargo.lock": "3240ed337f4543df7ffc78bf10161f8b9d5672ac917b7a714b7a71da7f914025",
+    "App/Protocols/CarLink/Native/Cargo.toml": "fde3d56ee419e9241d28807e88f2ac05836dbe2346ffc87faa3f4e239a30fdd1",
+    "App/Protocols/CarLink/Native/ProtocolSources/LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "App/Protocols/CarLink/Native/ProtocolSources/NOTICE": "f0a31db4fcababadf28245b27f3f72f817844b9c623dd3c1c6811ecde61a0746",
+    "App/Protocols/CarLink/Native/ProtocolSources/RESOURCE-MIGRATION.md": "24e76ed1fa10e57e16d1e8d06c989284947ab1e4780296b00248883757a5d515",
+    "App/Protocols/CarLink/Native/ProtocolSources/ResourceProvenance.json": "4c7caa5310d3694349c66787fe2310d26f53c54e5de23daadf9e27d836b9a015",
+    "App/Protocols/CarLink/Native/ProtocolSources/THIRD-PARTY-LICENSES.md": "b2caa3996dde857f669f672041ee40934d17caeeecc410ee71b65d0fb2c3860c",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/Cargo.toml": "8583b8cca4234de77737730fcfd00a8491f56cd09fe3e06f3b3a477beef03929",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/assets/placeholder-1280x720.h264": "38dfc54d2938df30b97b07958f25b0f65f446e61f425c07eec2ddaa170640f59",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/assets/placeholder-1280x720.h265": "dda5de8e1bbeb56ba12db5bf009e55c6c13f5a396f9251ebae746b295df709cb",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/ble.rs": "a2cae0635a0ea970ec7a5ea34b3a65e2140ad53007a95f8924ddf23a462cb186",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/bound_socket.rs": "6bf601a14ec1411fddd50b6c22b5b512506f27db47e455ca1b7c3ece8d341ff1",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/interfaces.rs": "332e7886ee0ae58d3c079e23bda8f96368156c4b4c4ac6cc98ca71f778e0a231",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/lib.rs": "5cf4fc4f213a1eaaca3de09e5903f384698a9b731f40a49a719c15b3765b0818",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/media.rs": "999231439b11cdf715434b930c4b81fdfa7ec929b198c26d41d453f3406d9c02",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/model.rs": "ac03c2a9818a0269c3361d9b3d4f1f6a57882fa5b7b493b78a8382975212c608",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/output.rs": "3d3c86bc544e68720c0b68e3bc1b40e32a1a62ecf82ce3c8b5c7b166c3eddcb9",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/placeholder.rs": "e5714fa4b22e08159495f41b555f816e544d23c5a2000d2b1c070c8833cf146f",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/auth.rs": "f8efb27bad5c1bd97cec034494bb824e5e12e55942020e06a7f635e64f19f8d0",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/certificate.rs": "a215dcbc46e0d1991c8ee2ba953432a342ae6cadcd0c4c62b231721f93d33194",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/control.rs": "ca28065c44ecd520e894d1d86364d3be0dd2f98edc919868fef75b3e375d0a6f",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/fields.rs": "f9f607bed43c9fac3ea536e1408c18b686ae5b9fe0f8b94f05f68618a7010a09",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/frame.rs": "82e01a5c3dd40ca02106437ed8b3ce0ab89c2bbab7aa2980e1caf47a03798239",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/mod.rs": "7c9e7301eb83b2ee0f9edba2684e301c3a904667f41b7211552c7388ebbb637f",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/secure_record.rs": "30d3b44c8a9ee4ddb501cb39a38f61090905418cd77ab33742f20bd629da35d6",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/protocol/vehicle.rs": "814238bacf6bcdff5920b0c830f8aeaf9f46ff526857f6078ccb89a9409d4e41",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/session.rs": "e995ca63e5717a0438b10b31be0a27076460c47af7f118102dc47f7022bde875",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/trace.rs": "72cb35c1315cf80b74dc49fd4f96391e41a346fb9bc5096054f847dcb311ad8a",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/transport.rs": "c758d45c524186fd03c73762cca37fc5e3845e5e4dee9be41d05c26dc0df8a8e",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/uibc.rs": "53bc5553750e5c0fd9ad6ba83dd671b9072c0be54db597539bd4e169009d27b6",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/video_delivery.rs": "e266e0e3f0f54965be094d34c4cee7a1ebca88a911dc5c6e2dc7564c5ce30322",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/voice_buffer.rs": "ac14c022e14a5c4bc7b449d08a84d4c3e19d3c5bc0b50d3ef622c0b25e31fb26",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/voice_delivery.rs": "134b33de588d16dbe427b1abf5c908976f0ce143300858baefedbb52e889b7fe",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/src/wfd.rs": "c9bf01af1eca395b9ccdb77f5bb5d894f7bfbb893ee079d38183331ce676cbec",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/tests/auth.rs": "7190c819dad65d6d24805514d3ed65f0798270ed800aacff2e19594c42fb6b22",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/tests/codecs.rs": "af671c29682d546628f3b473a6e7280ed74e8d06979a4c5582eb89a4d164b92f",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/tests/media_bounds.rs": "ee516881bcc9b3e61300a470856762fc808fa220d4f46b032eb7211428ae81ba",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/tests/transport.rs": "b7db968f505a8f0c31b9d1cc0b7c235f5ec648f64d1981a61cc0b3a432113a3a",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-clink/tests/vehicle.rs": "4aa6580ef6bf047e55bbd4da0150e5560c113d73a417a927a53960dbe7d0647c",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/Cargo.toml": "f0e4068a2c9d18888e4d00e763a95620764c702d6ef127dabfec1bc9a4475de4",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/audio.rs": "6542597ffe50e625d450c2747c5d18e97b5b327b4d90c3d7841bf88be4ff700e",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/context.rs": "624255fd8a82552683981b16be08b37a2a8e97324d5b8d0a7f83cfa410d5b548",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/frame_queue.rs": "9c38a94f353f0bacdb82f1db1292a8e6feb5c4f99715f754d1c64b828c3aff47",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/hub.rs": "277f497feb9706af446dd3bc69f6c98acea01b9fe00515ba57be7e3f068f9758",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/interfaces.rs": "a22d984bdffb37300c774d123133f5798ff6a8f0eb9cdf4e2410dfedab9e2558",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/keyframe_limiter.rs": "789bbc100406e29b0f462f4f77064a050b355e84bf013fd36d94a9dc3837e098",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/lib.rs": "aca4cfb6c4547204b50395b8fc5049072325f00fb911d6d8eb859d1e7b5b543e",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/model.rs": "6784360d896521ac24ec7a5a4855729d4cca3471176f57504e62fc3cd03694de",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/src/video_codec_policy.rs": "47d196ca886a456eec73a3cd250ee7a41cbe34f45bb63be39205e568f213110d",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/tests/audio.rs": "b4e1795b963295aaf8759ecd87fef5382758886db4c5d42059367712806cc282",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/tests/context.rs": "265f91106c1d4a206bb19f3ca5245039f5e1ed84e6cb274a990c4916541bbca0",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-core/tests/hub.rs": "e468cbd6995f7b57884de41559851ec3f635c83338b06f8bf65fbd5d80c6f5ec",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/Cargo.toml": "efa7605b46888dd1c31e4b2d047279ec289515c8bb37c88d266ff4cfac18c5e2",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/audio.rs": "cf6359fc4337c60b8e629333725f57bada7cb6478e3e2b39d396c6c7c393e17b",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/avc.rs": "8c9be16c6397dfb3e55180c456a802aa6edcc551ac2cb0c6c782244c089f981b",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/bitstream.rs": "92e86c825ea246003698d2284287ac44ec9b67cbaf5ed46dd83f2c909f34cf93",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/hevc.rs": "5fb25832b942356d1ec51afb45f47fb2def8c786c004ba4df59d919b8398753c",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/lib.rs": "0c63b0e32ed17d9c626c28a2367513c63b170032d4361f8f01b2882c0a803756",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/nal.rs": "e876692e32764459a979c18c5302679bebd7956d88ff965e46dbf32d65b96bfb",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/transcode_policy.rs": "be4acd8ad723cc3891bc681a3de7e207555c30cd19a4a599345b468343148fed",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/src/ts.rs": "0a34278257869baccc478c5afb7dc6bdbfe872b77c85f09afb887e19fa183601",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/assets/avc-aud-false.ts": "1138fbba74e5842cf585a38f2f8075041cd2c7c365698e1c21ff6fa250aa3273",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/assets/avc-aud-false.ts.license": "8d3779a9367d98d531b2634cdf5f65d9f531aa03c1170e9fce1853b9e922ef6d",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/assets/avc-aud-true.ts": "8da7f360f168bc2f6110d7ad7afe835ec937194be6d59b9e435435e884e5a5e9",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/assets/avc-aud-true.ts.license": "8d3779a9367d98d531b2634cdf5f65d9f531aa03c1170e9fce1853b9e922ef6d",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/audio.rs": "3152369d18e29ec613f19a429fdd713bb43a016f8e884b08d858f96504ac7277",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/media.rs": "a6b8f44f80d0e81723ae8e58949e360a1b897faaf1ebf030179ac12c9f203563",
+    "App/Protocols/CarLink/Native/ProtocolSources/oxp-media/tests/transcode_policy.rs": "71e930c0db506792aace2a347fa3db3b61596f951747c20afd5bf30142fe2a50",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/auth.properties": "dd2276046e5b7a4a831b1161161902149832ad77566998545d9554354d7cfda8",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/baseline-640x360.h264": "6d3b83f68325f65fce0ff4cb38d6bcccc185da081b3b3f7db74a533d455a2463",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/head-unit-wfd.txt": "f7624f8a4cf6cf4a3ae7fdf42e1e5efa33c22c48a632b223d4a597d9385db28d",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/avc-baseline-640x480.hex": "b21e0663cfec6b706bcdeea36ad06458d370611f23ef17dce3d44168585ab266",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/avc-high-1920x1080.hex": "d10937e926840ec0668266f1cfd10dee8e0d9ed67fdf2bfb390198ff2c28b808",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/hevc-main-1920x1080.hex": "2e8e8c9af5b89f1f6206f91b604dd24990c2f9b646b1c53ad7512c87d1c1fd5b",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/provider-relay.json": "024b2afa2c277ab1b0aaed81fe6eefe36495db43e51027b72d59a7ef6f2672cf",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/provider-relay.json.license": "2cb5afd26734bb49a8aa2631015c0cab07468bb11f0ab38a1ad4d0d949e971f9",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/invalid.json": "3a3b2d45288ac46e8de2780c79cd71ba03024d4ff19edaec131372c1176d2db6",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/invalid.json.license": "2a54f7a3e1679c196c85a3996893cf1a3cb3246b20d1bfa1d189985ffc05f183",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/valid.json": "71be246d98d8a50a4816a29ba6dd119e26a9ddfc35494f38ff5042241db0bcfc",
+    "App/Protocols/CarLink/Native/ProtocolSources/test-fixtures/vectors/plugins/topics/valid.json.license": "2a54f7a3e1679c196c85a3996893cf1a3cb3246b20d1bfa1d189985ffc05f183",
+    "App/Protocols/CarLink/Native/src/lib.rs": "fb7937b0c00b532ad0df7b57e01bf5c069aed3f5134aedd47e89b39a70bcf606",
+    "Modules/DerPlayBMSCredentials/Package.swift": "dfd7d064f756a10230666041319b9fd72efc7b7b62482d15fd223242dcb11604",
+    "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+    "Modules/DerPlayNinebotProtocol/Package.swift": "f485102feab1f064285fd8d6452cb83b8cfeef6e39e7457f948e19600539c487",
+    "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift": "9f63cbb52ec86c6cae6850069e4a321af54c1ad705d56d2c3355919272f37570",
+    "Sources/DerPlayProtocolCore/ANTBMSCardConfiguration.swift": "6f6a26ef2f34653c69fe1145b4fcb4f84d18defc080a9bb8c8a72e8f22b64e86",
+    "Sources/DerPlayProtocolCore/ANTBMSProtocol.swift": "8279753db479b4e735170d05ff0ac1c0894b12eb68cfdfd9ec0a8be8cb473248",
+    "Sources/DerPlayProtocolCore/ANTBMSRideRecords.swift": "139e977ccdda400d1d05b09958fdb5a89e2aee2e1b538ea3a61f572cff97acc0",
+    "Sources/DerPlayProtocolCore/ANTBMSSessionStatistics.swift": "8602123f1a42c3ed0ebdd97d6c0d5c51d1c2cadd28279ca36c5885c34ff9a763",
+    "Sources/DerPlayProtocolCore/BMSDL.swift": "b2dbf16ee13158460752c4d050424200e1b7acd98ffe1b5e27763b372450f333",
+    "Sources/DerPlayProtocolCore/BMSExperience.swift": "762bc2bdf8c500367e06534925a601728e4e75c22e9b3d2f6bacf2ae0c7e1216",
+    "Sources/DerPlayProtocolCore/BMSFamily.swift": "f92aa3ea8f0a2d5a4a8bffbb713c09b0952f7d200415f86440925b195971a570",
+    "Sources/DerPlayProtocolCore/BMSFieldCapabilities.swift": "9fbc19ace464499d470be906d500ba493564be8b816430db0c8f554eb5a9dc3b",
+    "Sources/DerPlayProtocolCore/BMSJBDJK.swift": "21b8c0493283afde7b798a9ca5c8a3264c1bb91bc8206bf5d816cb24b6d538f3",
+    "Sources/DerPlayProtocolCore/BMSLanbao.swift": "2f15da6630cc98906a58c7f93b28a0670143e55c4f0c305e99cf7442e7340ff3",
+    "Sources/DerPlayProtocolCore/BMSLuXing.swift": "306a38e8f7fc15f2f45083c7c3c1feae4169471f0887090d062ad06402cf3dca",
+    "Sources/DerPlayProtocolCore/BMSReadOnlyProtocol.swift": "172a65f012aa0eccc01ef534fbff4cbf5ee6de001655c272897d1d3eeedc733b",
+    "Sources/DerPlayProtocolCore/BMSTrialBoards.swift": "906406322d2b75c1ade849e1974743d6a67271e8caffc988267bffe1a1bcb1f2",
+    "Sources/DerPlayProtocolCore/BMSXiaohaAdvertisement.swift": "f474d52b41029d8218ad356e2998a2c84afb6a87aa518e68351cd56dc1681bad",
+    "Sources/DerPlayProtocolCore/BMSYanYang.swift": "58cd5490a73bd2bdc3854dd41e909127d1e10029fd29cc0756d14052414f6c2d",
+    "Sources/DerPlayProtocolCore/NinebotVehicleSelection.swift": "fd8ccdb6af4984c352665c749c3784ffc39ea6be02bb5f19cc4cc148b976b5f3"
+  },
+  "comparison": [
+    {
+      "upstream": "App/ANTBMSClient.swift",
+      "destination": "App/ANTBMSClient.swift",
+      "status": "different",
+      "destinationSHA256": "ac3631fcb0517f96297cdf1d507e58285bce30645f2ca3ac89f44f67a7fd21dd",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/ANTBMSController.swift",
+      "destination": "App/ANTBMSController.swift",
+      "status": "different",
+      "destinationSHA256": "ac576a81c1c5ea9e8db36d35bf25660f0a603fd43e5fa8d1b3d9d169831e8d6c",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/BMSAccessStore.swift",
+      "destination": "Modules/DerPlayBMSCredentials/Sources/DerPlayBMSCredentials/BMSAccessStore.swift",
+      "status": "normalized",
+      "destinationSHA256": "84394e39bd5db7f9be6eccf63a03ff7e91044a00bd643677f09207ba1d926064",
+      "reason": "explicit module/access/localization adaptation; wire additionally retains two slice-index repairs and one comment difference"
+    },
+    {
+      "upstream": "App/BMSCardOrderViewController.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "DerPlay retired projection BMS overlay; do not restore"
+    },
+    {
+      "upstream": "App/BMSCardPreviewView.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "DerPlay retired projection BMS overlay; do not restore"
+    },
+    {
+      "upstream": "App/BMSCardRenderer.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "DerPlay retired projection BMS overlay; do not restore"
+    },
+    {
+      "upstream": "App/BMSLiveSummaryView.swift",
+      "destination": "App/BMSLiveSummaryView.swift",
+      "status": "identical",
+      "destinationSHA256": "0f9b320a3b8f6083a96cb366cca6fa3789afcbc531b71a78187a89146c88ac18"
+    },
+    {
+      "upstream": "App/BMSOverlay.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "DerPlay retired projection BMS overlay; do not restore"
+    },
+    {
+      "upstream": "App/BMSVoltageTrendView.swift",
+      "destination": "App/BMSVoltageTrendView.swift",
+      "status": "identical",
+      "destinationSHA256": "869e7d2867518ac68fef6b21ad57334cf136c019a3b3082a850f959eddb7e4ce"
+    },
+    {
+      "upstream": "App/CarLinkDirect.swift",
+      "destination": "App/Protocols/CarLink/CarLinkDirect.swift",
+      "status": "different",
+      "destinationSHA256": "a124f34e1f898831ff0897d1dff49bdf0f9486dadc2b5132987a1e26514e12bb",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/CarLinkDirect.xcconfig",
+      "destination": "App/Protocols/CarLink/CarLinkDirect.xcconfig",
+      "status": "different",
+      "destinationSHA256": "de909b17a32f55488af49b8ca3d503f8c0a091487f1b6275afe4b01cc1406fc7",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/CarLinkDiscovery.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "App/CarLinkH264Video.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "App/CarLinkRelay.swift",
+      "destination": "App/Protocols/CarLink/CarLinkRelay.swift",
+      "status": "different",
+      "destinationSHA256": "319b86d705adc98b2a2378f4572252aa3e94bd36c54b17ca50e5609b0cd059fe",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/CarLinkSetupViewController.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "App/CarLinkVehicle.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "App/NinebotH264Encoder.swift",
+      "destination": "App/NinebotH264Encoder.swift",
+      "status": "different",
+      "destinationSHA256": "645ede41b488208a43bb40605c12534ff90d395a0847d22a5d68c64af1bdd6f8",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/NinebotKCPVideo.swift",
+      "destination": "App/NinebotKCPVideo.swift",
+      "status": "different",
+      "destinationSHA256": "6d9211a8bf5d6b3f9e85ae1e4e26d2ef39690464d8fc4861d088e3db61305161",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/NinebotOutput.swift",
+      "destination": "App/NinebotOutput.swift",
+      "status": "different",
+      "destinationSHA256": "3a444f8e50d1092ea668977fd90b35a0a94b285a451f47660da7a301f3c65e3b",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/NinebotProtocol.swift",
+      "destination": "Modules/DerPlayNinebotProtocol/Sources/DerPlayNinebotProtocol/NinebotProtocol.swift",
+      "status": "normalized",
+      "destinationSHA256": "9f63cbb52ec86c6cae6850069e4a321af54c1ad705d56d2c3355919272f37570",
+      "reason": "explicit module/access/localization adaptation; wire additionally retains two slice-index repairs and one comment difference"
+    },
+    {
+      "upstream": "App/NinebotUDPSocket.swift",
+      "destination": "App/NinebotUDPSocket.swift",
+      "status": "identical",
+      "destinationSHA256": "5406fae3f2f73968491566fabcae98f0280796cf49d1cd14016518a6f62bae45"
+    },
+    {
+      "upstream": "App/NinebotVehicleConnection.swift",
+      "destination": "App/NinebotVehicleConnection.swift",
+      "status": "different",
+      "destinationSHA256": "236822763be36128727afc895a74cf23de38530e2851256a04cd066594107d7c",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/NinebotVehicleKeyStore.swift",
+      "destination": "App/NinebotVehicleKeyStore.swift",
+      "status": "different",
+      "destinationSHA256": "21077cef4a871fc7dbd2f598ddfd627c375a1880d2d339d933fad6e25941e282",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "App/NinebotVehiclePairingView.swift",
+      "destination": "App/NinebotVehiclePairingView.swift",
+      "status": "different",
+      "destinationSHA256": "fd7c0f11e5ba61f62ff125418301d514b3f8d2759da8115c92b7e45a874d313e",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "Native/CarLinkDirect/Cargo.lock",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkDirect/Cargo.toml",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkDirect/src/lib.rs",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkVehicle/Cargo.lock",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkVehicle/Cargo.toml",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkVehicle/src/compatibility_tests.rs",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkVehicle/src/diagnostics.rs",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkVehicle/src/lib.rs",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Native/CarLinkVehicle/src/wire.rs",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift",
+      "destination": "Sources/DerPlayProtocolCore/ANTBMSCardConfiguration.swift",
+      "status": "different",
+      "destinationSHA256": "6f6a26ef2f34653c69fe1145b4fcb4f84d18defc080a9bb8c8a72e8f22b64e86",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/ANTBMSProtocol.swift",
+      "destination": "Sources/DerPlayProtocolCore/ANTBMSProtocol.swift",
+      "status": "identical",
+      "destinationSHA256": "8279753db479b4e735170d05ff0ac1c0894b12eb68cfdfd9ec0a8be8cb473248"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/ANTBMSRideRecords.swift",
+      "destination": "Sources/DerPlayProtocolCore/ANTBMSRideRecords.swift",
+      "status": "different",
+      "destinationSHA256": "139e977ccdda400d1d05b09958fdb5a89e2aee2e1b538ea3a61f572cff97acc0",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/ANTBMSSessionStatistics.swift",
+      "destination": "Sources/DerPlayProtocolCore/ANTBMSSessionStatistics.swift",
+      "status": "identical",
+      "destinationSHA256": "8602123f1a42c3ed0ebdd97d6c0d5c51d1c2cadd28279ca36c5885c34ff9a763"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSDL.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSDL.swift",
+      "status": "different",
+      "destinationSHA256": "b2dbf16ee13158460752c4d050424200e1b7acd98ffe1b5e27763b372450f333",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSExperience.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSExperience.swift",
+      "status": "different",
+      "destinationSHA256": "762bc2bdf8c500367e06534925a601728e4e75c22e9b3d2f6bacf2ae0c7e1216",
+      "reason": "different bytes; review required, no equivalence asserted"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSFamily.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSFamily.swift",
+      "status": "identical",
+      "destinationSHA256": "f92aa3ea8f0a2d5a4a8bffbb713c09b0952f7d200415f86440925b195971a570"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSFieldCapabilities.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSFieldCapabilities.swift",
+      "status": "identical",
+      "destinationSHA256": "9fbc19ace464499d470be906d500ba493564be8b816430db0c8f554eb5a9dc3b"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSJBDJK.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSJBDJK.swift",
+      "status": "identical",
+      "destinationSHA256": "21b8c0493283afde7b798a9ca5c8a3264c1bb91bc8206bf5d816cb24b6d538f3"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSLanbao.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSLanbao.swift",
+      "status": "identical",
+      "destinationSHA256": "2f15da6630cc98906a58c7f93b28a0670143e55c4f0c305e99cf7442e7340ff3"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSLuXing.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSLuXing.swift",
+      "status": "identical",
+      "destinationSHA256": "306a38e8f7fc15f2f45083c7c3c1feae4169471f0887090d062ad06402cf3dca"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSReadOnlyProtocol.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSReadOnlyProtocol.swift",
+      "status": "identical",
+      "destinationSHA256": "172a65f012aa0eccc01ef534fbff4cbf5ee6de001655c272897d1d3eeedc733b"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSTrialBoards.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSTrialBoards.swift",
+      "status": "identical",
+      "destinationSHA256": "906406322d2b75c1ade849e1974743d6a67271e8caffc988267bffe1a1bcb1f2"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSXiaohaAdvertisement.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSXiaohaAdvertisement.swift",
+      "status": "identical",
+      "destinationSHA256": "f474d52b41029d8218ad356e2998a2c84afb6a87aa518e68351cd56dc1681bad"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/BMSYanYang.swift",
+      "destination": "Sources/DerPlayProtocolCore/BMSYanYang.swift",
+      "status": "identical",
+      "destinationSHA256": "58cd5490a73bd2bdc3854dd41e909127d1e10029fd29cc0756d14052414f6c2d"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkBootstrap.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkBootstrapGate.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkConnectionInfo.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkIdentity.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkNetworkLease.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkPairingStore.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/CarLinkStartupPreparation.swift",
+      "destination": null,
+      "status": "unmapped",
+      "destinationSHA256": null,
+      "reason": "no one-to-one destination established; CarLink architecture diverged, independent review required"
+    },
+    {
+      "upstream": "Sources/TDSCarKitCore/NinebotVehicleSelection.swift",
+      "destination": "Sources/DerPlayProtocolCore/NinebotVehicleSelection.swift",
+      "status": "identical",
+      "destinationSHA256": "fd8ccdb6af4984c352665c749c3784ffc39ea6be02bb5f19cc4cc148b976b5f3"
+    }
+  ]
+}

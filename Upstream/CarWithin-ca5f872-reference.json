@@ -1,0 +1,3712 @@
+{
+  "schemaVersion": 1,
+  "role": "new independent local reference; not a historical replacement",
+  "archiveName": "CarWithin-main.zip",
+  "archiveCommitComment": "ca5f872df2e7edfd800f545719d8870dbda0740d",
+  "archiveSHA256": "3cab9466476a485abc47f64eb9350348509766565d27136bbb2c36322288ce18",
+  "archiveBytes": 6900849,
+  "zipEntries": 1045,
+  "verification": "local CRC and SHA256; commit comment not remote-verified",
+  "files": {
+    ".agents/skills/git-commit/LICENSE": {
+      "bytes": 1090,
+      "sha256": "3c96b19c6a2c47d93f127e3ca496d31e00e692448c4448b283ad8c017e5362cd"
+    },
+    ".agents/skills/git-commit/SKILL.md": {
+      "bytes": 4409,
+      "sha256": "c2b680d9b0129eae67cfb7dfb271dbf11f047e0d83a6c25868b4372e529036d9"
+    },
+    ".github/FUNDING.yml": {
+      "bytes": 45,
+      "sha256": "d96b4c42fd0b2d18af4fff7817ba66428cc6b38e135bf7b9805e0b3f18d1e15f"
+    },
+    ".github/workflows/swift-checks.yml": {
+      "bytes": 588,
+      "sha256": "e184a00f966ddd7894a28f4718be414c850203c2ef2beb80013196b090540332"
+    },
+    ".gitignore": {
+      "bytes": 476,
+      "sha256": "6e02f740b7445689b4123e3bae300b3539e3ff374a9360047bfdbacd63c6ec0b"
+    },
+    "App/ANTBMS-LICENSE.txt": {
+      "bytes": 1127,
+      "sha256": "6931128eeaf61580f465935f646c3f474209592c53215b3251dc386e3ddc3049"
+    },
+    "App/ANTBMSClient.swift": {
+      "bytes": 35365,
+      "sha256": "eaf84770143a35027b51d729f57163e5578d57d2290960f93787682b5963ab5e"
+    },
+    "App/ANTBMSController.swift": {
+      "bytes": 53579,
+      "sha256": "8408c4c549695cdf486d16e973135a29886c9214821e433006fd205dd9328c4d"
+    },
+    "App/AccessoryIdentityStore.swift": {
+      "bytes": 8070,
+      "sha256": "4a91aa6313631535714aa77e339b7488e1bd8873b072d4413499eb2f989cb4b3"
+    },
+    "App/AirPlayCredentials.swift": {
+      "bytes": 6641,
+      "sha256": "a84bc776d09683a76b838eb856c988978981b5a690c6deabd15dd46041f44dc4"
+    },
+    "App/AppDelegate.swift": {
+      "bytes": 4228,
+      "sha256": "5851ce37bd2f54f064c241eb23038f0ab879b67b4d09393e4fcdba3465dcd9cf"
+    },
+    "App/AppReleaseService.swift": {
+      "bytes": 11266,
+      "sha256": "b0721fcadc50f12b7a1b394962b71211583f4f027c4637b0727b04b19690d403"
+    },
+    "App/AppReleaseViews.swift": {
+      "bytes": 20616,
+      "sha256": "512a699919cd079e278c5f7a39419bd72bdbb7886bab1c83a65e978735e69032"
+    },
+    "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png": {
+      "bytes": 844863,
+      "sha256": "3292bcb7bd0e4ea3b832a9145e6d27915302383b767d4f4db346ef61abcd1248"
+    },
+    "App/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+      "bytes": 641,
+      "sha256": "4944506fa1d4b0143eee918839024f3ac0568f534939360dcf82daa9d9768bcd"
+    },
+    "App/Assets.xcassets/Contents.json": {
+      "bytes": 63,
+      "sha256": "0fd49ba3c3585c709678e0046a821c3c60685ec7063720d30d3a3448be3a208b"
+    },
+    "App/BLEBootstrap.swift": {
+      "bytes": 9641,
+      "sha256": "60520d63e5ecc69ffd7b2a0a21bc94b80bed5d07586fee196c20e9f70c38758d"
+    },
+    "App/BMSAccessStore.swift": {
+      "bytes": 1818,
+      "sha256": "ff19296ce2e840f78b256b1015dfc7de0059f1e28381e8147408b0bbc0a892b7"
+    },
+    "App/BMSCardOrderViewController.swift": {
+      "bytes": 3119,
+      "sha256": "fac352d6dfd75dad918375c2241393732d5d343ca1d61b1ecb6c15cfc345ce47"
+    },
+    "App/BMSCardPreviewView.swift": {
+      "bytes": 7347,
+      "sha256": "51ade2c969b9e9abc0c80238e7ddf9261efcc47ab819b5e298e4d9afd1a11c90"
+    },
+    "App/BMSCardRenderer.swift": {
+      "bytes": 10965,
+      "sha256": "b57d609d8ce1914ca57eb3eb62a67b420df35d27106df8940cd24670bf63d189"
+    },
+    "App/BMSLiveSummaryView.swift": {
+      "bytes": 4165,
+      "sha256": "0f9b320a3b8f6083a96cb366cca6fa3789afcbc531b71a78187a89146c88ac18"
+    },
+    "App/BMSOverlay.swift": {
+      "bytes": 3723,
+      "sha256": "6b3d7303196e1df02683b5a27336b12f56ec5e95ea8a6ebcc990ddae3f039068"
+    },
+    "App/BMSVoltageTrendView.swift": {
+      "bytes": 9733,
+      "sha256": "869e7d2867518ac68fef6b21ad57334cf136c019a3b3082a850f959eddb7e4ce"
+    },
+    "App/BackgroundKeepAlive.swift": {
+      "bytes": 8557,
+      "sha256": "81a08f97f49e9df5f5c614587caa7e1bb2f19ae274e41303ace38809b6f058eb"
+    },
+    "App/BrowserReceiverPage.swift": {
+      "bytes": 41800,
+      "sha256": "5c6a3e48de8d1d1ddaf45d1203a920b60bf75aee6255cce4485c3f29030abf8e"
+    },
+    "App/CarLifeOutput.swift": {
+      "bytes": 44429,
+      "sha256": "3a5cf9054b8093571c2199f0d6bf8d7bf9261fd6f91460f9b140a29a70f4f72a"
+    },
+    "App/CarLinkDirect.swift": {
+      "bytes": 7953,
+      "sha256": "82bd93a290351dcb360642e776515d95e537556b28dbb32662db1d4a1d484de4"
+    },
+    "App/CarLinkDirect.xcconfig": {
+      "bytes": 107,
+      "sha256": "bcdccf369fba52cd2cf9581dc7c645f63f8f683a16a615e9e1208ffcd7950c50"
+    },
+    "App/CarLinkDiscovery.swift": {
+      "bytes": 40618,
+      "sha256": "fcc0d6f53eb69d69024e40472f3b8cbb935010e72a5653afc2575b49a0585992"
+    },
+    "App/CarLinkH264Video.swift": {
+      "bytes": 8224,
+      "sha256": "66bfde20c43c540936ec723a26c8079834e17108c6a937cbdcf9b82b69c6aad6"
+    },
+    "App/CarLinkRelay.swift": {
+      "bytes": 10272,
+      "sha256": "0da696beb5c8cc70bb26b299ee2078c49bee6d71e9bcebe14874fd847f268a94"
+    },
+    "App/CarLinkSetupViewController.swift": {
+      "bytes": 33797,
+      "sha256": "f697aa0c696d825825960f4c879cd0f1751abbaef927920efd43cdad6c56de4e"
+    },
+    "App/CarLinkVehicle.swift": {
+      "bytes": 17376,
+      "sha256": "e4d62fd8bc8b9317230dd2dcc62eab9f7cac6100c8a8aeb33a64425ad9927e18"
+    },
+    "App/CarPlayAudio.swift": {
+      "bytes": 27074,
+      "sha256": "788eae27ab951c85af4f920ebdf81b4e97b128a0fe9e746f23cc6c6969b297e3"
+    },
+    "App/CarPlayControlBrowser.swift": {
+      "bytes": 5087,
+      "sha256": "7942608f6f1d0eee158ae1cd9def1bf092a7e5469c2e6185635dcb1b80f7f926"
+    },
+    "App/CarPlayControls.swift": {
+      "bytes": 3142,
+      "sha256": "b1f58ab28998034f0c151be5d57e6793b0412aee2ed92679cade69373b648a46"
+    },
+    "App/CarPlayInfo.swift": {
+      "bytes": 11527,
+      "sha256": "086bbe3e5b1ffcd5f4ed1f6501e5ef5d4f56eaa37d3f1ec4b683153e78a3de45"
+    },
+    "App/CarPlayMediaSession.swift": {
+      "bytes": 32494,
+      "sha256": "855c2e788e7e5b2b7d18475f57a0037345de5c30024ada1a1e867f4ec5dffefa"
+    },
+    "App/CarPlayPictureInPicture.swift": {
+      "bytes": 16180,
+      "sha256": "efb937829e47490bb7310ca82fd7152326bb7aeed8e7cb61a1e8e7af58127f37"
+    },
+    "App/CarScreenStore.swift": {
+      "bytes": 3738,
+      "sha256": "62ab7076ba42fb899b3eb780f1451f447f111c0f8b9da5b8121155ac30385573"
+    },
+    "App/CfmotoOutput.swift": {
+      "bytes": 52791,
+      "sha256": "1ac15ee909569adea25944e19df0f8c6014f475cea52e8935b547d99cf997aad"
+    },
+    "App/DL-BMS-LICENSE.txt": {
+      "bytes": 13289,
+      "sha256": "a5422cd0490cd87fa6e64ff5f41a2e4f8534d072895ec68ce93c091d29ca4689"
+    },
+    "App/DebugLogViewerController.swift": {
+      "bytes": 10395,
+      "sha256": "67e87a331d124f774aeec241fedb4aa3dc7499ce09db9e3826f810a275905bcf"
+    },
+    "App/DeclaredJPEGOutput.swift": {
+      "bytes": 17690,
+      "sha256": "f09317ab998c5f10ca2c2d316f962515dec0e5487f60dbe341676bf75c727dce"
+    },
+    "App/DeclaredJPEGProtocol.swift": {
+      "bytes": 24257,
+      "sha256": "207ac6e3454675981ab18df55f856eefb764d5d56570285595a75f75904615a6"
+    },
+    "App/DirectAccessoryTransport.h": {
+      "bytes": 467,
+      "sha256": "b3d486288a038d4339c8f403f91808828215b18d71faf28de370a6cb7bafa7dc"
+    },
+    "App/DirectAccessoryTransport.m": {
+      "bytes": 5943,
+      "sha256": "829713a13cc5a205f33bedd14b6dad5b4009ad100bbdaceac18b8978cdd039c1"
+    },
+    "App/DisplayViewArea.swift": {
+      "bytes": 7068,
+      "sha256": "80419127fb244d1d9ff3014e02e8288af5bb0ab8797cc20de9f26ec6c0286b85"
+    },
+    "App/EasyConnDiscovery.swift": {
+      "bytes": 8507,
+      "sha256": "2a9b41d47ac3866d6b32d135e91854ebb5c46e040eb8cb1e3bb72d3d4f4996cc"
+    },
+    "App/EasyConnHuidSigner.swift": {
+      "bytes": 9360,
+      "sha256": "57f2108f0705f2d8103856e39212e59cc715bb45e54c5b49a319cc4dfb99c6fa"
+    },
+    "App/EasyConnLegacyBridge.swift": {
+      "bytes": 10221,
+      "sha256": "dd6e68c52a7d17c4699f5c6ed978baaef4139a3a4a3c4d86203513b03fe79875"
+    },
+    "App/EryaConnection.swift": {
+      "bytes": 9895,
+      "sha256": "7739fb49941e3d126cad96e4e4ee51f56badfb2a3a632f03c87e6def78af3b16"
+    },
+    "App/EryaProtocol.swift": {
+      "bytes": 4926,
+      "sha256": "41a195ae5d8fb372cd0c133966c12ccd78758964a296b0c7502a98bb8fb151e4"
+    },
+    "App/EylinkOutput.swift": {
+      "bytes": 52308,
+      "sha256": "b654d9e5fe348dde8e93b346a7ffcb839783b78bb6da0474ea30705a8347f391"
+    },
+    "App/FragmentedMP4.swift": {
+      "bytes": 11741,
+      "sha256": "253d505a179ce36e6f770c77fc4ab6121fbb31494e1f6865abdebe832d0870eb"
+    },
+    "App/H264Surface.swift": {
+      "bytes": 15619,
+      "sha256": "b4bb988c36d1f4fdc7d2d6842538bd2c0335441f16fbaeba6c9185653e92449b"
+    },
+    "App/HTTPSConfiguration.swift": {
+      "bytes": 6308,
+      "sha256": "62bb2950e76e4e81e45c5e462655d522eb6037d43d5f5618c5c67aa160c4d9a7"
+    },
+    "App/HandlebarBluetoothControl.swift": {
+      "bytes": 11187,
+      "sha256": "0ee2db96e759d15bdfd51b68641eb0775d81491ce1fdfafa91a2ac306577bcdc"
+    },
+    "App/Info.plist": {
+      "bytes": 3883,
+      "sha256": "81faf0f783a9006d3ba254350f599ac80eb1ffafcd655986322aa40494e44048"
+    },
+    "App/InstrumentLab.swift": {
+      "bytes": 9753,
+      "sha256": "285e7661f99b79645e7a6af2ef8da8c783da6f07152115cb205f42ebaaccf0ea"
+    },
+    "App/InstrumentVideoCanvas.swift": {
+      "bytes": 12227,
+      "sha256": "2428e8b5f5f115e7a52d669df61fd9297b2a0c4422c1226a9ca389a62c3783af"
+    },
+    "App/KCP-LICENSE.txt": {
+      "bytes": 1090,
+      "sha256": "6587fd02a924b97dbd6758b0573ddec056fb494a84f3709c5aaa33ce1f7f029c"
+    },
+    "App/Kove24Connection.swift": {
+      "bytes": 37558,
+      "sha256": "e9941b6ac4413fa1fece1e62c041870943e2abdd57eb468bface08a922d876d0"
+    },
+    "App/Kove24Output.swift": {
+      "bytes": 18626,
+      "sha256": "d8feca0cfab3a3af0cdd4a9a6dfcc8a6de168509cd65168edc745b30404dba0c"
+    },
+    "App/Kove24Protocol.swift": {
+      "bytes": 9548,
+      "sha256": "9c1778198b7f1f5ca1917a052c1a6396bc508bf8e4866122c11fdff259ef6929"
+    },
+    "App/Kove450RRConnection.swift": {
+      "bytes": 14915,
+      "sha256": "6992fcf33be52048e81e5c4a1b5e9f738ffd3c50d1cb33e98d7008bce84a80df"
+    },
+    "App/Kove450RRProtocol.swift": {
+      "bytes": 7339,
+      "sha256": "04dc6988ec30dc56f4c2eb5913c25277270a47e1df10bcc4f817355f34921f81"
+    },
+    "App/Kove450RRRecovery.swift": {
+      "bytes": 10384,
+      "sha256": "1212a3403fc66603e3aed1a9f3e744f7249d47c046e7a209291f34d0bf6d5141"
+    },
+    "App/Kove800XEYOutput.swift": {
+      "bytes": 13672,
+      "sha256": "ce354329d5a9bfa5b0bc20b5279c2997ed1690e8ac9e2aba3d8fe1ca62d34b10"
+    },
+    "App/KoveVideoSourceLease.swift": {
+      "bytes": 1173,
+      "sha256": "0d187e46e72518e6ede968c4ae79580cf592052eb72a89839c6ff0337a9ee5c2"
+    },
+    "App/LocalDiagnosticLog.swift": {
+      "bytes": 2654,
+      "sha256": "d70a28b2ca6e14b3397e0d6907d98a61cadd4ed66035760a9d69d77d0f1f68b5"
+    },
+    "App/LocalTLSIdentity.swift": {
+      "bytes": 15689,
+      "sha256": "3fe231393f5a4518b40e01af8282baf83ee17457270a113753caaedfe6c7879c"
+    },
+    "App/Localization/Localizable.xcstrings": {
+      "bytes": 1419549,
+      "sha256": "a88b2ac7cf787bdc1b6fe95f7001a65aa542b524ad1c04998692e67cb6bf4b88"
+    },
+    "App/Localization/Receiver.en.html": {
+      "bytes": 39967,
+      "sha256": "a7dc79c51de2e9bdcd5d264c41e0d440e020da117a9ceb1f68a720844538a1f1"
+    },
+    "App/Localization/en.lproj/InfoPlist.strings": {
+      "bytes": 871,
+      "sha256": "90eab009b675f9c5332f9c52eaa875f86ca543b82878f35e9764dede3e594fdf"
+    },
+    "App/Localization/it.lproj/InfoPlist.strings": {
+      "bytes": 904,
+      "sha256": "7f1b4dee1a61b98b67795c73f2effae5fde642e98643d3ab868bc13a830313b3"
+    },
+    "App/Localization/ja.lproj/InfoPlist.strings": {
+      "bytes": 1047,
+      "sha256": "1f2fe17092f86077ac75f3bc02ddf42dbc110914c6ccce931b59f8f0a1502b9a"
+    },
+    "App/Localization/zh-Hans.lproj/InfoPlist.strings": {
+      "bytes": 805,
+      "sha256": "1f415d31b77cba3754fed7d20cdf39dd8b8a0d110d55d572c3f808b32ad23760"
+    },
+    "App/Localization/zh-Hant.lproj/InfoPlist.strings": {
+      "bytes": 806,
+      "sha256": "7e536270a1664d5bb913d84fbf2339b00236ee69ed87183790c2c8039b0c14e7"
+    },
+    "App/MOTO-HUB-LICENSE.txt": {
+      "bytes": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    "App/MediaSockets.swift": {
+      "bytes": 9616,
+      "sha256": "16e000ef6b017b838734c24d41ee172cc25d39adf28fb65402504258e84cfbc3"
+    },
+    "App/MotorcycleOutput.swift": {
+      "bytes": 30211,
+      "sha256": "fc973036362ad671ce55fb539346d2ebaf295813fc4ebe6618dbb7879146c1dd"
+    },
+    "App/MotorcycleProfile.swift": {
+      "bytes": 29787,
+      "sha256": "e63cce9429e527ec150d9215354666bb0a19d3f39b5d94d4b3a2e2902fd725c3"
+    },
+    "App/NativeReceiver.swift": {
+      "bytes": 95527,
+      "sha256": "abdb2ca1f991821b48cd5e3ff749bb8c1e5f231e5dfb8e3d66231d5f7b5ac7bb"
+    },
+    "App/NinebotH264Encoder.swift": {
+      "bytes": 11878,
+      "sha256": "cdb11134e169f32866342bf003adbdfb2cb00cb25e5e3cf0201996f5845b3244"
+    },
+    "App/NinebotKCPVideo.swift": {
+      "bytes": 7608,
+      "sha256": "2cfaa3b545b46ba1c0141fc2e413ae88610100a7c78520c6b876dd1feb42f1f9"
+    },
+    "App/NinebotOutput.swift": {
+      "bytes": 44836,
+      "sha256": "db614be119ed26bf28df521507586017c1110569c4913d71ffd18f8011034151"
+    },
+    "App/NinebotProtocol.swift": {
+      "bytes": 11558,
+      "sha256": "e1e57c7eab6445b17fa07d9b56b7427c3869631bea189d1ebfdbcac54179646a"
+    },
+    "App/NinebotUDPSocket.swift": {
+      "bytes": 7044,
+      "sha256": "5406fae3f2f73968491566fabcae98f0280796cf49d1cd14016518a6f62bae45"
+    },
+    "App/NinebotVehicleConnection.swift": {
+      "bytes": 54617,
+      "sha256": "e61b0f70f6d54adcbf4cdb5a32bb465454c0172d7eb597134d094e194bb99871"
+    },
+    "App/NinebotVehicleKeyStore.swift": {
+      "bytes": 4940,
+      "sha256": "ff11d4d35fae4d994e0bda8515d62529f727576959cc9dff474b1cb61c027ac7"
+    },
+    "App/NinebotVehiclePairingView.swift": {
+      "bytes": 25411,
+      "sha256": "cace05679e421e75be8d51f92f4cfb83cf02b84cdb9264ef92677ea3fd372352"
+    },
+    "App/NiuConnection.swift": {
+      "bytes": 4309,
+      "sha256": "4afde1d8375becda7df533c0a2c8047fa1e7e8011a976dcd8475862191225f1d"
+    },
+    "App/ProjectionActivity.swift": {
+      "bytes": 711,
+      "sha256": "659c16e13e619c5b880f501933f6f78cab5e03c97ce9f33150787f7540dadcde"
+    },
+    "App/ProjectionDashboard.swift": {
+      "bytes": 14555,
+      "sha256": "10903a3badd7e5c083ec72d1cace43e9a0b88dbd5724f7d138155e025aff5c5c"
+    },
+    "App/ProjectionMemory.swift": {
+      "bytes": 1494,
+      "sha256": "82859de78fba9334f2445e0de10a32b206e168d38483b6da1adf41cc2e4f084e"
+    },
+    "App/PxcAutoStartProbe.swift": {
+      "bytes": 1261,
+      "sha256": "c3ab2dcf0f8f6b4972a786f3c7615b3446aba1eec2190d7d5d0081f738ea71a8"
+    },
+    "App/PxcConnection.swift": {
+      "bytes": 60671,
+      "sha256": "c5eb1f2bb1a2601436659599301f80793de5ce458a77cf761895f065419d910c"
+    },
+    "App/ReceiverConfiguration.swift": {
+      "bytes": 15592,
+      "sha256": "77dfd0fd5a7cd93171308ddc7d5863786d4c2b7ac5efb9505d0993fc932b9914"
+    },
+    "App/ReceiverViewController.swift": {
+      "bytes": 415241,
+      "sha256": "26ff3ad31e2b008496dea9dee9fe8aaaa91fdbedb6da6ed076d5aac536d34360"
+    },
+    "App/SameDeviceProbe.swift": {
+      "bytes": 15447,
+      "sha256": "0defa0f7b267b5a62841687f9880be0a74d0b1e4eef73bef8581ce923981516f"
+    },
+    "App/SettingsUI.swift": {
+      "bytes": 21174,
+      "sha256": "afbc0659ae6ca2f80c059e8b267e2cfd20320b8f4f18df9272243ea73b79422e"
+    },
+    "App/ShouquConnection.swift": {
+      "bytes": 27042,
+      "sha256": "84d390b98688442987e6d267cafe85538734d6b3995d39b79e22cf5e98a60b61"
+    },
+    "App/ShouquProtocol.swift": {
+      "bytes": 6322,
+      "sha256": "97bc5471c7cefde4130eccc6230ad8173c68cce7cb636cb526c164835ad98698"
+    },
+    "App/Support/support-alipay.png": {
+      "bytes": 6149,
+      "sha256": "49aefebf502618e0addcad113e597cd92f1330d1ac088c79d764ee990332f6df"
+    },
+    "App/Support/support-wechat.png": {
+      "bytes": 184416,
+      "sha256": "b0a7fb609bd3ba66a1a4b2752e84f64a0152d16df878f7923f8c7735aac9b6f1"
+    },
+    "App/Support/supporters.json": {
+      "bytes": 29521,
+      "sha256": "c199e242b40c15d06188032b102d3a9b9e5a1d41b159de371eed1c09639800ee"
+    },
+    "App/SupportViews.swift": {
+      "bytes": 32391,
+      "sha256": "b651bbea40652c53556ab6975308015cfbaa48c3ee5db1fd3568020d9a1130e3"
+    },
+    "App/SupporterDirectory.swift": {
+      "bytes": 10112,
+      "sha256": "3679d2f9bd428772a7ad25f744c9cb15085e9e356783cac9b030bd8bdfa3b557"
+    },
+    "App/TDSCarKit-Bridging-Header.h": {
+      "bytes": 1879,
+      "sha256": "d28b9e990aea37cb53b52036bdd3194442ba94cee4929305ec8e84c0bae52558"
+    },
+    "App/TDSCarKit.entitlements": {
+      "bytes": 250,
+      "sha256": "00fd1d0234451438a1a1125543a298491489dab396bc3f59fe4516ada13d0a00"
+    },
+    "App/TDSCarKitVolumeControl.m": {
+      "bytes": 1971,
+      "sha256": "109c3d22246b97765e68439df4c89b711a95a5bb873b23d2ab450f336b4a05dd"
+    },
+    "App/TailingConnection.swift": {
+      "bytes": 25021,
+      "sha256": "e2933b5254c8ef9013e847178fe8ea472598e10e8adda92c53f7e4c16e6ddc31"
+    },
+    "App/TailingDiscovery.swift": {
+      "bytes": 8975,
+      "sha256": "fecbb5986f06f27434ae0172377272ed1be9268cc9c0ccfbc2d2b553d0947649"
+    },
+    "App/TailingDisplayProfile.swift": {
+      "bytes": 8194,
+      "sha256": "627b8aefb111d1d7d9318c36107ea5a6ec87cb2fd7c8ef6b738129551a214dc9"
+    },
+    "App/TailingH264Decoder.swift": {
+      "bytes": 10528,
+      "sha256": "e44417bb1405d2ad8c0325d8bbdd43ab4d2d4dd43983eb9807d554da3408440a"
+    },
+    "App/TailingIdentity.swift": {
+      "bytes": 5205,
+      "sha256": "3f06d75927881fecd20a0f5ffe35688236ac690c3726c0df0a6ce8b1ac913537"
+    },
+    "App/TailingNS150LAIdentity.swift": {
+      "bytes": 6062,
+      "sha256": "cdb7b552d231dc665d56211e1493731e643aef125686190f564552d9b6f495b4"
+    },
+    "App/TailingOutput.swift": {
+      "bytes": 19537,
+      "sha256": "f7d7d2da99a1d255ec47401125afe5ee2804c24b27695807cebf4c7bae8f3e61"
+    },
+    "App/TailingProtocol.swift": {
+      "bytes": 7032,
+      "sha256": "a687a68795706760be849543eb671d72c8d8becd361e2d8c4550201ee70c0eb8"
+    },
+    "App/TailingSevenOutput.swift": {
+      "bytes": 12316,
+      "sha256": "00f7275064252426f65f5c21badff1e6d9386d690c18a2b0575cc79ac1973f03"
+    },
+    "App/TailingSocket.swift": {
+      "bytes": 11051,
+      "sha256": "bc27d48f18399f3f74e1cb088066b1200b45d7d2794bfdd36e47dbbdaa459805"
+    },
+    "App/ThinkerRideBLE.swift": {
+      "bytes": 8406,
+      "sha256": "39c13a7fd8f2d531c9760d9232a5d69616723bc20e45f6b04f04fd91613d84ee"
+    },
+    "App/ThinkerRideConnection.swift": {
+      "bytes": 7415,
+      "sha256": "1c868449528fe7b143e2fa0e1289965a144458596c2bb37e1b7afad71a5d1a54"
+    },
+    "App/ThinkerRideProtocol.swift": {
+      "bytes": 3312,
+      "sha256": "120ed1697b3c60214bfd4f8e4df4cc17d4884895cd928ad84565b5ec0a74ddaa"
+    },
+    "App/VehiclePreset.swift": {
+      "bytes": 10664,
+      "sha256": "1213997ac40a513a51eebdede54de52924826d265b5789c35b5803be81928a07"
+    },
+    "App/VehiclePresetDownload.swift": {
+      "bytes": 5549,
+      "sha256": "c99064ce7f7840eb45992fa486c8f4f9742ba308aa88af3e4d8a734b303afeda"
+    },
+    "App/VideoOutputServer.swift": {
+      "bytes": 52152,
+      "sha256": "7611090fec65d018226db2e9a67680f191b7ba101b5de856b41494d4d2b19d5d"
+    },
+    "App/WiFiPresetStore.swift": {
+      "bytes": 2816,
+      "sha256": "23ce02ba8ef02e0b08750b26e1dba4b47e0fb1c4e501feb8d8029026d58b960f"
+    },
+    "App/YANYANG-BMS-LICENSE.txt": {
+      "bytes": 1183,
+      "sha256": "3c264fe8d16df164f5fb4923e9a1fbfb20aea7dfc14dfd4461c21df128093631"
+    },
+    "App/YunmoConnection.swift": {
+      "bytes": 6992,
+      "sha256": "c8fa6fdf9b417e43aa7fa89ac9164665ecc93a5a94f2d9e8976681af2ff1ee72"
+    },
+    "App/YunmoProtocol.swift": {
+      "bytes": 4127,
+      "sha256": "322c590ecc58bc9940235cfbeb23032e090320cc041f637a549df94b87d8e848"
+    },
+    "App/Zeeho62Legacy.swift": {
+      "bytes": 47624,
+      "sha256": "c17b2cd8a5e6f0d87d0ed44d5d0f47e33e696a45c312c7ce8ff37b59ff844267"
+    },
+    "App/Zeeho62MediaSize.swift": {
+      "bytes": 677,
+      "sha256": "31109acdb587fb2a57e011c85a065cce24002d9c0a02ff2c6da20748eb3cf09f"
+    },
+    "App/ZeehoDiscovery.swift": {
+      "bytes": 7554,
+      "sha256": "03aede2dd3641493d233653c733c903d094aea78187a7d9df55c6a4c8288b27b"
+    },
+    "App/ZeehoInput.swift": {
+      "bytes": 8098,
+      "sha256": "35a48042256c3afb04cf43c791669a4462498997e9f46c79697db093e25ee211"
+    },
+    "App/ZeehoOutput.swift": {
+      "bytes": 27380,
+      "sha256": "7ffe4396c0cd6ef714ff9e9374b8bbc4b208bb0d1fc16ba1f3715a6e281b4ba6"
+    },
+    "App/ZxMotoH264Decoder.swift": {
+      "bytes": 10489,
+      "sha256": "428c9600223dad924ce47f66122f793657fd64b5082714ebe413637e57dfe7da"
+    },
+    "App/ZxMotoOutput.swift": {
+      "bytes": 44467,
+      "sha256": "0ef1776bff862a735a41e54917c5228ddd30abc2599df42034ab127780dc9027"
+    },
+    "App/ZxMotoSocket.swift": {
+      "bytes": 10310,
+      "sha256": "d3db73b6debc6b72b64048024dc620debb9ce8d831573257c1a7c2f8d64692d7"
+    },
+    "App/ZxMotoSocketError.swift": {
+      "bytes": 645,
+      "sha256": "dea3042a27366723c1495ad41a5b5421d635e326add15e76d7f6377a8c1f4532"
+    },
+    "App/ikcp.c": {
+      "bytes": 34878,
+      "sha256": "7f57503422414af824bc8d3c9d27daa886899c3839b89811507403745f0daee4"
+    },
+    "App/ikcp.h": {
+      "bytes": 13468,
+      "sha256": "7763d81b9a210021c6ed03daba7528ae0b106b93375a02ab436411334acca5a2"
+    },
+    "App/maibms-MIT.txt": {
+      "bytes": 1064,
+      "sha256": "518d1fe0b03c0d1292ba0d02ad05c64e8ce18977d8142d46849a66123aa5b1d8"
+    },
+    "CHANGELOG.en.md": {
+      "bytes": 12878,
+      "sha256": "e357957029900697b69d1d7909ad57393cde3a26aeb27fa994a48754e8adf748"
+    },
+    "CHANGELOG.md": {
+      "bytes": 12418,
+      "sha256": "0dbe7eb07ce9707401f4d06c3fbda391b190b416dfb7e11bd28e3cd3ae30d54c"
+    },
+    "CONTRIBUTING.md": {
+      "bytes": 1770,
+      "sha256": "863ae1f7894a2454ba851aa87c292b23c0e420a0f92c5de068cf64003974a7ec"
+    },
+    "Examples/VehiclePresets/carwithin.ninebot-five.cwprofile": {
+      "bytes": 173,
+      "sha256": "9db33867c0e67eebd3e609ae7cbdf41479aa0c39529a0332257b1da7df5c4368"
+    },
+    "Examples/VehiclePresets/carwithin.ninebot-group.cwprofile": {
+      "bytes": 564,
+      "sha256": "ab85286355e53b4522c838fbb7d41cb898514909d4fe1cba02a110b6a94c8b62"
+    },
+    "Examples/VehiclePresets/example.declared-jpeg.cwprofile": {
+      "bytes": 1148,
+      "sha256": "a3bfdf55d950b178a9b48b9e2775c13a859d146fb04c0fa8935b0fe827897d18"
+    },
+    "Examples/VehiclePresets/example.ninebot-five-declared.cwprofile": {
+      "bytes": 1290,
+      "sha256": "7b75da1c4a7db63b9c34f85a351275c5e84436bbfc09f6baeeed3a064b09b4fa"
+    },
+    "Examples/VehiclePresets/example.wifi-panel.cwprofile": {
+      "bytes": 1712,
+      "sha256": "b873cfa5e3f35499edc323e4b1ca2560a702fb5b07a81b2fcf9e415b417500b1"
+    },
+    "HTTPS-SETUP.md": {
+      "bytes": 2684,
+      "sha256": "296ce09ff0e2b87848282f4119bdf92d56c2528ee9b8475f5afb0ff805434f38"
+    },
+    "LICENSE": {
+      "bytes": 34020,
+      "sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee"
+    },
+    "LICENSES/GPL-3.0.txt": {
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "LICENSES/KoveMirror-MIT.txt": {
+      "bytes": 1062,
+      "sha256": "fe96e8bb73bbdf153ec65abb7c68122b0b6839405e7299ed578d5650bf386231"
+    },
+    "LICENSES/maibms-MIT.txt": {
+      "bytes": 1064,
+      "sha256": "518d1fe0b03c0d1292ba0d02ad05c64e8ce18977d8142d46849a66123aa5b1d8"
+    },
+    "Legacy62Original/README.txt": {
+      "bytes": 984,
+      "sha256": "79501111b9f7e7a76e9f7c9ee581ee11366dc7465b6109bf8d86a94e0ba33c4b"
+    },
+    "Legacy62Original/TailingConnection.swift": {
+      "bytes": 20473,
+      "sha256": "85edbfa81a640dbbbc9de5a48e3025fa2347ad1fa691020c7a9515166cd92be0"
+    },
+    "Legacy62Original/TailingIdentity.swift": {
+      "bytes": 5170,
+      "sha256": "576f84d85615861c6cb78bb572f1af545e63415f98bdab6d26b9dde610d9d981"
+    },
+    "Legacy62Original/TailingProtocol.swift": {
+      "bytes": 5225,
+      "sha256": "9e24106eaab606faefd98e8a97be49652ac9e98f0a9ee4e3032d83c759498598"
+    },
+    "Legacy62Original/TailingSocket.swift": {
+      "bytes": 9623,
+      "sha256": "d1bc8e0a10f0d65e407800524d3418d854611850f4f576a82d14e6f7b796c838"
+    },
+    "Legacy62Original/ZeehoOutput.swift": {
+      "bytes": 13615,
+      "sha256": "83373dbd335b1928385cc06ad6d481348a943d700d73e524428048aaf1bd612f"
+    },
+    "Legacy62Original/ae6-484-adapter.json": {
+      "bytes": 2505,
+      "sha256": "52907c5f22a87adda3ca8b683de6055ef15f2abc79e8e129b759d97b7e361676"
+    },
+    "Legacy62Original/bms-overlay-adapter.json": {
+      "bytes": 9245,
+      "sha256": "80fabe3aaba267e799031958d037e97cf74275a22833a2f7cd24d5bc2dcb2e33"
+    },
+    "Legacy62Original/manifest.json": {
+      "bytes": 1494,
+      "sha256": "c8e0ae3442e1993c80f0f4ab00335ab00704d0eddfb00a895dc5e4722fa3bbc4"
+    },
+    "Legacy62Original/presentation-adapter.json": {
+      "bytes": 989,
+      "sha256": "771ac0b01671683406cc3f96367f615334e3c13e33e3e7d6e4c6e85f519ce3bf"
+    },
+    "Legacy62Original/reconnect-adapter.json": {
+      "bytes": 1856,
+      "sha256": "e534e5cd2c36ca5768af9265f027702e71f97cb15bf9e58437589e3c2d0f9390"
+    },
+    "Legacy62Original/socket-handoff-adapter.json": {
+      "bytes": 1502,
+      "sha256": "39f6c3e50e4d52fd4527ce891410c1fc53ece61d4bb0eaf5b3d9131c9fbed792"
+    },
+    "Native/CarLinkDirect/Cargo.lock": {
+      "bytes": 13734,
+      "sha256": "e066e7391d47cf91a978316c0ab222e85cbf463f22d62445b57001a13bc83c6b"
+    },
+    "Native/CarLinkDirect/Cargo.toml": {
+      "bytes": 368,
+      "sha256": "ae731735072fd38e5dd0d1a237fa82e04e30b7d33258aa94b692164943908342"
+    },
+    "Native/CarLinkDirect/src/lib.rs": {
+      "bytes": 8576,
+      "sha256": "83267791091d82aba84a46a50aa72cc392ed07c9ac5379a86e80267433ec3002"
+    },
+    "Native/CarLinkVehicle/Cargo.lock": {
+      "bytes": 13751,
+      "sha256": "fec22861a64d1e3364bf8c27d6918cb9fd8977aa7cf572da719889da2cafed7a"
+    },
+    "Native/CarLinkVehicle/Cargo.toml": {
+      "bytes": 450,
+      "sha256": "a2a053c4162c06ae23358613a539c9877c7b05c6ed12f05ed33cfc198d5c2d07"
+    },
+    "Native/CarLinkVehicle/src/compatibility_tests.rs": {
+      "bytes": 9207,
+      "sha256": "07d3c48defcaedf56144c5e7eb2eb0d3144116024bc4d6f92746977eaee63298"
+    },
+    "Native/CarLinkVehicle/src/diagnostics.rs": {
+      "bytes": 23988,
+      "sha256": "d52dafef6b111b3763576eaaad0f9f295ac2fc0ff1338978b80747e60593cc23"
+    },
+    "Native/CarLinkVehicle/src/lib.rs": {
+      "bytes": 13806,
+      "sha256": "966177b8c5e49631c6cc9222558cb72b21a70c6bcdaf1027f29c73348e1879c8"
+    },
+    "Native/CarLinkVehicle/src/wire.rs": {
+      "bytes": 3751,
+      "sha256": "6387aceedcdc86410d85b1544d45304d09e763a5e463f29a91a81aeb8c77e034"
+    },
+    "Package.swift": {
+      "bytes": 525,
+      "sha256": "1775315c8a34b8c17778cff5ddefa218b497299ccb21ea4559d2c9cbe8455dbd"
+    },
+    "ProjectionWidget/Info.plist": {
+      "bytes": 391,
+      "sha256": "6f528195c5482ed95597a752fb31d9f915df9b539383182cbe3939bd6c47333f"
+    },
+    "ProjectionWidget/Localizable.xcstrings": {
+      "bytes": 3863,
+      "sha256": "b04d66e66ae6d3aa749e78d3ff68506f592ddafdc48c36d0600e31c5e1ec3c9d"
+    },
+    "ProjectionWidget/ProjectionWidget.swift": {
+      "bytes": 2941,
+      "sha256": "93b81ba650d91e050f2906599d603e57fcf04718d8ab3dff07472aa9bb6b50f9"
+    },
+    "README.en.md": {
+      "bytes": 32132,
+      "sha256": "808c4b7e6b722b957437ae459410101ca4a11828c45c4f04baaf8f1c6ba3e967"
+    },
+    "README.md": {
+      "bytes": 32858,
+      "sha256": "2a1272a0ee1b31124d5b67a14520ac3ef9cbebad2f065d1bc19f064f0ba1739b"
+    },
+    "README.zh-CN.md": {
+      "bytes": 48,
+      "sha256": "16489ebf835e488fce751affe6555fd3fd7535fce59c5a68a855b79da7ba7714"
+    },
+    "SOURCE-BUILD.md": {
+      "bytes": 3508,
+      "sha256": "9970653343aacd823f1d50b74c42eba6d48a5777fce58bd7ab6df283b8455b42"
+    },
+    "Sources/CTDSCarKitCrypto/DLSecp256k1.c": {
+      "bytes": 1477,
+      "sha256": "6d6df69d3b5fb049518488aa6eb47c72c22f0102f30660349c6d228e33d7aa27"
+    },
+    "Sources/CTDSCarKitCrypto/TDSCarKitCrypto.c": {
+      "bytes": 1162,
+      "sha256": "7c64547dfa5936aa97001b38a0834f87a159eb9f9a072e08bb0ec82a54ebf39d"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/LICENSE.txt": {
+      "bytes": 1300,
+      "sha256": "ffd8b033d2df7568c25a98866bd92b1656f7da82d7f813c0b2eb85ec36611193"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/curve-specific.inc": {
+      "bytes": 50986,
+      "sha256": "9e9d8d6771731dce2e084a4469d0dd2e9ac6245c8773766198a83f82d24b6313"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/platform-specific.inc": {
+      "bytes": 2323,
+      "sha256": "e0f036628b47fb7180bfaeb0903a41edbbcda8e1ef99098456eb3b1cdcb4531e"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/types.h": {
+      "bytes": 3000,
+      "sha256": "61bd255c0dca4c69dfc779cc5c1fe1cbff47039d4bb7f37578a88f63b7fca466"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/uECC.h": {
+      "bytes": 13777,
+      "sha256": "9d480aa6920155f68503064bebefb815a82aab318ab305efdcf04674d2a9cba7"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/uECC.inc": {
+      "bytes": 57049,
+      "sha256": "fe8f2c228203e927f7a8bc18ca49676090b2ead042cd1842ab9a07b303b30ede"
+    },
+    "Sources/CTDSCarKitCrypto/Vendor/micro-ecc/uECC_vli.h": {
+      "bytes": 6927,
+      "sha256": "a8ff7957855e6520674cad4bcaf8f3e752d40f6c3f7501915c3504c777be1e7a"
+    },
+    "Sources/CTDSCarKitCrypto/include/TDSCarKitCrypto.h": {
+      "bytes": 673,
+      "sha256": "eccf1dcd5a7afbb77312dbaba39f40a617882b7989bd41deaa772718094f3ca0"
+    },
+    "Sources/TDSCarKitCore/ANTBMSCardConfiguration.swift": {
+      "bytes": 10213,
+      "sha256": "0e4375344daf1924b8426b3110dc50cd6296a96f7c5834766a96919f1c22bca0"
+    },
+    "Sources/TDSCarKitCore/ANTBMSProtocol.swift": {
+      "bytes": 9635,
+      "sha256": "8279753db479b4e735170d05ff0ac1c0894b12eb68cfdfd9ec0a8be8cb473248"
+    },
+    "Sources/TDSCarKitCore/ANTBMSRideRecords.swift": {
+      "bytes": 3037,
+      "sha256": "169ee9409905740d7810c3b75287767d20094259c8b00fa579f6c26570cde984"
+    },
+    "Sources/TDSCarKitCore/ANTBMSSessionStatistics.swift": {
+      "bytes": 8092,
+      "sha256": "8602123f1a42c3ed0ebdd97d6c0d5c51d1c2cadd28279ca36c5885c34ff9a763"
+    },
+    "Sources/TDSCarKitCore/AccessoryIdentity.swift": {
+      "bytes": 2574,
+      "sha256": "b215d4bf7ae731a1854c954751a8717f216b09886a52fab8901677aef315856c"
+    },
+    "Sources/TDSCarKitCore/AccessoryMessages.swift": {
+      "bytes": 3401,
+      "sha256": "7e553699979896829bc601f10eb80c06154080d508c467376085a2d479826f15"
+    },
+    "Sources/TDSCarKitCore/Advertisement.swift": {
+      "bytes": 4924,
+      "sha256": "8fe6362d9a08e94cd3672e34bb240fc9ed91608aa97f9d45a7ea19d261b3125a"
+    },
+    "Sources/TDSCarKitCore/AnnexB.swift": {
+      "bytes": 4423,
+      "sha256": "0224b0b0b8a6717c7224fe05e7eee3310587c774b81469d067f164ce9c1503d1"
+    },
+    "Sources/TDSCarKitCore/AudioStream.swift": {
+      "bytes": 4768,
+      "sha256": "3d052d16e822b5ca3592943237230fb71471114dd074bd46e685b5ff520d6394"
+    },
+    "Sources/TDSCarKitCore/BLEFrame.swift": {
+      "bytes": 1310,
+      "sha256": "b86a2858ee6a385ba0cff79992c7c7622f696d936b00db817f44c90a855fe66a"
+    },
+    "Sources/TDSCarKitCore/BMSDL.swift": {
+      "bytes": 11257,
+      "sha256": "711e2413cc7b21348dc8f406db0b33178f91e54978994f6446ff8c95b4a1ccff"
+    },
+    "Sources/TDSCarKitCore/BMSExperience.swift": {
+      "bytes": 9005,
+      "sha256": "4f676c8b120a080bb644cd3309f4dfd386ed16e074bb253ae0693ed1f25745a0"
+    },
+    "Sources/TDSCarKitCore/BMSFamily.swift": {
+      "bytes": 12111,
+      "sha256": "f92aa3ea8f0a2d5a4a8bffbb713c09b0952f7d200415f86440925b195971a570"
+    },
+    "Sources/TDSCarKitCore/BMSFieldCapabilities.swift": {
+      "bytes": 5148,
+      "sha256": "9fbc19ace464499d470be906d500ba493564be8b816430db0c8f554eb5a9dc3b"
+    },
+    "Sources/TDSCarKitCore/BMSJBDJK.swift": {
+      "bytes": 9503,
+      "sha256": "21b8c0493283afde7b798a9ca5c8a3264c1bb91bc8206bf5d816cb24b6d538f3"
+    },
+    "Sources/TDSCarKitCore/BMSLanbao.swift": {
+      "bytes": 2527,
+      "sha256": "2f15da6630cc98906a58c7f93b28a0670143e55c4f0c305e99cf7442e7340ff3"
+    },
+    "Sources/TDSCarKitCore/BMSLuXing.swift": {
+      "bytes": 6723,
+      "sha256": "306a38e8f7fc15f2f45083c7c3c1feae4169471f0887090d062ad06402cf3dca"
+    },
+    "Sources/TDSCarKitCore/BMSReadOnlyProtocol.swift": {
+      "bytes": 12591,
+      "sha256": "172a65f012aa0eccc01ef534fbff4cbf5ee6de001655c272897d1d3eeedc733b"
+    },
+    "Sources/TDSCarKitCore/BMSTrialBoards.swift": {
+      "bytes": 5107,
+      "sha256": "906406322d2b75c1ade849e1974743d6a67271e8caffc988267bffe1a1bcb1f2"
+    },
+    "Sources/TDSCarKitCore/BMSXiaohaAdvertisement.swift": {
+      "bytes": 740,
+      "sha256": "f474d52b41029d8218ad356e2998a2c84afb6a87aa518e68351cd56dc1681bad"
+    },
+    "Sources/TDSCarKitCore/BMSYanYang.swift": {
+      "bytes": 6875,
+      "sha256": "58cd5490a73bd2bdc3854dd41e909127d1e10029fd29cc0756d14052414f6c2d"
+    },
+    "Sources/TDSCarKitCore/Binary.swift": {
+      "bytes": 1127,
+      "sha256": "e2f78d8241a6160a285d3b062bbf94522a1d719695714917b2a9fb01de4b0ca0"
+    },
+    "Sources/TDSCarKitCore/CarLinkBootstrap.swift": {
+      "bytes": 10605,
+      "sha256": "3634e7aa0e8ce8cfb6373a79aa23d81945f57f5f64c5d3d2c1a2ba2df9a52947"
+    },
+    "Sources/TDSCarKitCore/CarLinkBootstrapGate.swift": {
+      "bytes": 2889,
+      "sha256": "ebdc5cca304553646aac8965afdfc6680929f2f159e7ff47f721d72875fe5f34"
+    },
+    "Sources/TDSCarKitCore/CarLinkConnectionInfo.swift": {
+      "bytes": 1649,
+      "sha256": "71abc669760abcab45898f96257afaec338af25b7347d2bde2ebf9f74e046553"
+    },
+    "Sources/TDSCarKitCore/CarLinkIdentity.swift": {
+      "bytes": 2065,
+      "sha256": "50f919210da3bcdda01fb692d71c878c4e048c898756ac7e2b843db546fa275f"
+    },
+    "Sources/TDSCarKitCore/CarLinkNetworkLease.swift": {
+      "bytes": 2843,
+      "sha256": "d855ffd996c2c8996ee18dbe64c26618d317b25655ad9c932d5746d4a4f90283"
+    },
+    "Sources/TDSCarKitCore/CarLinkPairingStore.swift": {
+      "bytes": 2322,
+      "sha256": "49fa8cbde1c534148655801b37d5e8e115a15f11fe2b75d24aaaaed834ec9474"
+    },
+    "Sources/TDSCarKitCore/CarLinkStartupPreparation.swift": {
+      "bytes": 2633,
+      "sha256": "745eb2a80cd1116734fc9d8d43a2c4cd8330790adb4963b88ad803027d910a12"
+    },
+    "Sources/TDSCarKitCore/DashboardLayout.swift": {
+      "bytes": 1808,
+      "sha256": "ccffa504e86934c65eb2d072c1d6d6eb6f2d8fe30bc79142eae5670b95ab21f4"
+    },
+    "Sources/TDSCarKitCore/DiagnosticLogStore.swift": {
+      "bytes": 13867,
+      "sha256": "daba067b5167735ce3bd255ddd72e084f7272b0256e01b93af3c6571eb182cab"
+    },
+    "Sources/TDSCarKitCore/DiscoveryEvidence.swift": {
+      "bytes": 1997,
+      "sha256": "10aeb8a4fed9c1ed92e29c553e0168d8fd052db699ebab1a7452ef96255024e7"
+    },
+    "Sources/TDSCarKitCore/IAP2.swift": {
+      "bytes": 5074,
+      "sha256": "ddf147f16251552213fcfce70d381e75ce1613dfd1e6c16f001d4ecae1ce5fd5"
+    },
+    "Sources/TDSCarKitCore/InstrumentTouch.swift": {
+      "bytes": 4009,
+      "sha256": "bb6aebc5210ac57511bed26223533d6ee0fc12d52e178d457a172e9e9e6d6dbe"
+    },
+    "Sources/TDSCarKitCore/KeyframeRecovery.swift": {
+      "bytes": 11626,
+      "sha256": "76c1f30ad7f94a12a76a4a0d96292f0cac93d0e3430c69053ea630822a33cab5"
+    },
+    "Sources/TDSCarKitCore/Localization.swift": {
+      "bytes": 1764,
+      "sha256": "0a561d1d8d8b8c10aafece6c0509e247e864564e5223f847ee60a7ad6c0cbf77"
+    },
+    "Sources/TDSCarKitCore/MFiSAP.swift": {
+      "bytes": 2447,
+      "sha256": "048c4c07cea9033d4562e0f900c622f94be6c2a9f5d80b42779c4c8918a5615f"
+    },
+    "Sources/TDSCarKitCore/NinebotVehicleSelection.swift": {
+      "bytes": 1075,
+      "sha256": "fd8ccdb6af4984c352665c749c3784ffc39ea6be02bb5f19cc4cc148b976b5f3"
+    },
+    "Sources/TDSCarKitCore/OPACK.swift": {
+      "bytes": 2754,
+      "sha256": "0e64afcaa3832918d566da92470bc02f40e88b320e5655be36e15b9b7c800d1b"
+    },
+    "Sources/TDSCarKitCore/PairSetup.swift": {
+      "bytes": 7784,
+      "sha256": "90fe768cdc11c1b5097662805eb832183a14f70639fe0847e2d9cac0de254ccd"
+    },
+    "Sources/TDSCarKitCore/Pairing.swift": {
+      "bytes": 8958,
+      "sha256": "f5a799119c917e626fddc8146c0301c31fb627cf1504ac916253f50552829a8c"
+    },
+    "Sources/TDSCarKitCore/ProjectionHealth.swift": {
+      "bytes": 10699,
+      "sha256": "e617ada2e5ea0c579711fe11c778bdc090bb6c756d1f503e6e256aabca806472"
+    },
+    "Sources/TDSCarKitCore/RTSP.swift": {
+      "bytes": 4215,
+      "sha256": "f18cc638c1527070727fde7bfff6cd46a5fc8679a2462d54068778598119c1b5"
+    },
+    "Sources/TDSCarKitCore/ScreenStream.swift": {
+      "bytes": 8640,
+      "sha256": "b548fb9d463fc6c961b4c9c3948ef550f58e41cfe8c37cb4d0616f6ef8c235f4"
+    },
+    "Sources/TDSCarKitCore/V2Crypto.swift": {
+      "bytes": 8321,
+      "sha256": "3a86a01534c6c6ac6d7b6b43ca9cb7aa263a88546693937650f94c2c9c40d045"
+    },
+    "Sources/TDSCarKitCore/VehicleAuthenticationAttempts.swift": {
+      "bytes": 543,
+      "sha256": "63e1325fe807ae16a9ccdcd182f4a0e6ecdfcc523fe65519930cda2bf60d1f86"
+    },
+    "Sources/TDSCarKitCore/VehicleBLEFrame.swift": {
+      "bytes": 3184,
+      "sha256": "e9095cb2efdda4739eff61899c3bdf94e28b1f9232393946d6ec0e1bd70c7743"
+    },
+    "Sources/TDSCarKitCore/VehicleNavigationPolicy.swift": {
+      "bytes": 1263,
+      "sha256": "e8094500b37943de45229ad54a7e2829313520988d06b199cf4e204f157ce7ec"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Addition.swift": {
+      "bytes": 3919,
+      "sha256": "3844578b9ed01481d36aaad060892490b787b6344cba26af0dd8b70c034893be"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/BigInt.swift": {
+      "bytes": 2330,
+      "sha256": "75d8beca9644705a1238cf8264a575caf8e8bae567e1cc43bcd7cd4ee585c102"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/BigUInt.swift": {
+      "bytes": 12881,
+      "sha256": "cb18978f29b9fa2a06ab574c22646543ef809ebe3e2bd5e52aee9b5384a72725"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Bitwise Ops.swift": {
+      "bytes": 3989,
+      "sha256": "1f8cfe317305c3fe863a3dcbb7a1980fa9b386946034b7ed1ea2b7d19eaca1a7"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Codable.swift": {
+      "bytes": 5309,
+      "sha256": "cd14b68af4a13eef3c926e00b5003ad121c3cf56651aaf2266214b9d8d991465"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Comparable.swift": {
+      "bytes": 1782,
+      "sha256": "b050cb4cc7d06370e7582f0daa5d716a1dee012fcd1e859251786b968898b0fd"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Data Conversion.swift": {
+      "bytes": 6282,
+      "sha256": "bc1050a9195c0f4172bd1aff77c92065e1f006b8f62bb928f26663588d0c4c28"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Division.swift": {
+      "bytes": 15928,
+      "sha256": "dcdc05fd86be2c9a64df83e5cfa4aea7b5288239d785bf8961ee62f22d102c44"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Exponentiation.swift": {
+      "bytes": 5028,
+      "sha256": "c7d07e6442e415e73d35961cc0a30a22a3449716bf4c3a3ed126c1b48954c574"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Floating Point Conversion.swift": {
+      "bytes": 2682,
+      "sha256": "2445bca0f709cb03162e59284bb27d97e8c57805eaca9a5d44a18e3ddf74acba"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/GCD.swift": {
+      "bytes": 3041,
+      "sha256": "b215224497def8493107c18c9deb5c1f1541c2fe8a8f4c814d76749b31b7df90"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Hashable.swift": {
+      "bytes": 579,
+      "sha256": "549bd2bc14d5738604d731c770d9b15606a9af3ab2467f4992185a6cf0646006"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Integer Conversion.swift": {
+      "bytes": 2448,
+      "sha256": "e42ebb39189653c1e4c489cff4e0f0023558d56b798735565f225f5b1f3e99f3"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Multiplication.swift": {
+      "bytes": 5566,
+      "sha256": "f16169e19685f313d0d5ec7c845d8faffa67b71daadccc8fc842efaba6398f83"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Prime Test.swift": {
+      "bytes": 5731,
+      "sha256": "ac3c08dd182892530dbf8a25df302ed1c389c7a1be846a1be16b0bf48cf8e9ea"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Random.swift": {
+      "bytes": 4547,
+      "sha256": "1cb0f5b2a62e479bb1f18fa302c4aa5b78603a7de6da9f843b0b6795088b8bd8"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Shifts.swift": {
+      "bytes": 6504,
+      "sha256": "aafafd376078df8d819eea83033763c5a85da9118525854213f2de287bde0008"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Square Root.swift": {
+      "bytes": 1167,
+      "sha256": "47042e2b31f16a3182aa2c34ee978baebd2c26704a2dde5d7b6ea7aca0fea14a"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Strideable.swift": {
+      "bytes": 1038,
+      "sha256": "f266c62ad009ade70475c34eaf4bd4851aef55ae95807768f3023f921e75056c"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/String Conversion.swift": {
+      "bytes": 8742,
+      "sha256": "2baf2e565b5afd62cd484846416ee1a1144e2efc1b4a9f20235e5c5cb356ece5"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Subtraction.swift": {
+      "bytes": 6548,
+      "sha256": "109baeb5d8699886a17524ec309a08e97a63ef7ae81f50935eaed9f1c39f976c"
+    },
+    "Sources/TDSCarKitCore/Vendor/BigInt/Words and Bits.swift": {
+      "bytes": 6164,
+      "sha256": "54d49458dd53619b6ff14077bf76cfa322d3bb154febba3c90f67ff6f52b669e"
+    },
+    "Sources/TDSCarKitCore/VideoCodec.swift": {
+      "bytes": 10412,
+      "sha256": "84fbd065225f7efeefc47ea18ca68242969f6e78e719e0cda887eec80dbb1989"
+    },
+    "Sources/TDSCarKitCore/WebSocketFraming.swift": {
+      "bytes": 1524,
+      "sha256": "1f74f723d1f804ec28d41d96eedae5ff574978456a6199a4913fa532d26be9ae"
+    },
+    "Sources/TDSCarKitCore/WiFiStartup.swift": {
+      "bytes": 4369,
+      "sha256": "cdd58a9fa0df73e3b05e50bd2897bb564f6c53ceadd2aaaf785f8aa388f4e2bb"
+    },
+    "Sources/TDSCarKitCore/ZeehoCapabilities.swift": {
+      "bytes": 924,
+      "sha256": "81c63ecd7d7d1fb235779fefd7fdfc08109acde4b78489d135b1f5fc3be18706"
+    },
+    "TDSCarKit.xcodeproj/project.pbxproj": {
+      "bytes": 72617,
+      "sha256": "7fdc31b0d005647d7fc15808880bf45420fc918b731542661ee469838f7f1a69"
+    },
+    "TDSCarKit.xcodeproj/xcshareddata/xcschemes/TDSCarKit.xcscheme": {
+      "bytes": 1786,
+      "sha256": "82f9f7e0c16e71fe620524f405c040b8c885975c78d82b4ec63b1d1b1292d1da"
+    },
+    "THIRD_PARTY_NOTICES.txt": {
+      "bytes": 10642,
+      "sha256": "c334badf341987579222f135913f39e60097883afeba0b335d01b6b3a89345ce"
+    },
+    "Tests/TDSCarKitCoreTests/ANTBMSCardConfigurationTests.swift": {
+      "bytes": 11070,
+      "sha256": "9e27f3bc6b2ad2b18780f1dda8b26cc270f9aa3e73cfeb13f9e96ea4e36c6722"
+    },
+    "Tests/TDSCarKitCoreTests/ANTBMSProtocolTests.swift": {
+      "bytes": 10068,
+      "sha256": "c8b79539b3630e3a045107a8e442d0086254c2b61f808a6530c260eba0ecddf7"
+    },
+    "Tests/TDSCarKitCoreTests/ANTBMSRideRecordTests.swift": {
+      "bytes": 5614,
+      "sha256": "e562efe5e0599f6dd4bc96ae900b0d4b32563f4dc2138d7952367f8f233f15c6"
+    },
+    "Tests/TDSCarKitCoreTests/ANTBMSSessionStatisticsTests.swift": {
+      "bytes": 7392,
+      "sha256": "d77767af8dc1c1709759a2774ebef952756bf2ed9d9c7684dc02295ce996f2bf"
+    },
+    "Tests/TDSCarKitCoreTests/AccessoryMessagesTests.swift": {
+      "bytes": 3262,
+      "sha256": "bcaa1c898fceb3a4f5e00d7365b00138a18e8ddea979124050b32aab4e4a9abc"
+    },
+    "Tests/TDSCarKitCoreTests/AudioStreamTests.swift": {
+      "bytes": 4651,
+      "sha256": "ecd4e3245bedd89c09a4199ce59b74ed5f9882786eb804b9ae8b94dbfc6bb46d"
+    },
+    "Tests/TDSCarKitCoreTests/BMSCapacityTests.swift": {
+      "bytes": 2616,
+      "sha256": "cf92be7666e2f8a36540da13156b20aacc5f05a7166cc94d831dcc83d3485410"
+    },
+    "Tests/TDSCarKitCoreTests/BMSDLTests.swift": {
+      "bytes": 16100,
+      "sha256": "f1d4fdaba2bdcbabe3d646771e3374abaf502e4e16d0098da2034b7d610f846d"
+    },
+    "Tests/TDSCarKitCoreTests/BMSLuXingTests.swift": {
+      "bytes": 19180,
+      "sha256": "7482bc04368a551ae6f31ce8f5d79d5c496707c40d0190fde55e837c1dcbad82"
+    },
+    "Tests/TDSCarKitCoreTests/BMSRecordingCoverageTests.swift": {
+      "bytes": 4493,
+      "sha256": "7696c5f18e67763a93121be2b2e3ae4d4e118144595fc8063626bc87563824de"
+    },
+    "Tests/TDSCarKitCoreTests/BMSScanResultsTests.swift": {
+      "bytes": 1917,
+      "sha256": "674fc2233b344cf341bf2085d668ffd0d8ea3dd0c658dbd566b339e97d01f019"
+    },
+    "Tests/TDSCarKitCoreTests/BMSTrialBoardsTests.swift": {
+      "bytes": 6889,
+      "sha256": "927ffe2bb3636611c006f708b25827c4891002091ee27a116155a18098538791"
+    },
+    "Tests/TDSCarKitCoreTests/BMSXiaohaTests.swift": {
+      "bytes": 5721,
+      "sha256": "700a44885ad4dcc023617bcd4736f1f7a1563e490419dee36c25b902ebff7ba3"
+    },
+    "Tests/TDSCarKitCoreTests/CarLinkBootstrapGateTests.swift": {
+      "bytes": 2181,
+      "sha256": "fff92b87b4f83c9986ca421931546d6652a84c4a95381a4424d5a30cb9526b43"
+    },
+    "Tests/TDSCarKitCoreTests/CarLinkBootstrapTests.swift": {
+      "bytes": 5019,
+      "sha256": "aad75da37867b73617314ea8a4329125728aa15ea58acbe212d5e48b80166058"
+    },
+    "Tests/TDSCarKitCoreTests/CarLinkIdentityTests.swift": {
+      "bytes": 1669,
+      "sha256": "885f7a24df3b99eb69125cb45d602edb6f174589303e68e003663d83e9183225"
+    },
+    "Tests/TDSCarKitCoreTests/CarLinkNetworkLeaseTests.swift": {
+      "bytes": 2954,
+      "sha256": "c3b316d3278ceb1a21cf73d9db8f0bba8ebf42421543ffc1f63fb3f7194b0df4"
+    },
+    "Tests/TDSCarKitCoreTests/CarLinkPairingStoreTests.swift": {
+      "bytes": 2241,
+      "sha256": "993e28ec52f29375497a4b1880b1b76986c9fa98e76746f3ccf00995b4566cc1"
+    },
+    "Tests/TDSCarKitCoreTests/CarLinkStartupPreparationTests.swift": {
+      "bytes": 2567,
+      "sha256": "dd49eeacc1f11efd43242d25d49d57957707dce44f704f874ada2d25178d789d"
+    },
+    "Tests/TDSCarKitCoreTests/DashboardLayoutTests.swift": {
+      "bytes": 2886,
+      "sha256": "30ac724590947929cf5811dc45d61dded5d2e7e74508c2be1adfd39fe9f47cfb"
+    },
+    "Tests/TDSCarKitCoreTests/DiagnosticLogStoreTests.swift": {
+      "bytes": 9671,
+      "sha256": "bd9c7320facc7add3e2400e93489acc62b706e72f8dd8bb27728e3c4d34420a6"
+    },
+    "Tests/TDSCarKitCoreTests/InstrumentTouchTests.swift": {
+      "bytes": 3744,
+      "sha256": "2fe972726e84fefb346ba4fa96568f81ca672ee00df7c8f7fa89f3ace4a3acd8"
+    },
+    "Tests/TDSCarKitCoreTests/KeyframeRecoveryTests.swift": {
+      "bytes": 11482,
+      "sha256": "e996def34dcdb449f2c218936762a8b1f3c340c7124f5298540c7a145d206d90"
+    },
+    "Tests/TDSCarKitCoreTests/MultibrandBMSTests.swift": {
+      "bytes": 24004,
+      "sha256": "b1e947ad90009856a71c524edde00a9ef62ccbe558c68bc5963bbafe9a149270"
+    },
+    "Tests/TDSCarKitCoreTests/NinebotVehicleTests.swift": {
+      "bytes": 6036,
+      "sha256": "92af2d3da89d93caca65fed849c67476c65b2913c5ca26e5d6f8332fffc7a668"
+    },
+    "Tests/TDSCarKitCoreTests/PairSetupTests.swift": {
+      "bytes": 5516,
+      "sha256": "2f805cc9b13fa0e5310e9899ade51aca71c89adc9fe955a02d28cc8f4a694fed"
+    },
+    "Tests/TDSCarKitCoreTests/PairingTests.swift": {
+      "bytes": 4393,
+      "sha256": "97e668c1d6cab53ee9ad43fcdf96ba123bd791a5265c8ea9ba8ed929b9c3976b"
+    },
+    "Tests/TDSCarKitCoreTests/ProjectionHealthTests.swift": {
+      "bytes": 9262,
+      "sha256": "5601137188b2d82331ff2116757c59e57757fb30c7127c6b5c56a93bca22505e"
+    },
+    "Tests/TDSCarKitCoreTests/ProtocolTests.swift": {
+      "bytes": 15017,
+      "sha256": "c4cffd35d0d3a0b5ebc12cc7e3913fed92c32e59f239d993e4c2680a5a731fa9"
+    },
+    "Tests/TDSCarKitCoreTests/SRPFixture.swift": {
+      "bytes": 2333,
+      "sha256": "d2d4f39a85d51b3f8aa241898d469aa314451f6a4b1d0d38d166a961bf7bd9da"
+    },
+    "Tests/TDSCarKitCoreTests/ScreenStreamTests.swift": {
+      "bytes": 7511,
+      "sha256": "53e6a769b894b8a7afa61f4a2923bb5706985effc7890593297e7193a368fa9c"
+    },
+    "Tests/TDSCarKitCoreTests/WiFiStartupTests.swift": {
+      "bytes": 7305,
+      "sha256": "4b26fe805f2a062cc08b66250cc0f0d15fa3aef292aa06303e3587a488d25cc8"
+    },
+    "ThirdParty/BigInt-LICENSE.md": {
+      "bytes": 1067,
+      "sha256": "c3dfd0dca467f6d198bf365a954d4be6cb6b0e3d848ec724f86e5f579ca38d9e"
+    },
+    "Tools/AirPlayHLSSmoke.swift": {
+      "bytes": 3074,
+      "sha256": "ba2a8355e6d99b79a493989a70ca7790d49eaf589d770fb9d744646b909305e7"
+    },
+    "Tools/AudioDecodeSmoke.swift": {
+      "bytes": 3992,
+      "sha256": "cb70e0cd701fdef86154c7806b07fcf60d9520100b091dcb258ed44c1a1fec1c"
+    },
+    "Tools/BMSCardDisplaySmoke.swift": {
+      "bytes": 7567,
+      "sha256": "ecb8a90f0a169d8b7f2e6e4f837df705c5726db1c2b791325ff92364ebc6cea5"
+    },
+    "Tools/CarLifeDiscoverySmoke.swift": {
+      "bytes": 2962,
+      "sha256": "7d37b302aff65a39e09d2f2ef9e87e3e40ce6b217a36da5f2435c5e1b4c3e6a1"
+    },
+    "Tools/CarLinkPlaceholder.swift": {
+      "bytes": 4952,
+      "sha256": "ea5e6df019419f2e38840c2a047468fe276955aed5b51d926e1b775602310584"
+    },
+    "Tools/CfmotoNegotiationSmoke.swift": {
+      "bytes": 53807,
+      "sha256": "42e516d167237de757715429d5e46d58224263aded172103a12cb0204dec3632"
+    },
+    "Tools/DashboardSmoke.swift": {
+      "bytes": 3647,
+      "sha256": "076780fc2fa52a9a854799cf2a02fa507fbd86c56d7c4ef42efdf933939dfa3c"
+    },
+    "Tools/EasyConnBridgeSmoke.swift": {
+      "bytes": 8600,
+      "sha256": "ca1c9f63f446ccbb1f6e61429a8d2363078863804bd358840f22ff0f873d9f5c"
+    },
+    "Tools/FirstVideoSmoke.swift": {
+      "bytes": 3795,
+      "sha256": "789da7a64e0bfb1cff81f2db63611c636a13db9db5c8eb6e77d4aac622c806d7"
+    },
+    "Tools/InstrumentLab/README.md": {
+      "bytes": 13512,
+      "sha256": "8f46a591e72f3fcd0616fa72a18593bfaae36ff48ba5b5ebe148f2d84313e819"
+    },
+    "Tools/InstrumentLab/lab.py": {
+      "bytes": 25446,
+      "sha256": "d195af9c53e8a782cfeb9d22025b8d4b07de3710d4c897fe5173d7ff2f13ed20"
+    },
+    "Tools/InstrumentLab/media.py": {
+      "bytes": 7304,
+      "sha256": "d93f05604ebece8e8061f3b1f2170e75e9e82644ec7d1358be86cfcdde01821c"
+    },
+    "Tools/InstrumentLab/preview.html": {
+      "bytes": 2521,
+      "sha256": "36a61c6bd7793049c85d82dbdcc4640cf1b17cdd4f7b14b333262b0c0cce8ab3"
+    },
+    "Tools/InstrumentLab/preview.py": {
+      "bytes": 1453,
+      "sha256": "8135d3000d57bdf105e1d3b13bfcc599ece3db18172589ec3dfa10db291db49d"
+    },
+    "Tools/InstrumentLab/protocols.py": {
+      "bytes": 11101,
+      "sha256": "b5c33eb64d5cf1c36e13d591f7dcede6cfddfc3eb308ccfb385c92a438837f28"
+    },
+    "Tools/InstrumentLab/report.html": {
+      "bytes": 10090,
+      "sha256": "84dedfe5f23624a7899914af04efb36d02ef78850ace540ee3633f7361e5d88b"
+    },
+    "Tools/InstrumentLab/report.py": {
+      "bytes": 4850,
+      "sha256": "cd828a975a54342ce19fd5fb7c8cc35d029d6040249633822463a71d97e39841"
+    },
+    "Tools/InstrumentLab/run.sh": {
+      "bytes": 450,
+      "sha256": "5f310e917b9fe5a6395e769ee935cb2844fc90003b9b3264f41b8e7ae9d09675"
+    },
+    "Tools/InstrumentLab/test_lab.py": {
+      "bytes": 8622,
+      "sha256": "0d6a7bf06981311d97e6832d0c86db945992b4b1ee6497c1e4ae8dfa8138e762"
+    },
+    "Tools/Kove450RRMediaSmoke.swift": {
+      "bytes": 16790,
+      "sha256": "6b0d1e8ded91a93045d9e2174640b617d81d77da3adeb289a7f2f01400d4fe00"
+    },
+    "Tools/Kove450RRRecoverySmoke.swift": {
+      "bytes": 25491,
+      "sha256": "d1fe2dc6364a73e16ac66ecdaba9076dc06ac7f5addf2e60b2dae3e284e0f235"
+    },
+    "Tools/Kove450RRSmoke.swift": {
+      "bytes": 25441,
+      "sha256": "8c1d5a0d9bdf105fcf3ce07b214ee2a31d2a3c0684c3a50ae5093d4524a99582"
+    },
+    "Tools/Kove450RRSourceSmoke.swift": {
+      "bytes": 31248,
+      "sha256": "5f0f14ca3a5588ecb1bd4ff6e20a3dcf1f6c741b4d18c7df03dccf22a9bb583c"
+    },
+    "Tools/Kove450RRTestVideo.swift": {
+      "bytes": 3392,
+      "sha256": "296e847cf202175b5108865e0639600941414ba89f5cbb68ba66b3de13915ab1"
+    },
+    "Tools/ListenerSmoke.swift": {
+      "bytes": 3283,
+      "sha256": "3555498e8867ae982fb1f7c55050bae53cc966b1c5954a3fbb3e30ce53e30235"
+    },
+    "Tools/LocalizationSmoke.swift": {
+      "bytes": 1252,
+      "sha256": "dde5838da2c75abeea79f8540d392efb849b4ad0390735817c62e37a1ce97f26"
+    },
+    "Tools/MediaTimingSmoke.swift": {
+      "bytes": 2739,
+      "sha256": "7393c2de045cccf96d1fd798aa5bcf8a4e9c7a1fdcfa39b5879a46c012928467"
+    },
+    "Tools/MotorcycleProtocolSmoke.swift": {
+      "bytes": 38679,
+      "sha256": "1e7dc179b20eb0cb3cbf2bf60cbfde74cfb4ef9495f8666e98b4950a0ec8b753"
+    },
+    "Tools/Ninebot43Smoke.swift": {
+      "bytes": 44968,
+      "sha256": "7b9b98dca528b7ebdd0fadec66d8dd1dbf0420d56359aed2c15659131db15064"
+    },
+    "Tools/NinebotCanvasSmoke.swift": {
+      "bytes": 11466,
+      "sha256": "2d825983148f7035fbec3840eee9c68c3a3346c9551a1c81043cd2e86fd27ff7"
+    },
+    "Tools/PxcAutoStartProbeSmoke.swift": {
+      "bytes": 2342,
+      "sha256": "c4ed37082e83b601b8945cddd32ceba5149446b8edeb4c8a4dce4fdf011fb6c8"
+    },
+    "Tools/ShouquProtocolSmoke.swift": {
+      "bytes": 17741,
+      "sha256": "46d6f2549f8be88718f9ff1bb9601a819a8eab1ceb1d2b47f8529c892e2da338"
+    },
+    "Tools/SupporterDirectorySmoke.swift": {
+      "bytes": 3982,
+      "sha256": "3a5b20a9b2ada97694d76ec0a925a88196062f2b41a63ac3beacdf4a3b728ba4"
+    },
+    "Tools/TailingDiscoverySmoke.swift": {
+      "bytes": 4157,
+      "sha256": "3c2aa64fd6bb8666d9780c8dd36c2dee34691cccce9b3a477bcef9ca8e290086"
+    },
+    "Tools/TailingMediaSmoke.swift": {
+      "bytes": 17137,
+      "sha256": "2239bf2325810d239556d111fc4e679dc60484782d17b73cb9c98ab7b004b554"
+    },
+    "Tools/TailingProtocolSmoke.swift": {
+      "bytes": 50120,
+      "sha256": "e3079b14c43737d926a48bab6ca8e33e8f609ea9457cd833e19eec9b51489bf9"
+    },
+    "Tools/UpdateSmoke.swift": {
+      "bytes": 5499,
+      "sha256": "bd9ec0d19f0cbc97616271e9e54c43892a2e9a9761b21ddd45a57fddaf36e700"
+    },
+    "Tools/VehiclePresetSmoke.swift": {
+      "bytes": 19473,
+      "sha256": "e5fa043a1c682024cc84f4b83370d08fefa9595c91542813252c2193692b40f9"
+    },
+    "Tools/WiFiCredentialsSmoke.swift": {
+      "bytes": 4354,
+      "sha256": "bae5f836c25cbae7eb7f54656659a23a32cfc90cab4e05541fc892817e61de45"
+    },
+    "Tools/ZeehoBMSOutputSmoke.swift": {
+      "bytes": 10352,
+      "sha256": "2dc9e5ecb43f34c561a72eb3985aad678505a9f19f8d650516c961dfdd6e021c"
+    },
+    "Tools/ZeehoControlSmoke.swift": {
+      "bytes": 2540,
+      "sha256": "bceac51a209b26859c6b999acb902c96692899ea1811bde923b0267083abb676"
+    },
+    "Tools/ZeehoSEPlusSizeSmoke.swift": {
+      "bytes": 8613,
+      "sha256": "122f104a2cea2f78e50bb668427cbda4076945622cc8ba88189d69706b36427e"
+    },
+    "Tools/analyze_kove450rr.py": {
+      "bytes": 15405,
+      "sha256": "c909d1f2c0d9d7418cda26d5b993ffc9e31cbd43c8eb38a7defe083bb09ef75d"
+    },
+    "Tools/build_carlink_direct.sh": {
+      "bytes": 1564,
+      "sha256": "b6d19374c590578c7ed71dbb784f833819e1b7371929aa51bbd72afceaae5c77"
+    },
+    "Tools/build_carlink_vehicle.sh": {
+      "bytes": 4027,
+      "sha256": "9146730ab09de341b72fdcc7dd74467197e38b3c5001a7e4eadd6fd8b48394e8"
+    },
+    "Tools/build_mac.sh": {
+      "bytes": 654,
+      "sha256": "3aec50884831187c66186f56599bf86c2efedebb53e2e924b22547d120b4e779"
+    },
+    "Tools/carlink_app.rs": {
+      "bytes": 8644,
+      "sha256": "f28c1c1b8229f6f20b87a1c24d43d32b900ed52656ce54a21b2f52244e10e6cc"
+    },
+    "Tools/carlink_control_tests.rs": {
+      "bytes": 5989,
+      "sha256": "07909399cecc5a1080011908d740959e7f67487c07f408c4f000383a5315d561"
+    },
+    "Tools/carlink_startup_tests.rs": {
+      "bytes": 2445,
+      "sha256": "34ac758146fa4f4870c5ec4895b5a011e8f15280a0fd29c37300830c94a8b33c"
+    },
+    "Tools/convert_diplay_identity.swift": {
+      "bytes": 6094,
+      "sha256": "dceee8d98e97248392c857ff831fa59ce3c59e1b77f1560a7e5a5cc6a82b9ff9"
+    },
+    "Tools/generate_project.py": {
+      "bytes": 15454,
+      "sha256": "144b58c474b3f2ff7d457c1188cdae82b20f85ca0be425cd0efa2c0f607b3da0"
+    },
+    "Tools/generate_srp_fixture.py": {
+      "bytes": 1440,
+      "sha256": "dbbe035e830ca32ae0a827bce212ea8b190b3f203922d9c5a98d4cacd0348b95"
+    },
+    "Tools/kove450rr_settings_fixture.py": {
+      "bytes": 11874,
+      "sha256": "783a32a1e1955c0f42aad05cf3d84bc3b11031eae45bbe0abba5f68a759f9d03"
+    },
+    "Tools/make_ios_update.py": {
+      "bytes": 2455,
+      "sha256": "6129f42139d5cb8358da0acff0b1d35874f5d959399762e8179614b74c118575"
+    },
+    "Tools/patch_carlink_control.py": {
+      "bytes": 7692,
+      "sha256": "c20fbc0a54b903c7cc0c844cd75d3b64dd0ca7a6576615bc70290f6e29b757f4"
+    },
+    "Tools/patch_carlink_display.py": {
+      "bytes": 2454,
+      "sha256": "fef3b6c48b75e5d6fc974335f745c498db69f0b7e815fb9d0d24a2a284801657"
+    },
+    "Tools/patch_carlink_shutdown.py": {
+      "bytes": 3669,
+      "sha256": "a5d489d7664f27fbb69b22483fab1d36831ca5b4a242fd625f8778f9f75a9ade"
+    },
+    "Tools/prepare_english_receiver.py": {
+      "bytes": 940,
+      "sha256": "d25c10d1418f185b7605e4f4b7290dd1c2454c87a5b4dbd3ffc9345b3b618586"
+    },
+    "Tools/run_carlink_relay.py": {
+      "bytes": 2599,
+      "sha256": "8f9182cf4f31f3c04259280bb5d447dd003f49c5a1acba5fe0dd9f0dd4ce3f6f"
+    },
+    "Tools/sync_vehicle_docs.py": {
+      "bytes": 8458,
+      "sha256": "95d4a0daddfe776008f40be11132dc7db21aca7a9fc32eb22405f65988527c3e"
+    },
+    "Tools/test.sh": {
+      "bytes": 355,
+      "sha256": "16dd6e2e26b9e1471ba9f9938ce7f8e8d42b2ec1d5524290b769709037d7a79c"
+    },
+    "Tools/test_airplay_hls.sh": {
+      "bytes": 437,
+      "sha256": "cc3ad292a8c12ff1cd3886f908799c5eec0be2e10d91d0632b34eb99925980d3"
+    },
+    "Tools/test_analyze_kove450rr.py": {
+      "bytes": 6050,
+      "sha256": "634d75b60a59b6448e2f3c337eadbe7e6b8c9fcd43855738fbc12cee66007a60"
+    },
+    "Tools/test_audio.sh": {
+      "bytes": 1583,
+      "sha256": "b8be78a964c6c270f1828787ac0597ec8bf7051239aaae9df8025890f01152bf"
+    },
+    "Tools/test_bms.sh": {
+      "bytes": 2626,
+      "sha256": "089571c0cc7d381a85fa48f07a6603513ec99c991cbfd61af450a8f0802c2439"
+    },
+    "Tools/test_bms_display.sh": {
+      "bytes": 958,
+      "sha256": "480af68697509e7b47d91c52057c8b8627c34dc320db6cbb506392f07fafd654"
+    },
+    "Tools/test_browser_stream.py": {
+      "bytes": 7766,
+      "sha256": "7fafb9997630f1ceb5c0150daa8d66236bd0dc31560347ebdc3ee1f82ebf4f05"
+    },
+    "Tools/test_carlife_discovery.sh": {
+      "bytes": 510,
+      "sha256": "a0ffcb70f831cde3e1706e3f977fa5f7aabcf35fadef0541b765eeb92a57d0c2"
+    },
+    "Tools/test_dashboard.sh": {
+      "bytes": 439,
+      "sha256": "48cea96e3acb5fb22c515fa12034c5895edd72b9af552cd15d20cba98dd6a72a"
+    },
+    "Tools/test_easyconn_bridge.sh": {
+      "bytes": 1191,
+      "sha256": "b6ea20d0eaf53fd38e94658f8b94f8cfd144f85ae1539ccc4d51b3e1db77a7a8"
+    },
+    "Tools/test_first_video.sh": {
+      "bytes": 732,
+      "sha256": "bb22baf18341aedcdfffa60cb56723df205982547bacf336d1a580aa1cc0a921"
+    },
+    "Tools/test_kove450rr.sh": {
+      "bytes": 1010,
+      "sha256": "19cee715e3f73313f6ad682214ede6a25ca426e833a49c6cbf3576fe9436c547"
+    },
+    "Tools/test_kove450rr_media.sh": {
+      "bytes": 958,
+      "sha256": "09f8bb3f2414672eb47eea14e6abcd62046ba4f4b87ecffe127b2a6bdd44fc67"
+    },
+    "Tools/test_kove450rr_source.sh": {
+      "bytes": 1042,
+      "sha256": "0de55ae69aaa702d9fce258a5c2b94bca7b09556d86e73ddfdb45446e74508ea"
+    },
+    "Tools/test_listener.sh": {
+      "bytes": 1190,
+      "sha256": "4f170ed9d6bedb0bae2fed2d419b553b7a71d058260640ed5525c32987a3a4dd"
+    },
+    "Tools/test_media_timing.sh": {
+      "bytes": 304,
+      "sha256": "e664d10c7b455a040617420adb41ef38fd42b9e1db919986e38f172564c82ba3"
+    },
+    "Tools/test_motorcycle.sh": {
+      "bytes": 1090,
+      "sha256": "abe9e3062c1ea2b22e59638c045ab04df265a2769ddaaf8d488d3f68920ca0e0"
+    },
+    "Tools/test_ninebot43.sh": {
+      "bytes": 967,
+      "sha256": "0bb6066b2a5043d7b7b96faf9c9e7ef99a84933ebd98d3d2a06310aedd152674"
+    },
+    "Tools/test_ninebot_canvas.sh": {
+      "bytes": 1175,
+      "sha256": "12e6fbe508c61df456f95640dabb0c8493cfe34d9eb47f47c6d2d9538e4650b8"
+    },
+    "Tools/test_shouqu.sh": {
+      "bytes": 486,
+      "sha256": "09be03f08e3265edca71cb5d0dbe4956a36b22da0cc91ba10560c4adc2aaba9e"
+    },
+    "Tools/test_tailing.sh": {
+      "bytes": 1034,
+      "sha256": "a58a01c8b58c3ba9de2cee1adbd3b7e2f089aaf561c2f74efb4c8d871a990f15"
+    },
+    "Tools/test_tailing_discovery.sh": {
+      "bytes": 544,
+      "sha256": "3b2287c1336afac81ccc1e79cbf66a0ec655eac62f9a3d9914f8212475815fa5"
+    },
+    "Tools/test_wifi_credentials.sh": {
+      "bytes": 432,
+      "sha256": "0d6b3390b2a9b7074c540b5e301a3f57b63bc5c2285c9095d624d49654b2f587"
+    },
+    "Tools/test_zeeho62_handshake.sh": {
+      "bytes": 2766,
+      "sha256": "a9c27bc083573c2b6df46dcac77f946d7cd368aad2e857c2689df44c5cd9cb14"
+    },
+    "Tools/test_zeeho_bms.sh": {
+      "bytes": 2020,
+      "sha256": "6c0bc96b15a2b7742f1944bff7c2434b413111a49401fdbb0ded7b9784ece6b1"
+    },
+    "Tools/test_zeeho_control.sh": {
+      "bytes": 417,
+      "sha256": "f7e3ba227ccc6c1115f0dcdd3566fe6f5a83c7a8789668b43daacd57c2f7dd01"
+    },
+    "Tools/test_zeeho_seplus.sh": {
+      "bytes": 404,
+      "sha256": "a4b8d970710203fed86ff01d1c82279e23663c0b066fd80ff779e87594646edc"
+    },
+    "Tools/verify_legacy62.py": {
+      "bytes": 7645,
+      "sha256": "d7688e976b48caac8cb3d2b8175992688c58ac6746742ad70b59d92b987de2a9"
+    },
+    "UPDATE-PROTOCOL.md": {
+      "bytes": 7645,
+      "sha256": "79aae3e8ac848d00cf34e116ee642f510dacd4f125ab7fbd3ff47f84ad71dc86"
+    },
+    "Vendor/OpenCfMotoKit/CREDITS.md": {
+      "bytes": 10408,
+      "sha256": "965992de54714a2fb2ce48c2749d02589a459e6d6e62bb1c601ff8a5717f134b"
+    },
+    "Vendor/OpenCfMotoKit/LICENSE": {
+      "bytes": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    "Vendor/OpenCfMotoKit/NOTICE": {
+      "bytes": 8924,
+      "sha256": "dc7ed078fb474ffd09f7f8fce7a587234dcc2046df3dba5aff74ec9541147fd5"
+    },
+    "Vendor/OpenCfMotoKit/PROVENANCE.md": {
+      "bytes": 666,
+      "sha256": "2052f25ccc6901e72a6b40fcdff5b681e224be9d1f3bb1e8ed34a304a4e08009"
+    },
+    "Vendor/OpenCfMotoKit/Package.swift": {
+      "bytes": 2257,
+      "sha256": "aea4efa6da3aabc935bc1e37e4c6cb739a0e4b23985c156a21fea984ccf69f20"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/AppJvmText.swift": {
+      "bytes": 12702,
+      "sha256": "9867638e234ff3b2ca309c08697491dc32f16df1567b295a8005f9194985ef6f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/BikeProfile.swift": {
+      "bytes": 17770,
+      "sha256": "42e4c3fdd7a9a23f33c2a8665eae9287668a06f4089c4dcaabffd7e5eb753a21"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/BikeProfileSelection.swift": {
+      "bytes": 6700,
+      "sha256": "903bbe398dfc1542e0ba4ad2063ab20c05a7171a0d1981770f1fc8a3a67f786c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/BikeQR.swift": {
+      "bytes": 1810,
+      "sha256": "22c265bed348cde302105bce96750f079ef151bf447b69550fbe42b81af531cd"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/BikeQRParser.swift": {
+      "bytes": 16381,
+      "sha256": "54f0f02e4009cf25f6a3fd6a02f765cf91b6018ade24203db0eab99f37ba0857"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/BikeScope.swift": {
+      "bytes": 1561,
+      "sha256": "fe362227335355a95f30e934e8d8e4003611da1e44e232c6b1f1c809fd345419"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/DashMemory.swift": {
+      "bytes": 5732,
+      "sha256": "a6c207a0e9072f924a8b4fd4c46e0069c7032e9b4ea7a88b58b2b80d8ded636b"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Bike/Garage.swift": {
+      "bytes": 14183,
+      "sha256": "e6c85c6d98b4732bde88c95a409d91170cbf7b26e063ab6f58c5ac701f4e9205"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashCamera.swift": {
+      "bytes": 9668,
+      "sha256": "f6d7c2bfc6fed0859995e5ceb5c95b6316ca4649ea8f7edf937ade4a9dccfcc7"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashFocus.swift": {
+      "bytes": 6511,
+      "sha256": "e9c2416cb788232d71ac6dd2ca5d801cd7cce8b2ba510f80db13eb8ea39c4fe3"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashFollowEase.swift": {
+      "bytes": 6691,
+      "sha256": "94566b929bb98179b9224cb6e87da623f19abfb4d17f237177ee1e9341ea675d"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashGestures.swift": {
+      "bytes": 10972,
+      "sha256": "cb906cb10cae1a4af3c90c2a9ac415e418c607e606f8164632dce470d1cc0abd"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashIcons.swift": {
+      "bytes": 14321,
+      "sha256": "4ff0f668570d255ce14ef1d402f675dff1cb76004c127a4c8da6c2a80507cf18"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashInput.swift": {
+      "bytes": 1729,
+      "sha256": "a23f80d9ef895312ad6766fc8a375af3fb6580a70101efe965ef9d721ddfc1bd"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashInputMapping.swift": {
+      "bytes": 1201,
+      "sha256": "da0dcf0710dc328b2b24bdc880a5e7e723fb36c6b570ba88086d15f5c72a195b"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashIntent.swift": {
+      "bytes": 5928,
+      "sha256": "dbea38f3e2abb7ed22a280e6aeda1d353682babed8ea4343582ae1d0d1c07f4d"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashLayout.swift": {
+      "bytes": 89073,
+      "sha256": "58927cd9064522567166696db489a2bb3cf7f7552a2e5c660311c6aefa6203ba"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashModel.swift": {
+      "bytes": 12151,
+      "sha256": "a4cc816faa3749ce1cf6bf46cc5636a599741f1d0296b2fd1e4b99e6aa2ee559"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashMusic.swift": {
+      "bytes": 4518,
+      "sha256": "043a90a96833f4b725344d69495c0bc46f5d5c3023616fb24d9dadfcbffb2566"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashPalette.swift": {
+      "bytes": 16326,
+      "sha256": "0507b6373b579821ccf8a082cc5cf70563a45668d9bf4043a17fe778d28e06ce"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashPathSVG.swift": {
+      "bytes": 14891,
+      "sha256": "8f7d9805ad20651ea91c10c630ed3119d89d1df274b941a44940d8d1c946174c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashSVGExporter.swift": {
+      "bytes": 14918,
+      "sha256": "77e36b7a5d1286a7c0840a7c8d3a89a4cdc8b16a120fe6d839c6335b28e1f76e"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashScene.swift": {
+      "bytes": 67174,
+      "sha256": "26072dcf681203eca85466bdbdcddb0c924ba4376ee7ee2affc7abfc07bfaa7e"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashStrings.swift": {
+      "bytes": 17767,
+      "sha256": "71bc74e3433879d794f4a2c4e556db2755df4f7473ae6e62634bf4c8ba329892"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashTextLayout.swift": {
+      "bytes": 7565,
+      "sha256": "0464b8862411788d949e767a40160d718a802ef9fad95a96fa8070bb1c9e982f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DashUIController.swift": {
+      "bytes": 70755,
+      "sha256": "831bbd74a0a99ffbe961c12ae2b1d8d66d949b7e05460cdef98120d086165adc"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/DisplayList.swift": {
+      "bytes": 18617,
+      "sha256": "e3cc718e5fb320949f912e21992c766a3bd2c6a4582fc0c99d84370b457c1efc"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/HandlebarGestureEngine.swift": {
+      "bytes": 22488,
+      "sha256": "f5b9e6356b88372aaca958bce1379a9f4fe2435180521dda609262c74989b263"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/HandlebarPresets.swift": {
+      "bytes": 13138,
+      "sha256": "92cc712ec56d2629b0e1e430b762bec2abb3105b76671f876e74fa45f2b17d83"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/MapProjection.swift": {
+      "bytes": 15011,
+      "sha256": "499431124223bf4ac860a9f7d062552655a75e5a3cfa164bb5b19bce222932cd"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Dash/MapTileSource.swift": {
+      "bytes": 6129,
+      "sha256": "f57a919ece2c8658923449777f03bb265c77735705c95bea43639f797969263f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/ControlChannelHandler.swift": {
+      "bytes": 9484,
+      "sha256": "20458869ef5ab7b7d83c5bf6e5334de93c7c406f62f568cfa23b16c21f984c4b"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/DashProbeClient.swift": {
+      "bytes": 9778,
+      "sha256": "823d33ea7282332f2c1eb9988b6fdc9621e311b79771add446135757f298309f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/EasyConnLink.swift": {
+      "bytes": 9089,
+      "sha256": "558bb0da16817012fffa6394077809c21e514630364353c020c341c2cb49e100"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/GhostTouchFilter.swift": {
+      "bytes": 12895,
+      "sha256": "25c1abe6992da1d7e3c63d95151c02e09c5078b057a1a8914b6ed38aeb3dce71"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/InterfaceAddresses.swift": {
+      "bytes": 10419,
+      "sha256": "999a72c7b8b07ad8da60ed3c9650c4806e31a32ef9939088185b5914cac6db4d"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkOptions.swift": {
+      "bytes": 7076,
+      "sha256": "beb0e0182d5490932178738262d776587d90301fc08fdba3b7a99c7b445dcd7f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSession.swift": {
+      "bytes": 51981,
+      "sha256": "8f3e95f1ef550ec4c3fed6b29fdb9c0a246a136ff0765739eccd77abb8f7f0be"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkSessionContext.swift": {
+      "bytes": 7865,
+      "sha256": "40bb9b2eb780db5a9fe0a510944a50f40bb99be7af7ff37ae5ff008a85fa55fc"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkStatsTracker.swift": {
+      "bytes": 2797,
+      "sha256": "4c154ff6b9912ebb1b3d96b03e31b149f35598152f79c3997dd6f9c9540e7dee"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/LinkTypes.swift": {
+      "bytes": 11763,
+      "sha256": "ae278d5954e27130400ab37f368e00eb7c4476e6944d9cb7b96c557c4d31324b"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/MediaChannelHandler.swift": {
+      "bytes": 10318,
+      "sha256": "19231c60ba65690a91cef1a3de2c918ba28e0c1e29526627fc4c865edfc67718"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/POSIXTransport.swift": {
+      "bytes": 52666,
+      "sha256": "618fdb94a623693bc7cdfe0ee653c40b24be24dac34d37c4fcde243d920c2c4f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/PureSwiftHuidSigner.swift": {
+      "bytes": 1985,
+      "sha256": "223c2e0f5c121afac0c8d139d0cc085e3ad209b1588a07653710f493fc9caef8"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/RSABigUInt.swift": {
+      "bytes": 18990,
+      "sha256": "4867ee9ba3a561bdcafa94759b93df570f09604ae63f7587948694c97a68f157"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/RSAKeyMaterial.swift": {
+      "bytes": 14253,
+      "sha256": "b6aaed850440b8a555b069b01b68b7ff5d22afbc1b3d77f5f3edc5a6e7230a7a"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Link/Transport.swift": {
+      "bytes": 4490,
+      "sha256": "67b7c4ca322b3cee2677c69584828cf262e9d320686b2d486ca5c270f0172ead"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Core/GeoMath.swift": {
+      "bytes": 7800,
+      "sha256": "49eeed923e940fef59c8b6602fa71cfd360fcc19839999c3ddf4e9e5474e77b8"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Core/NavFormat.swift": {
+      "bytes": 11217,
+      "sha256": "84110a6c2e46c4ce0bd781a3c7a2c472e22bd59668c2370a4e244c981c76440c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Core/NavJSON.swift": {
+      "bytes": 5129,
+      "sha256": "1d070f6de7affae74b2e7bf9fb06cd36239cd49940e6f8cc259f9d52f6818b8d"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Core/NavNumberFormat.swift": {
+      "bytes": 8378,
+      "sha256": "731ab17c6ebd06361201c5417f77273cb0fa16a442d45ca1d7ceaf7d059bf130"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Core/NavStrings.swift": {
+      "bytes": 27873,
+      "sha256": "4fc50a08e9cb7399ce589dbfdb68790bf348025cb8528c0f1734f969db5620e6"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Core/PolylineCodec.swift": {
+      "bytes": 3349,
+      "sha256": "ac92e027609f2197cf0284b11ff2a6cd32ee3a04945785f2c24c2a96c3f64779"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Follow/RideHelpers.swift": {
+      "bytes": 4550,
+      "sha256": "8a18e4f99a545ebe376f45bed9c688587590396ebb56deee45b091a8a3535e6d"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Follow/RouteFollower.swift": {
+      "bytes": 22597,
+      "sha256": "15d53690e47a974aadfefbb9a2848d0b59936975c05da05979fd86afc62b5cb0"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Follow/VoicePlanner.swift": {
+      "bytes": 4340,
+      "sha256": "ffcc49d628fe5d690477c978614b5b7d6797929a7c1761ccbc2132328dddf476"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Gpx/GpxParser.swift": {
+      "bytes": 8789,
+      "sha256": "b899cb3090c4ced5b130dea6ea2da514ad091af829b0a8182be5c775286e07a0"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Gpx/GpxWriter.swift": {
+      "bytes": 3873,
+      "sha256": "2a0f9da9287859e8f49d3869b1584f0d6a67947aac9f4899c96810a4492919ab"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/NavSnapshot.swift": {
+      "bytes": 6366,
+      "sha256": "cae8b7e0df86f0e43f7ae736124feaac233040418bf6c96d30312a479552ea9f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/NavTypes.swift": {
+      "bytes": 9968,
+      "sha256": "3763f571ce4d1e93342e5e2c9fa3ff0ff1c18b8f2df52e0f8072d8a425d25608"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Places/MapDataBackup.swift": {
+      "bytes": 10597,
+      "sha256": "f7718277da7db9b226d497ad69565f26b89eef90cc565ad57244205e33c5f7bf"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Places/PlacesStore.swift": {
+      "bytes": 11289,
+      "sha256": "f11a4a3445e9d1cd12619f5f73f48d7da99c19a40f793a83a967920dae059005"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Ride/LapTimer.swift": {
+      "bytes": 9823,
+      "sha256": "de9a3e01c9e92abb4be1f5ad3799f5ad6f5733dc68eabea90391ee48885b78b8"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Ride/SunPosition.swift": {
+      "bytes": 2281,
+      "sha256": "e8b21f079dad256c6f06d50c337453b15a213fbcf7851fa5fd7cce707a27d052"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Routing/FunRoutePlanner.swift": {
+      "bytes": 3995,
+      "sha256": "6a535d5aeedf18ea48dfdd83b857017987efe9571b4e32d2af2c0ab4fc5ae6ce"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Routing/OrsRouter.swift": {
+      "bytes": 9153,
+      "sha256": "62675cf2f392ed1c7274f3e0bdbb67aaceeb423f70dcdaad200be3bdeb12af5c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Routing/OsrmRouter.swift": {
+      "bytes": 8049,
+      "sha256": "bbe5bc17d17614524e935ec05353aacacff929f952c132ac43c27a0114958b2a"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Routing/RouteOrchestrator.swift": {
+      "bytes": 26016,
+      "sha256": "c5e6885431d177cb0ba6b2f280fe14d6090225f2da984fe2e554ece73631ac07"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Routing/ValhallaRouter.swift": {
+      "bytes": 10620,
+      "sha256": "d1c98eb53a3ceb27a06aad92d24457dcc1ccc700ef3cc50764fd2d300ff51956"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Search/OverpassClient.swift": {
+      "bytes": 9479,
+      "sha256": "c0491f683ec9edbf312d0f34741d74b65044c045b2fcf046c2face43cecf3adb"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Search/PlaceSearch.swift": {
+      "bytes": 16092,
+      "sha256": "42340c91118c10e8d71a0383221704a5cff2767e223cf87eab114d292488edab"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Search/SpeedLimitService.swift": {
+      "bytes": 3991,
+      "sha256": "148bcdd76702a6dbb37b5ad4932b3f5dc6f8fce1c4368ff6fdea6d0e7d297586"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Session/NavScheduler.swift": {
+      "bytes": 1477,
+      "sha256": "636d771d132ae5237e32027aab7523e053e3cea99f9f0cf95598c368278e5745"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Session/NavigationSession+Actions.swift": {
+      "bytes": 26680,
+      "sha256": "367a187411deb4795e2c9ef2c261190e26a185781d1f90b74176692cae2409ae"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Nav/Session/NavigationSession.swift": {
+      "bytes": 39275,
+      "sha256": "8128f8688cba4fb17392a7a592dd3d65641e626fd969f42e933d0ee06353fa94"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Net/HTTP1.swift": {
+      "bytes": 14793,
+      "sha256": "766dddc47bfee36ef05176dda601989c3ede7f8fe2ad14e691a496242bc2b993"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Net/HTTPClient.swift": {
+      "bytes": 2775,
+      "sha256": "0b358f6a30a42f2c9d1cbc5d5d888e2afd14fd6fb57fff5a00c68ddd3a8472b2"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Net/NavHTTP.swift": {
+      "bytes": 8699,
+      "sha256": "d78084682e5ea408f45d6863d1fde99f4a33b634b7174940d3ac0f0d66256487"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Net/ThrottledHTTPClient.swift": {
+      "bytes": 4423,
+      "sha256": "6cd82d626fa0aa4355dd82e0568322b29ad401b234c837cd2ea2c46436fb1081"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/ClientInfo.swift": {
+      "bytes": 9240,
+      "sha256": "59f13673d889d6d0ad9d0e260470329c7c97728ce4f61f373ad2101c5c5e7db9"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/ConfigCapture.swift": {
+      "bytes": 6395,
+      "sha256": "38fbdaa7b4789c33649e3b19c601ebfae3eba03e0e24c145c07f6928c81de007"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/HuTimeSync.swift": {
+      "bytes": 6995,
+      "sha256": "93abce2887bbeff99c0c7a86256054fbca94aed5459206073308be88f1682365"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/MediaMessage.swift": {
+      "bytes": 7298,
+      "sha256": "1cdaa261cae0850ac41cff10eda19d28185e7c5db2498d2d5c81f68bb91e5a23"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/PxcCmd.swift": {
+      "bytes": 8063,
+      "sha256": "6c4995298dcafc0bf969bd219a189830b06c33594fec2890b99d87ea6a5b7fdc"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/PxcFrame.swift": {
+      "bytes": 9614,
+      "sha256": "6cb100acd35d3da99d64c40045dee7b6248bf929d0e219f9c39b296221c095ec"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/PxcOrgJSON.swift": {
+      "bytes": 17840,
+      "sha256": "44852a506eeae9f5e9fecac4c728c020c82a199218af8891e24990d05f6f6e07"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/PxcProbe.swift": {
+      "bytes": 1433,
+      "sha256": "a821fc47b1b890778ae047052e8b19c32e9a6a68f27e9fc9ab5e00afba34669b"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Protocol/PxcTouchFrame.swift": {
+      "bytes": 3355,
+      "sha256": "7aa61315da162ea5b4e5f1ec63590ab03b27411117c3bc22de36ac3e6d2f1e1b"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Settings/AndroidOrgJSON.swift": {
+      "bytes": 19642,
+      "sha256": "9b5154c3c656e95bcda95f64fa53ba4ec326a282e37cffc2944eff944cbd4f7c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Settings/AppJavaNumber.swift": {
+      "bytes": 10511,
+      "sha256": "db08cdaf5f0ce852618846efc5e3b187888fb56326b255b54c7a7656c469fe04"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Settings/SettingsBackup.swift": {
+      "bytes": 13649,
+      "sha256": "7039da16092a9b5aeb010bbf1243689e033127b2dc650196855af14cf2116b3a"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Settings/SettingsStore.swift": {
+      "bytes": 29191,
+      "sha256": "fb6e51f43a2e4244214bee9fb9e9fb918344a38e77d588ef3c0a41d93329993f"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Settings/SettingsTypes.swift": {
+      "bytes": 6650,
+      "sha256": "4795d34caf02562850f644a91a2a32106e4475acb46fee4e5a691b70969722de"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Storage/KeyValueStore.swift": {
+      "bytes": 2932,
+      "sha256": "9ef83ec89117151255878480c33048dc2e9a35e9eee6a9612d46ca8f04638e35"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/Trip.swift": {
+      "bytes": 5752,
+      "sha256": "1f004be41e2d785756b626eda2a75da6d501ebdcaeb9f1b21be86595310ba399"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/TripDays.swift": {
+      "bytes": 2727,
+      "sha256": "e957ebcecc7dc1b50d5f9c7129cdc3dac17da4a3bf455916ecfb666108210b50"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/TripGeodesy.swift": {
+      "bytes": 3633,
+      "sha256": "115d345f4f8eb9e56755681068559f82f7ccfc253009f25f9112248d5d4797de"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/TripGpx.swift": {
+      "bytes": 2920,
+      "sha256": "f184e4f4d0dd743af2fb2f28c00830ca031fa7254eaed003c6f7b40709ba6dba"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/TripRecorder.swift": {
+      "bytes": 11394,
+      "sha256": "1a3df4a8f9837435c22f0d05bb0d764af0a7a87e60a50545843a6af8931a5cd1"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/TripStore.swift": {
+      "bytes": 5680,
+      "sha256": "3d951c9a9190a77ff0c3dd341ad95dfc793d5da4838e0ae4d4e9cdd90dc476e3"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Trips/TripThumbnail.swift": {
+      "bytes": 4438,
+      "sha256": "269c71f669c03445f25d0b0f8f312bdd5e9e6fe9a4b8ac59b0af94cb1aea198d"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/AppGroupResolution.swift": {
+      "bytes": 6005,
+      "sha256": "9627d5b8cc7e4f3f2b5964a49efbafb91900713accab70565ff735191eda6162"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/Async.swift": {
+      "bytes": 2454,
+      "sha256": "12538c510e5877787329cdde75adcd34da945c79b09fe9354d294e634fb970d9"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/ByteIO.swift": {
+      "bytes": 5699,
+      "sha256": "31a265ef597ab6e281888acc94170015ae084e0c40f1dd5baa157a74a162fcc9"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/DeviceStatus.swift": {
+      "bytes": 1678,
+      "sha256": "9fc706b9ad0e340f41765c6727301464e37937c1c3ffb6c2f2f7692ab3b47b7c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/Log.swift": {
+      "bytes": 4493,
+      "sha256": "ddb78fefd02956f5892ae1c5ea77aa4ba272f5a0b1481b0a285a7260fd28ac62"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/LogRedactor.swift": {
+      "bytes": 8373,
+      "sha256": "5fb8b6203e28d42687d966fae24505d673f42e73ba6bf1cdc3fe66cd283a2585"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/OrderedJSON.swift": {
+      "bytes": 7001,
+      "sha256": "dae33ca8a8aeb03284da3e4fff2f20211202e8ac5760f00a21c7cafb75a01f22"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/ProblemReport.swift": {
+      "bytes": 7183,
+      "sha256": "14e2b68633c97aed8dffdd4ac7546a5264a9a8e565eab3b830e8e9507038c6d0"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Util/ProcessCPUMeter.swift": {
+      "bytes": 4385,
+      "sha256": "3d0dd3888235db9d2115c106d4b5b7f7ac197bde47a6ef8c6b2e3a51904fa53e"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/AdaptivePolicy.swift": {
+      "bytes": 9152,
+      "sha256": "9e46b45e38cf6d0ddc9c4107fe811a56277b5e14fccdfd5b763c0c32327fba54"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/AnnexB.swift": {
+      "bytes": 4247,
+      "sha256": "4c7181c11f26db882b9cf6d4b074f6b20f4222002cfd69bda669a22dd35d5db4"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/BackgroundEncoding.swift": {
+      "bytes": 27078,
+      "sha256": "ebf1a1c303fdb26277ac9fd82a18e889ea716250703e328f7e38ce26bc9640d2"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/BackgroundLog.swift": {
+      "bytes": 20431,
+      "sha256": "981bac56970e493f4e1b89cf6800883745335894492e7f8b548bed3b5c710dbd"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/CanvasFit.swift": {
+      "bytes": 7450,
+      "sha256": "c4932986bef80bc9028c2fefd71121c27e7c8dfdc1d2e11f1b2fc96322c5affe"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/EncoderPlanner.swift": {
+      "bytes": 4909,
+      "sha256": "8cd72375a00c3a4d0d643f6cd49e996dfb0c7e42ecfb11141139545f7f397740"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/FrameQueue.swift": {
+      "bytes": 6125,
+      "sha256": "40d52e9a24e2c007c8d69e0540b3fb0d9ee3b91b5a4fbe4a3bf292655ed00323"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/H264SPS.swift": {
+      "bytes": 21888,
+      "sha256": "8d6f495ba589cb0ee761f8cf19d5dc639aff6e649a4b318051ab282cd479b099"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/H264StreamCheck.swift": {
+      "bytes": 14713,
+      "sha256": "e0252fc70caf74dbeb583a5ec6b0f208bf9ab27f409d958a2f9ef3f12eb2fc15"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/I420.swift": {
+      "bytes": 6278,
+      "sha256": "38659deda35925a4fde2f866fd4dc60d0fe81ea72d3c785d766389440ab9444a"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/MirrorRelayProtocol.swift": {
+      "bytes": 16101,
+      "sha256": "dc99fcefa0d414964b9df0a07df97ddb3a9abc0e446dfe3e00a89a1cfb560a6c"
+    },
+    "Vendor/OpenCfMotoKit/Sources/OpenCfMotoCore/Video/VideoTypes.swift": {
+      "bytes": 6443,
+      "sha256": "b2e1719d0b5573d622dc11d48ac4022b6c7a5d958627f5f6f85226b086b264f7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/AdaptiveGoldenTests.swift": {
+      "bytes": 44257,
+      "sha256": "38e0776be5cabe715de03ac2fc63cf569dd5594d2bafd606e50b0d54ef722ec8"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/AdaptivePolicyTests.swift": {
+      "bytes": 7143,
+      "sha256": "dbfb10574793fe49632dc14780c0d55caa2e5c3218573ebce384f8492c3e06f4"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/AppGroupResolutionTests.swift": {
+      "bytes": 7307,
+      "sha256": "ad65ddcaea0acb618eb559d02f373e0fc7cf3e815b4d09b629078d1bf0befcb5"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/BackgroundEncodingTests.swift": {
+      "bytes": 31447,
+      "sha256": "f0e72e3fc41f61bfb8242ac4d1b27a74323f6fc944780b2600d8f91b0661c32f"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/BackgroundLogTests.swift": {
+      "bytes": 22248,
+      "sha256": "a2df4f8f3dfe3ab5b4cdd350616fe7b11ba20e6de3cceec99c53666bf37df6ee"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ByteIOTests.swift": {
+      "bytes": 489,
+      "sha256": "e3c5c73c4fd9eee1301e61e5373c0609cd94de6ff489aacf850eb167ef2930c7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/CanvasFitGoldenTests.swift": {
+      "bytes": 102315,
+      "sha256": "b0aa4aa53b6ab97d4caf2c0bbe8f50978d48eb47b5834fae5ccc7f54e12c69de"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/CanvasFitTests.swift": {
+      "bytes": 5824,
+      "sha256": "f004c4a71a8dd401f547542b916019b09eed4ad8348d99ebc19e3252d5d9d10c"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ClockTimeSyncTests.swift": {
+      "bytes": 8409,
+      "sha256": "7656e1fe56ebe7e70fca363429abbc0b5b884d0e4c3aa0765b15f9b9d51f1490"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/CoordinateValidationTests.swift": {
+      "bytes": 6292,
+      "sha256": "0d6a5d787ed86b276cdce7c2fe22d33b8ca462ed96aa72170cf6c26bd8eeed5d"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashFixturesTests.swift": {
+      "bytes": 10068,
+      "sha256": "4a894c3bb7ec1df81958c7a423103ab16d712948475b9e7bc1974dc830c99768"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashFocusGestureTests.swift": {
+      "bytes": 10503,
+      "sha256": "6ca7f48c6436f851cd40ed0b4a423c6b000857ca9d91d4573fea712edf758faf"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashFollowEaseTests.swift": {
+      "bytes": 27994,
+      "sha256": "16169d844b9a6fdfe421830c615f36ce40e208bc2f0c5b70b344ee0fe097df71"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashGoldenTests.swift": {
+      "bytes": 2880,
+      "sha256": "28c4a8ac120c673a29ec4da83d38c25ca341df78eb18ec0c516d7a88a13f4b81"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashIconsTests.swift": {
+      "bytes": 24645,
+      "sha256": "93c99a35ed82e70f1623c4f6ed46a8050119e13da2d7d869943d87fa6b91f65f"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashLayoutTests.swift": {
+      "bytes": 39093,
+      "sha256": "0b8de170a5358632452a10b6160a2ad000dbb6f7e0d410ce5ec6df273c19df06"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMapAttributionTests.swift": {
+      "bytes": 12541,
+      "sha256": "ceba585c440b3fd6c8de1c6de5a45ce4f53dec8ea61a4b2afcfad8a96ee6be2c"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMapProjectionTests.swift": {
+      "bytes": 23219,
+      "sha256": "b2ee99abed26a4f40a7bba749a87a3c5a222d2e34bf746421d2314b9a27a22a8"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMemoryTests.swift": {
+      "bytes": 4179,
+      "sha256": "4eec7c183b3477e01850947b2bf904aba3e1b3fde16323a842352910b4e02925"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMusicBlindInputTests.swift": {
+      "bytes": 30383,
+      "sha256": "0e6c5f85b1c9c7cc9c1f1e59c5f0aca18a64b0ec789b974fdd8be99be65f1211"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMusicControllerTests.swift": {
+      "bytes": 67916,
+      "sha256": "387ea9564e7b8f84d223cb57bde8ebf2eebeff247c5f30b9e5288ccfc40bbb7e"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMusicFocusRingTests.swift": {
+      "bytes": 14736,
+      "sha256": "c9d0eccacd42e8dff3460d07ec977ede39eb88217ff8d235c30215ef73dec84e"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMusicLayoutTests.swift": {
+      "bytes": 25666,
+      "sha256": "79dca7d02d9efd7a2f33efd701ee28bd1e321ffb1bb4b0b62e83c6634014f356"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMusicSheetVanishTests.swift": {
+      "bytes": 17508,
+      "sha256": "3c8f823737ee3413942c85efe30c4abf6c37d20de943d8a8cad7cfd963e8777b"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashMusicTests.swift": {
+      "bytes": 5549,
+      "sha256": "0d973dda8f6ffcc9a37c1a20f03b7234a781670c72ddfb28c491da5f2b8c13bd"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashPathSVGTests.swift": {
+      "bytes": 12807,
+      "sha256": "4568c17d5ca82e1d7ae799fc9be1295a461f3304ef66e774b4cf771a55279825"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashSVGExporterTests.swift": {
+      "bytes": 14008,
+      "sha256": "6fe377624075bb1fb7783a5b2bcc5a7be7ea9ad897a30800c3523b3a207f5ef1"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashSafetyRulesTests.swift": {
+      "bytes": 39921,
+      "sha256": "94eb15d229a666f005923df69b735be43fd057928cc6fd9c44afbd522926a250"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashSnapshotTests.swift": {
+      "bytes": 21406,
+      "sha256": "63ff16b47de7d1f6a4aad465255dfb3d5ebb978c6a6237e4a0b9e81f2d2521c2"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/DashUIControllerTests.swift": {
+      "bytes": 43679,
+      "sha256": "10e657783f47b4f500528feaaa75c81bacdcd0771737abbdf2339bfa2e5a9444"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/EncoderPlannerTests.swift": {
+      "bytes": 5384,
+      "sha256": "0016614b65b7086a99c15b80ad94558f67c9e5ca5d0d744e3f42bb5f6508fa96"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/.keep": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/golden_follow.json": {
+      "bytes": 237226,
+      "sha256": "f4ec55ad3e3f18836d13f4b97098a603a6f41fca11e5d2ba296505d59b36e738"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/golden_format.json": {
+      "bytes": 100656,
+      "sha256": "6bcd609297a5f186245aabfe278537bf0ffa4c6b3f263d5051f62d20dfb68998"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/golden_orchestrator.json": {
+      "bytes": 55888,
+      "sha256": "3866e06259043a9cf77a06f9d883f68ff692a772a46702d277220b515823ad99"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/golden_routers.json": {
+      "bytes": 35387,
+      "sha256": "448d843e40a0ab799f9ebb32ef84de82b45c893b44f54c28a0db2e59137f5971"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/golden_search.json": {
+      "bytes": 8947,
+      "sha256": "87d2ca8e9babb24d2568acdc741ed9d24680d914e64ae355db48578f588aa1ba"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/mixed_order.gpx": {
+      "bytes": 462,
+      "sha256": "7a462bf80333b7d4002cefe266a2109c6181ff808993600adb4a9f585d381c77"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/nominatim_search.json": {
+      "bytes": 628,
+      "sha256": "ba2f33bcdbde08d6f22ea8bef285641a9a8aae29b13ecea86117d1fddf0950ce"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/ors_error.json": {
+      "bytes": 101,
+      "sha256": "31017c11d86a33db97a7d825e468dbe9e6ca485064f276a6518d6a5cbe2ff503"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/ors_route.json": {
+      "bytes": 3668,
+      "sha256": "6b8f9dfa29a79ae8a385fb75341670c398152035f25dd647d4cdfb0a49d5a596"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/osrm_noroute.json": {
+      "bytes": 79,
+      "sha256": "bc24aac790670ee7fb8066e9d6da3b296b61b5678ecebca1729d12ce1a570857"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/osrm_reroute.json": {
+      "bytes": 1487,
+      "sha256": "770fa79fb13b61c7979f4fc78e1b6d0efd7e85ef552f0a7d5cd07d352fa2e185"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/osrm_route_alts.json": {
+      "bytes": 5427,
+      "sha256": "29921f47ca2b28677ceb532c5c43bfbc3f70f6dcef956eae0a68b28a4320a209"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/overpass_empty.json": {
+      "bytes": 32,
+      "sha256": "89b1308ba9ea75071f9d7a103e5fa7849a599f93e8b744edf27df99d4eef9f5d"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/overpass_fuel.json": {
+      "bytes": 943,
+      "sha256": "6c6549a1aa6c94837171e2e6072feb11f659d991393e61143527496c2bacec1a"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/overpass_maxspeed.json": {
+      "bytes": 180,
+      "sha256": "81c1d8f91d945f967c2d8547ec72d94a014704edadcd1268ee6d1a522279a3af"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/parser_vector.gpx": {
+      "bytes": 265,
+      "sha256": "1312346189635136a34269abdcdf238d7e9aa87241a0d789605e4256eb7bccb1"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/photon_general.json": {
+      "bytes": 1680,
+      "sha256": "e9717e0dbdcfa5d6251d3730dd5a7167d5fac3d22b03ba9f1f0a52f9e268e674"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/photon_settlements.json": {
+      "bytes": 709,
+      "sha256": "f914116a9e9aa1593d815343780671e1f9c83e1e3744573783264c35b1e6d5f7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/route_only.gpx": {
+      "bytes": 305,
+      "sha256": "416d6c208ada3fa8c9e41a72aca2bd879263287ad37371261b5faa2108c04df0"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/sample_track.gpx": {
+      "bytes": 6219,
+      "sha256": "42a495536c3110d56a5b7fa7fccfdb2f8bddd927d42ec434b8c6dd7c5d907cfc"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/valhalla_circuit.json": {
+      "bytes": 1739,
+      "sha256": "7cbdd450f6e179e40ce93f6e858538ac8827fdc1547ef3ceb433d20e5348de0f"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Fixtures/nav/valhalla_route.json": {
+      "bytes": 2377,
+      "sha256": "82810cfdbb9bc0039ccf3703e29d51782829956234126f8c460d2586cd1f0a04"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/GarageTests.swift": {
+      "bytes": 12318,
+      "sha256": "254f9a2ff26703e36cec509405359c2c358e03cfa02d52c82d3624b83b8ae929"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/GpxParserWriterTests.swift": {
+      "bytes": 5731,
+      "sha256": "0ce51965ccce2f5b774c744d339fc7c221041a747b6378de5fcd432c50715750"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/H264StreamCheckTests.swift": {
+      "bytes": 18790,
+      "sha256": "29a8d8bbd2f973cd5e2b0de9b19e3e8c4fa067bcc724b82fd0205c5d53a66f17"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/HTTP1CodecTests.swift": {
+      "bytes": 10956,
+      "sha256": "f82e7dcc7eb1de8110425eba46362ed356b55e6eb014a7869a873bec0c888d57"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/HandlebarEngineTests.swift": {
+      "bytes": 17030,
+      "sha256": "447861148338eb61833107f0226b751e078ce88e1fc013f4cc880d17d2dd7042"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/HandlebarPresetTests.swift": {
+      "bytes": 5552,
+      "sha256": "3873d2a7d4ddffec4be09538ae1240ef1c12ab2b163d5cb3d646bf7983b103d7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/JSONNestingLimitTests.swift": {
+      "bytes": 4139,
+      "sha256": "ab78d73116d5d65930e44fed02f05bdf027dbf2c103c7d4b23d7ad9d3076f421"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LapTimerTests.swift": {
+      "bytes": 5312,
+      "sha256": "0c264ba10e5422a6f5f6cc2124bb38dc9a0a32be1386015647d18157cab2a079"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkEndToEndTests.swift": {
+      "bytes": 42335,
+      "sha256": "b3cde10308f5cff8828c922a863c69ac90904b15f1309e0e4bec619592c6559b"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkFieldFollowUpTests.swift": {
+      "bytes": 13866,
+      "sha256": "75deaee11d9a363e8b011c377c4f8624d8551d334f144a475b5ace6059842e4a"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkHandlerTests.swift": {
+      "bytes": 20917,
+      "sha256": "5d7acd9dc841f649ba79fb75dd22712977c7f9d82f5f9f3be588ba19d2ddd456"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkNetworkingTests.swift": {
+      "bytes": 16883,
+      "sha256": "f0e19b553ed4cde5200504506c0df081d4bc87636e3d00c0a6c820ba13cfff76"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/LinkPOSIXTransportTests.swift": {
+      "bytes": 38963,
+      "sha256": "abbefb623d17dd61249aea3d86994125beed9bc3368b9cd4572416e67d8c4036"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/MapTileSourceTests.swift": {
+      "bytes": 5777,
+      "sha256": "e5e5e13ded06d24b4b2ff6606ee80af505a7fa25ab53f56ca671e31365e2f54a"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/MirrorRelayProtocolTests.swift": {
+      "bytes": 10959,
+      "sha256": "3a26cb112c0f7371889ed4b54bdbf44f15776667a5c5846fc6a6fa18be7257e5"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/NavCoreUtilityTests.swift": {
+      "bytes": 8350,
+      "sha256": "dafe1980d94fdbcbf9d1b9515ef404b790b7b385b416cf5b30c141aee643972e"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/NavFormatTests.swift": {
+      "bytes": 14780,
+      "sha256": "55c9903f53a5594c0989035a48aad562d73a23c21b0ae21725c38deb4026ca85"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/NavSessionActionTests.swift": {
+      "bytes": 22268,
+      "sha256": "cbe88a23bfe835cfb41417a8446b7f0f6417b618359e94c9fafc769145d785b7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/NavSessionFlowTests.swift": {
+      "bytes": 18727,
+      "sha256": "cb68ceb18f951277152ea2002a5ac5a5671f9c0ae3d387635e7bd8a8d0e1a57a"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/NavTestSupport.swift": {
+      "bytes": 7955,
+      "sha256": "6042f17e91ae2b1570e923726b6aa22bdeff75be46ae6b3acd065a514b509cf0"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/PlacesStoreTests.swift": {
+      "bytes": 11900,
+      "sha256": "37f7fec9f66e0d1556bb1755ed6d539c492095851737e0483a03d69612aa0979"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProblemReportGoldenTests.swift": {
+      "bytes": 3108,
+      "sha256": "7fbd99e9c0e0cda9c46b49c23621ed66a495bbf9186e2fb6e9ac801921d95c32"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProblemReportTests.swift": {
+      "bytes": 4358,
+      "sha256": "0454237eff60e11afcc7eac326961ce950f918934305005c617c1692cb637b02"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProcessCPUMeterTests.swift": {
+      "bytes": 4654,
+      "sha256": "7c04bc9274963de5c064131df54e1b28a4cc8b128e12992debff00251222dae7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProfileGoldenTests.swift": {
+      "bytes": 46524,
+      "sha256": "35cfb081076b202207e59cd60f0115ca808d7f2ed66bd4d2dce9f9cdae8c47cc"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProfileSelectionTests.swift": {
+      "bytes": 19028,
+      "sha256": "e10a5982d064516a2499d717a9eff04caf12f06336395d47854fe589b45ee985"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProtocolClientInfoTests.swift": {
+      "bytes": 15494,
+      "sha256": "0efdc494d2ca4a9959f689350f07167e360b604a77a87c9a436eca1105e3253e"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProtocolMediaTests.swift": {
+      "bytes": 9318,
+      "sha256": "22b42a70ee7f2527bae28ffa240838bf1e8b90d2cf2af2804f4561b59518ed27"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/ProtocolPxcFrameTests.swift": {
+      "bytes": 11534,
+      "sha256": "0a3b65205eb4aa3928e59e984ff05c200b34353d56bec21e2e1ed12a0a54098e"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/QRGoldenTests.swift": {
+      "bytes": 20249,
+      "sha256": "6c73fd99f553b7da80310867f00c9f5fcf27f6078082735d3f2a8a5c0ab634f2"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/QRJvmTextTests.swift": {
+      "bytes": 6392,
+      "sha256": "1efd1a276d8d033e9cee260a5eb3c9a145eadfe407d73ac80bcfb9250f196572"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/QRParserTests.swift": {
+      "bytes": 20693,
+      "sha256": "e71096716b28980c78ecf669249f22c91deae3e32f74b9ea89404d69c56103d7"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/RSASignerTests.swift": {
+      "bytes": 12681,
+      "sha256": "8fe796ebcead1357570ec52a48de96bef77b110b7bb6c1fad18d2ffc335373a9"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/RedactorGoldenTests.swift": {
+      "bytes": 2206,
+      "sha256": "ab87b45146e2a3bc98d4cc8869f837c8936aab867a4b0310f1d33e0017bdf8d5"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/RedactorTests.swift": {
+      "bytes": 9093,
+      "sha256": "db42f2419fddae2096f7b86f3621672824ccf5f58b3b4d94edd5f38089e1d99e"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/RouteFollowerTests.swift": {
+      "bytes": 22070,
+      "sha256": "1619dfecbe70c9337c5b7acca7be96b06cb69e653bc53f03f2e715c9920dbe1f"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/RouteOrchestratorTests.swift": {
+      "bytes": 16097,
+      "sha256": "ed15dd8f302161ecaa19d80d6ed89c1d10eb960e4543ef55ef334548d5ad7839"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/RouterClientsTests.swift": {
+      "bytes": 22691,
+      "sha256": "7a2fecad6ed2508b6effd7d8501806147caff66cc9cf09f5e482378bfd27dbe1"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/SearchPlaceTests.swift": {
+      "bytes": 15685,
+      "sha256": "e9ad321dad7d50914c42e08d52169c4d15275f3cf28980dca088b17c01829f4d"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/SettingsBackupTests.swift": {
+      "bytes": 16125,
+      "sha256": "50d5698531bd1210aedc44f759502f6619b34d95056deb50c761a9c89ac6c153"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/SettingsJavaNumberGoldenTests.swift": {
+      "bytes": 70075,
+      "sha256": "99a7b20d8bca83ba06d220f845b42cbaea7e742451b99a271499227f54ff7f0d"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/SettingsOrgJSONTests.swift": {
+      "bytes": 11891,
+      "sha256": "d3c5d28a831369329ff1f26bbc5af38c93c4add34e266787cc4994949d325e48"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/SettingsStoreTests.swift": {
+      "bytes": 17696,
+      "sha256": "7cad896d0f44939ddb0eaf03ebebaf1169a768874eafd0c2cfb79abc99ee7f5f"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/SunPositionTests.swift": {
+      "bytes": 8171,
+      "sha256": "83b7985e8602598521d7d0a2db18b281450c2314247c9cd9253a3908cf21cfc8"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Support/H264TestBits.swift": {
+      "bytes": 12396,
+      "sha256": "ef5bfce0f39cda6b038fe112c9e120bd1c81ba5e09f85b1aa2aa5cb270c5667a"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Support/LinkFakeDash.swift": {
+      "bytes": 10146,
+      "sha256": "1c56cbd1a5760b68984b14b8255ff17d9cc4f3ae5fe7424275c1947ca1d385d4"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Support/LinkMemoryTransport.swift": {
+      "bytes": 15395,
+      "sha256": "56ddb0431a6dc5b24d0ffdc219248dee7cda2501a75a7039fa6add83394ad8c9"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/Support/LinkTestDoubles.swift": {
+      "bytes": 8610,
+      "sha256": "f00e044149a72a3fa2dbd524d11739a414b45455b0e732938d3da95e5fc13135"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/TouchGhostFilterTests.swift": {
+      "bytes": 12699,
+      "sha256": "7dbd0c958e2529ac4118378bd57bbb23a0c65dc86b07c502bf47edc7aa2281de"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/TripFormatTests.swift": {
+      "bytes": 12007,
+      "sha256": "222d0cef20e1be2d4bea8888cbac14933ef2904120c940e4696eb97288f5935f"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/TripGoldenTests.swift": {
+      "bytes": 19406,
+      "sha256": "0166451b18c5e88dde82914409e31e5cbbfbe975f4a5398940b85ef4dd8e92ce"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/TripRecorderTests.swift": {
+      "bytes": 10617,
+      "sha256": "250fc367b6cfd7d7f5b3fc208847af9881d3354a859b0dd6730d68609df3497b"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/VideoCoreTests.swift": {
+      "bytes": 4928,
+      "sha256": "b09cafd70ba880a2b41bb3cb51987f476e4865afb631330fb1e7d58a03270322"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/VideoI420Tests.swift": {
+      "bytes": 8214,
+      "sha256": "48363ad5cc366a5a9ae82b446f90b11b51d4a30ae3e25916deec8057beeb4e15"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/VideoSPSTests.swift": {
+      "bytes": 23686,
+      "sha256": "742635785efa16de1b3706c3d3cdde73f70418663a497675ac5224447135f627"
+    },
+    "Vendor/OpenCfMotoKit/Tests/OpenCfMotoCoreTests/VoicePlannerTests.swift": {
+      "bytes": 11888,
+      "sha256": "cecdf8b7e68d7464c09d8cb8370efdf3d7e250615f7ee3cb966ba51256aa9acd"
+    },
+    "android/.gitattributes": {
+      "bytes": 45,
+      "sha256": "3d3087cfeb80ea8c01918fa9891c45dfccbc2513358f3fd62b74814c09ddf473"
+    },
+    "android/.gitignore": {
+      "bytes": 326,
+      "sha256": "29caf90abdf91b277533584bfb7c234de64b9690ee862d0b0b00520c50fcb0ba"
+    },
+    "android/README.en.md": {
+      "bytes": 23151,
+      "sha256": "b415c787daf0daa77ee1a24b2e161a1f918c1e7a40fd1a5b3e7b44959dbe67b5"
+    },
+    "android/README.md": {
+      "bytes": 27374,
+      "sha256": "a5562e2445f9f2372673f9341192b35ebd8081aba82a4f94fd871e5a252c3975"
+    },
+    "android/THIRD_PARTY_NOTICES.md": {
+      "bytes": 4078,
+      "sha256": "16026de01dfbcf5cd182e2375d314458741671cd9395da864212f3cebfac654e"
+    },
+    "android/app/.gitignore": {
+      "bytes": 6,
+      "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+    },
+    "android/app/build.gradle.kts": {
+      "bytes": 2250,
+      "sha256": "da2699640e7b48b6bfe19d9b0a3ad3dd333ea7552127cc3bba8c3b461f4e2bf2"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/CarLifeAudioTest.kt": {
+      "bytes": 4698,
+      "sha256": "f980ae1e08a6b1d0bf0b092c1a670f7e7be835e367e9dcaba80a804a511d6178"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/CycloneSessionTest.kt": {
+      "bytes": 14172,
+      "sha256": "be92b12b08b1c174a4cfe6ee83f852e295e6ad832df440c83fb35e2a096dd643"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/DashboardVideoTest.kt": {
+      "bytes": 11638,
+      "sha256": "611980d3b2c144aec8f5b3b3a023a1878f3b6540f391e266430aa6c512959249"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/DiagnosticClipboardTest.kt": {
+      "bytes": 1993,
+      "sha256": "4c764b994ea0512d4700d51e1f60e8712ea03cfad7ebb4d2dd69d2ce19726c8b"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/EryaSessionTest.kt": {
+      "bytes": 4394,
+      "sha256": "1828265ecaf6d33469aa59b7359bb724cc9430297d0376e8cc7f7cc08e34ca4d"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/ExampleInstrumentedTest.kt": {
+      "bytes": 672,
+      "sha256": "170927e83bbdee7aa0bc8efec3dadfc054f501a89775ccc4efffcd43a1bd0e44"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/InstrumentDecoderTest.kt": {
+      "bytes": 4001,
+      "sha256": "15a17df411a1347ec974f360a8c4c7c76a0d3bf2f0572bae96c456fdeecc1f42"
+    },
+    "android/app/src/androidTest/java/com/example/carwithin/ZxmotoSessionTest.kt": {
+      "bytes": 3906,
+      "sha256": "41fc63490050284be17476610cc81c7e452497660c4dcc56777d518404f5e57a"
+    },
+    "android/app/src/main/AndroidManifest.xml": {
+      "bytes": 4728,
+      "sha256": "c8fa643c6556ec8b351ddc1338a791ca166279d444aa6977dede371f4c814064"
+    },
+    "android/app/src/main/assets/licenses/BouncyCastle-LICENSE.txt": {
+      "bytes": 1120,
+      "sha256": "89e61e44dcdd5bf128446fcdb8b2adf41d597d5c5a3de25e91c0b682af710ed8"
+    },
+    "android/app/src/main/assets/licenses/CarNine-LICENSE.txt": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "android/app/src/main/assets/licenses/CarNine-NOTICE.txt": {
+      "bytes": 956,
+      "sha256": "6f0d8460610463b1ccac88a5cb16340126cbef0f36164675fbea23dac1427385"
+    },
+    "android/app/src/main/assets/licenses/DL-BMS-LICENSE.txt": {
+      "bytes": 13289,
+      "sha256": "a5422cd0490cd87fa6e64ff5f41a2e4f8534d072895ec68ce93c091d29ca4689"
+    },
+    "android/app/src/main/assets/licenses/KCP-LICENSE.txt": {
+      "bytes": 1090,
+      "sha256": "6587fd02a924b97dbd6758b0573ddec056fb494a84f3709c5aaa33ce1f7f029c"
+    },
+    "android/app/src/main/assets/licenses/KoveMirror-MIT.txt": {
+      "bytes": 1062,
+      "sha256": "fe96e8bb73bbdf153ec65abb7c68122b0b6839405e7299ed578d5650bf386231"
+    },
+    "android/app/src/main/assets/licenses/ZXing-LICENSE.txt": {
+      "bytes": 13320,
+      "sha256": "3f62881f0566227a24b12e5a754cc79f39aaa94883038e95c94812e1f50af42f"
+    },
+    "android/app/src/main/assets/supporters.json": {
+      "bytes": 29521,
+      "sha256": "c199e242b40c15d06188032b102d3a9b9e5a1d41b159de371eed1c09639800ee"
+    },
+    "android/app/src/main/java/com/example/carwithin/AdaptiveCanvas.kt": {
+      "bytes": 3503,
+      "sha256": "ad91b8d63523fd77691352fc8122b45f85a717eed7051af1dbc5adf79b329c09"
+    },
+    "android/app/src/main/java/com/example/carwithin/AmapDock.kt": {
+      "bytes": 808,
+      "sha256": "50636ccb001eef466551f86d3bc66ed5c4e156c8d6241a7b33e21357ba548a52"
+    },
+    "android/app/src/main/java/com/example/carwithin/AndroidReleaseDetails.kt": {
+      "bytes": 16333,
+      "sha256": "43022463d87555a365a6754d773f4e101c21320a9483bbeb8e2b6751bfa59a33"
+    },
+    "android/app/src/main/java/com/example/carwithin/AndroidUpdates.kt": {
+      "bytes": 8987,
+      "sha256": "e5694c7181daa4bb0f1a1448ab22952422b705cb1d84009b3f80bdc2351e8b5f"
+    },
+    "android/app/src/main/java/com/example/carwithin/Avc.java": {
+      "bytes": 2248,
+      "sha256": "ad4de2b9f7d3ab5a91957e275d8a2d6c6a7eb16c36dcdb8f0b12594ee26eed21"
+    },
+    "android/app/src/main/java/com/example/carwithin/BatteryCard.kt": {
+      "bytes": 9663,
+      "sha256": "8257186505cf6b88ba8841b485ed61e24b8f2c191c88bb653789f3665cade698"
+    },
+    "android/app/src/main/java/com/example/carwithin/BatteryCardSettings.kt": {
+      "bytes": 18925,
+      "sha256": "be2f684b579452278ed77b160157887f2f824d88a87374583e170313e4d73496"
+    },
+    "android/app/src/main/java/com/example/carwithin/BatteryRideHistory.kt": {
+      "bytes": 6921,
+      "sha256": "1e21b7f2878c51d6fc5eae8733c5326f62f60fd53bcf90c8a3585b8f6bf9524d"
+    },
+    "android/app/src/main/java/com/example/carwithin/BatterySettingsContent.kt": {
+      "bytes": 15409,
+      "sha256": "b52b793c7c20f68a02c38f114d24944cbd90220d2c4a7d359a0234742d2fc7a4"
+    },
+    "android/app/src/main/java/com/example/carwithin/BmsBattery.kt": {
+      "bytes": 27914,
+      "sha256": "0f05449f8a045157ae8ba93b347d25c130d51904373070e6a7edaa8f57ab4fdf"
+    },
+    "android/app/src/main/java/com/example/carwithin/BmsDlProtocol.kt": {
+      "bytes": 6895,
+      "sha256": "3de814e7989942bb9e0493ca4a41b1db4d3dedab630ab9bedcd18d8ffe74ce7e"
+    },
+    "android/app/src/main/java/com/example/carwithin/BmsJbdSession.kt": {
+      "bytes": 5585,
+      "sha256": "1806beffd9f7a7e16659064a805787b0fe7b9cc5e773ea97018dcd7176625f37"
+    },
+    "android/app/src/main/java/com/example/carwithin/BmsMeterProtocols.kt": {
+      "bytes": 14234,
+      "sha256": "8aacff923badd934dc21a843aa81e219c0375d4455c187fd01bd0dd8b6383c30"
+    },
+    "android/app/src/main/java/com/example/carwithin/BrowserMp4.kt": {
+      "bytes": 6364,
+      "sha256": "2a87fdca8957129de778e9889c2b481e0df2fae816066ce7a326b0843207a709"
+    },
+    "android/app/src/main/java/com/example/carwithin/BrowserPreset.kt": {
+      "bytes": 2154,
+      "sha256": "7e401140caa4f9f1cb1f2d476d2085a9fbc4a5faeb94e6e255b1252ca7ca77b2"
+    },
+    "android/app/src/main/java/com/example/carwithin/CarDisplay.kt": {
+      "bytes": 1565,
+      "sha256": "4f70474e22c2d4af453ca34279f5bc5636b904411b37ab712a709aa28d462323"
+    },
+    "android/app/src/main/java/com/example/carwithin/CarLifeAudio.kt": {
+      "bytes": 15778,
+      "sha256": "6683c6dc8da4c6c2fda37f601d1441722b58ac3ed0661ff19f8a07963e8b08ba"
+    },
+    "android/app/src/main/java/com/example/carwithin/CarLifeShortcutActivity.kt": {
+      "bytes": 3218,
+      "sha256": "f5cfd934d8266c81b0c31c95a62be4d77b6e6bc16f4a94c3f3bb0473246e294e"
+    },
+    "android/app/src/main/java/com/example/carwithin/ConnectionGuide.kt": {
+      "bytes": 10862,
+      "sha256": "d07e3ab101db91bbe64ffdbb6df3cc39247db95623c4cbfd63ec2879c17aaa7a"
+    },
+    "android/app/src/main/java/com/example/carwithin/DeclaredOutput.kt": {
+      "bytes": 9507,
+      "sha256": "1f69f9d6c86a15e3ac91a5f1e258f0384015e31c416c562d44cf251f41fc0d7a"
+    },
+    "android/app/src/main/java/com/example/carwithin/DeviceCatalog.java": {
+      "bytes": 2769,
+      "sha256": "214c389f50f5d630ab2a84fb2dc2943e7fb0a1a8929ae56dee9795789c2ec8d1"
+    },
+    "android/app/src/main/java/com/example/carwithin/DiagnosticLog.kt": {
+      "bytes": 2193,
+      "sha256": "e1ae2f71fd3fee0604707f91d5703c3d3c868c0310760184d47e9086b5a2f539"
+    },
+    "android/app/src/main/java/com/example/carwithin/EasyConnBleLink.kt": {
+      "bytes": 31203,
+      "sha256": "ead0570f622632a240d7621bf070bd746aa8aa4a9c43d648de879df838fae9eb"
+    },
+    "android/app/src/main/java/com/example/carwithin/EasyConnBleProtocol.kt": {
+      "bytes": 5714,
+      "sha256": "05d186a656c08dffe79e414339acab7e8df95d1a28a9fa0105c699bfbc22b21c"
+    },
+    "android/app/src/main/java/com/example/carwithin/EasyConnDiscovery.kt": {
+      "bytes": 3398,
+      "sha256": "3d81662f20bf218cd6b48e2e613293233153283ee84a1af2abc6225bfaf05bbd"
+    },
+    "android/app/src/main/java/com/example/carwithin/EryaConnection.java": {
+      "bytes": 10974,
+      "sha256": "2750cb77f3b5e8ced222097519bbc0dfbdb2e138568910f5c63860c1c8c173af"
+    },
+    "android/app/src/main/java/com/example/carwithin/EryaPorts.kt": {
+      "bytes": 2344,
+      "sha256": "40d358dc1d277ad7151fdeb2c8c2279f15999c9e116097c92e9e16500faea69d"
+    },
+    "android/app/src/main/java/com/example/carwithin/FramePacing.java": {
+      "bytes": 1301,
+      "sha256": "538577fc13978c7f79fd67d81f92a5f37092bad1e54ae13e5fbf1d87ea0ad6c1"
+    },
+    "android/app/src/main/java/com/example/carwithin/GpuEncoderSurface.java": {
+      "bytes": 6595,
+      "sha256": "ccd8e179e621a753fca929f3b4f67391359b06c5b384e62acd4d067b4c2b5e29"
+    },
+    "android/app/src/main/java/com/example/carwithin/GroupLease.kt": {
+      "bytes": 1797,
+      "sha256": "c99c35bf804b6d6990109e975e838617a34995021400acf3ba4071c1aa2b8a6f"
+    },
+    "android/app/src/main/java/com/example/carwithin/HomeInstrument.kt": {
+      "bytes": 10095,
+      "sha256": "64ea979bfcd4ffffc7261bf5e48940eaa70f283871c7e914c36533dbfadf5826"
+    },
+    "android/app/src/main/java/com/example/carwithin/HonorStartup.kt": {
+      "bytes": 2259,
+      "sha256": "528686ab70d9e78df4072c76566e926cab900723aefe77d4ba5147088981a701"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentDiscovery.kt": {
+      "bytes": 5073,
+      "sha256": "efa98ab403f1f8bd296efa17573567eab4c4446e078d0036231b75fafee01525"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentHotspot.kt": {
+      "bytes": 7903,
+      "sha256": "446def7797e0f43044fc935e8f5d5b52a689afdeb17c7a3d2f08c83f4639d131"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentInput.kt": {
+      "bytes": 4261,
+      "sha256": "4e8d891ebb55be1a180c8a47aac555b687bc20e7d1d2ec8958512df09bfb8823"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentOutput.kt": {
+      "bytes": 23774,
+      "sha256": "3765777ec52f2a7dc5b1194b1e2871f073e64318b03189e93dc0cb127da5a46f"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentProbe.kt": {
+      "bytes": 4223,
+      "sha256": "7778d52d92dfcf802590ed793dfe4ec3c87dd9fb3acf2f74b42bc17aa3261f3a"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentQr.kt": {
+      "bytes": 4102,
+      "sha256": "b98e744a9bead50ddaf5cb08c80bc10e9bea70e5958d351955fa7fa03e28fb0d"
+    },
+    "android/app/src/main/java/com/example/carwithin/InstrumentQrDialog.kt": {
+      "bytes": 6447,
+      "sha256": "05510dc46f9a63696db6517a8e87971e1caf742feefc4c9c6ad91e9e10369d83"
+    },
+    "android/app/src/main/java/com/example/carwithin/Kcp.java": {
+      "bytes": 17497,
+      "sha256": "b9975176c81ff2a1d197858f079857dcd3529cbe7182750c8124dcf656b5ee02"
+    },
+    "android/app/src/main/java/com/example/carwithin/Kove450RRConnection.java": {
+      "bytes": 8764,
+      "sha256": "208aad0aeb4a26c6622dad0c7773910e2bc1d511334b47150eab690d94affc48"
+    },
+    "android/app/src/main/java/com/example/carwithin/LanPreviewServer.kt": {
+      "bytes": 23483,
+      "sha256": "02ad925a542f86c6abbf02535073308922b212ad4e53fdfe23b86838133ca4b4"
+    },
+    "android/app/src/main/java/com/example/carwithin/LegacyPulls.java": {
+      "bytes": 2281,
+      "sha256": "d80ffb3b454038a7d1bab05404b169a434353f5f57ff0fd1a96deaf769ec945d"
+    },
+    "android/app/src/main/java/com/example/carwithin/LocalCarLifeHost.kt": {
+      "bytes": 5860,
+      "sha256": "b44a63cc798e429d7248ecc27339d0380a24f092f6da1ab13b4c085352f5d54d"
+    },
+    "android/app/src/main/java/com/example/carwithin/LogActions.kt": {
+      "bytes": 4198,
+      "sha256": "836118279e36fd4228ddcbe36da50e2d12de245555ca672c9dccfb677ca5b8ec"
+    },
+    "android/app/src/main/java/com/example/carwithin/MainActivity.kt": {
+      "bytes": 191211,
+      "sha256": "4db211ef8cd1c8bbf513219c6ec111d6e8dd4bdb400b765b1bb5ab5889765de2"
+    },
+    "android/app/src/main/java/com/example/carwithin/MediaSupply.kt": {
+      "bytes": 1728,
+      "sha256": "df35b3fe60070f9f0decb10b4a7de9a4ba0f40aec4dec4614b51d5845280c9d9"
+    },
+    "android/app/src/main/java/com/example/carwithin/MirrorSession.java": {
+      "bytes": 60886,
+      "sha256": "7d561d0b4b70f0fc670a55e21499b18c4ace3a5a4e1b53882b1e2965e67e18aa"
+    },
+    "android/app/src/main/java/com/example/carwithin/NearbyDevices.kt": {
+      "bytes": 11940,
+      "sha256": "e6348c5577b5aa90858728143cdce7be2cc9e79d32b0e3316095b41442c2506a"
+    },
+    "android/app/src/main/java/com/example/carwithin/NinebotBleProtocol.kt": {
+      "bytes": 7879,
+      "sha256": "cb17c06eea6c2916e44a9068ffa29beeb5fcd0ab5f5d088fa844e1d0d25272a3"
+    },
+    "android/app/src/main/java/com/example/carwithin/NinebotJpegHeartbeat.java": {
+      "bytes": 984,
+      "sha256": "fa417e71ccddb6ae9cade9cf0366d6c61e7f26ca4d95bd74c295ceee92b1fa7c"
+    },
+    "android/app/src/main/java/com/example/carwithin/NinebotJpegProtocol.java": {
+      "bytes": 2338,
+      "sha256": "54c80d19ed33f7c63b6bb81c7ac9f57b7c389eeeec20143d27c93e4cb7785ca1"
+    },
+    "android/app/src/main/java/com/example/carwithin/NinebotProtocol.java": {
+      "bytes": 2856,
+      "sha256": "3a22d40458c1c7ed2392eee17ebb69d3b8425283b085316460f4681a66b08012"
+    },
+    "android/app/src/main/java/com/example/carwithin/NinebotQuality.java": {
+      "bytes": 1667,
+      "sha256": "83240005e49637d6738bf32db69031354d979a2d08155c116ce55b960a5d80fc"
+    },
+    "android/app/src/main/java/com/example/carwithin/NinebotVehicleBle.kt": {
+      "bytes": 29480,
+      "sha256": "a0e475a6de8d7809cbf95dda1edf1214b2b83091e247a3dadd04a5a24ad142f4"
+    },
+    "android/app/src/main/java/com/example/carwithin/NiuConnection.java": {
+      "bytes": 4263,
+      "sha256": "a2c7252c7ec2a38d30b7b42b914d238c75efcda9aca284dc26123537724c8d3b"
+    },
+    "android/app/src/main/java/com/example/carwithin/OutputDisplayArea.kt": {
+      "bytes": 4843,
+      "sha256": "8a6fcbe209dc6867a5dcd2de1c80bf85087addf4248df9f4b560f39df8b1a6b0"
+    },
+    "android/app/src/main/java/com/example/carwithin/P2pController.java": {
+      "bytes": 13763,
+      "sha256": "9c852b7107a73a9c3d9346cb28cd6db81e10c14f70897fc44c174e3d67ae5b29"
+    },
+    "android/app/src/main/java/com/example/carwithin/PreviewHost.kt": {
+      "bytes": 5881,
+      "sha256": "24bb393394830b72874688af47de66a51e78ace37fcc6c9aaa03cb6ea21b4f85"
+    },
+    "android/app/src/main/java/com/example/carwithin/ProfileApController.kt": {
+      "bytes": 8783,
+      "sha256": "558a1bef4149c0d66c900eeadfd39f9086db863d4335496c2548f2e6efcca741"
+    },
+    "android/app/src/main/java/com/example/carwithin/ProfileWifi.kt": {
+      "bytes": 6746,
+      "sha256": "3cf637d548ea1efa477debb6900aebfc585fc1657a3e73aa05994a7057be6480"
+    },
+    "android/app/src/main/java/com/example/carwithin/ProjectionControls.kt": {
+      "bytes": 12251,
+      "sha256": "56cf9c618770686a0d1bd17197ce74d276a7a07cc46adb875d43f6e9ef1f645f"
+    },
+    "android/app/src/main/java/com/example/carwithin/ProjectionDiagnostics.kt": {
+      "bytes": 4951,
+      "sha256": "41eefbd89e56c2e51dc40adca569fd6cc0c9717b1f9f0b3ce75eec573a1f8950"
+    },
+    "android/app/src/main/java/com/example/carwithin/ProjectionService.kt": {
+      "bytes": 125835,
+      "sha256": "6299d5e13c3f3670c308ca1d05bfdf8445528961703c0a6dbd2761ed3042a3c5"
+    },
+    "android/app/src/main/java/com/example/carwithin/ProjectionTargetPicker.kt": {
+      "bytes": 9472,
+      "sha256": "287699c53b3449fd6ef1b59e29f250c6848356fd2248dd75bff6af8d9096174a"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcDashboardWait.kt": {
+      "bytes": 2910,
+      "sha256": "ca09c2f6c6f474039ed6f096ad9761276b773e434edb1f2df5cc93206ac6fcd0"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcIdentity.kt": {
+      "bytes": 4334,
+      "sha256": "b004d987e414b1ea5f0c73ba7be38ae1d551ba8b16cc9fdb35bb6b52a976a860"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcLog.kt": {
+      "bytes": 614,
+      "sha256": "ab41e3135845f6428f7f64120d44f51690b6bfcdc79bafb45900e52f434c6202"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcLogSampler.kt": {
+      "bytes": 3050,
+      "sha256": "ea645c31ab2300f14147da39cab1b7c72561fe2dc3f8bcf6b50ba4e6dad5c125"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcNegotiatedGeometry.kt": {
+      "bytes": 1705,
+      "sha256": "b1009c6bedfe51855e6119f921ea527d1a10d3b960c1501a3bce128986d32c14"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcProbePacer.kt": {
+      "bytes": 899,
+      "sha256": "57e1e609c0425bf4aa8773841ca8226b73c0ef06534d409da378e3feef1724d8"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcProtocol.kt": {
+      "bytes": 9257,
+      "sha256": "9e3d03cc154bc10e950d27408e5f4a4bcbd81f34e531064547331b7d19bd7186"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcServer.kt": {
+      "bytes": 3624,
+      "sha256": "cf5be200ba79ae81656deb9b17f3e6fe56d648c531b7d51e257364a0400d82e7"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcSession.kt": {
+      "bytes": 36522,
+      "sha256": "1ae2fc1f1366833b1acf58183b32344aec886db969a40868c84ea94d9340b8e0"
+    },
+    "android/app/src/main/java/com/example/carwithin/PxcTrace.kt": {
+      "bytes": 2436,
+      "sha256": "79164d62d585e5b4bbb5a0aaddd66eb2fd2e1f342d57b68fcb05790e1a761512"
+    },
+    "android/app/src/main/java/com/example/carwithin/QuarkListing.kt": {
+      "bytes": 6582,
+      "sha256": "f928815c50a1da9f9dbf1058279950efd83586bf6dcb915cc65ad658fd90f318"
+    },
+    "android/app/src/main/java/com/example/carwithin/Rc401Hotspot.kt": {
+      "bytes": 3008,
+      "sha256": "c6f9cfd1ea96afd8c8647ea728d533cd588c6db660ec45018dcbcdf5759a0436"
+    },
+    "android/app/src/main/java/com/example/carwithin/ScanQr.kt": {
+      "bytes": 6823,
+      "sha256": "1edd4f3f35353fedb3c8e6762283c22a97e54f7b115f2885d181ce76ba0130de"
+    },
+    "android/app/src/main/java/com/example/carwithin/ShouquConnection.java": {
+      "bytes": 24717,
+      "sha256": "f50a5405c6e07502b95d3a71723e86bfafd3d7674b82a1f29a21012d1c7f991a"
+    },
+    "android/app/src/main/java/com/example/carwithin/StreamProfile.java": {
+      "bytes": 16655,
+      "sha256": "1ddd1b496e8e04d1122e13a48d46b9dc42e0ec63a7eea7b7985937364d7634e0"
+    },
+    "android/app/src/main/java/com/example/carwithin/SupportContent.kt": {
+      "bytes": 21023,
+      "sha256": "231d6987406546648c19ec1cc5afcfdec5b592f7e259c2c3bbb23882289cf988"
+    },
+    "android/app/src/main/java/com/example/carwithin/SupporterStore.kt": {
+      "bytes": 10863,
+      "sha256": "dca9e61870d2a2e4fdb789c6ff03ce1a34c4d921a52b019f230520b9e858194b"
+    },
+    "android/app/src/main/java/com/example/carwithin/SurfaceAvcDecoder.kt": {
+      "bytes": 3759,
+      "sha256": "ae50a47dd8e08d78f2f6176ba82af4fa4120982ba109ff869b3a30fe43ce0c88"
+    },
+    "android/app/src/main/java/com/example/carwithin/TailingConnection.java": {
+      "bytes": 54443,
+      "sha256": "5b4acdc792c67616e388cd9cc78836a1e353642a7047053bf1c4a543c1585ade"
+    },
+    "android/app/src/main/java/com/example/carwithin/TailingProtocol.java": {
+      "bytes": 3997,
+      "sha256": "4088b220929f67667ca52ade555c77abff9b532a65c0509c0d7731f651a2470e"
+    },
+    "android/app/src/main/java/com/example/carwithin/TailingSeven.java": {
+      "bytes": 6418,
+      "sha256": "b5865862a003a891192ed36c16e961ff0ac7386a025ffac5c105d97286bd2e9c"
+    },
+    "android/app/src/main/java/com/example/carwithin/Target.java": {
+      "bytes": 838,
+      "sha256": "3be02eb4097f95fe151cf999efbf0d27771c951efd6835fca32d301ec7c66ddc"
+    },
+    "android/app/src/main/java/com/example/carwithin/TestPattern.java": {
+      "bytes": 1304,
+      "sha256": "d3aed44830eb71a1697d345773913c9565f8e14dc1649e9d693f4e5f26f71556"
+    },
+    "android/app/src/main/java/com/example/carwithin/ThinkerRideBle.kt": {
+      "bytes": 19005,
+      "sha256": "dce13bc868b9c110c3f31fe04d182859af5b19a1dfc497310617e575ba1fc14c"
+    },
+    "android/app/src/main/java/com/example/carwithin/ThinkerRideConnection.java": {
+      "bytes": 9680,
+      "sha256": "0548a89c91a89f8d7de9998fcfaa21b6455d7d996e3d3cb2e02de01a606d9a82"
+    },
+    "android/app/src/main/java/com/example/carwithin/ThinkerRideProtocol.java": {
+      "bytes": 9091,
+      "sha256": "3f16714e87906b15e19f5a584e7eb253b6af117479a88fd069bbe6ccb37e2990"
+    },
+    "android/app/src/main/java/com/example/carwithin/TransportRecovery.kt": {
+      "bytes": 981,
+      "sha256": "823b50bcd20f0ed65a96fb1eb5d3164b56607cdb58ea7e3ecaea4d5e31914661"
+    },
+    "android/app/src/main/java/com/example/carwithin/TrialBoardSession.kt": {
+      "bytes": 5607,
+      "sha256": "56af30f900f2603e447f7abe7e814d15c4e27beb58c8c911f35a12a246c76b21"
+    },
+    "android/app/src/main/java/com/example/carwithin/UpdateFileProvider.kt": {
+      "bytes": 6273,
+      "sha256": "ca1bc3de6931dc0caf7cda967d7827d97cf8bd629b41596d650c2406dfa72ebc"
+    },
+    "android/app/src/main/java/com/example/carwithin/UpdateInstallDialog.kt": {
+      "bytes": 7068,
+      "sha256": "79ea718a2a082ee054f0e0044087fa0aa10bfe994a5967055e302c6c06bc2d3a"
+    },
+    "android/app/src/main/java/com/example/carwithin/VehicleProfile.kt": {
+      "bytes": 11813,
+      "sha256": "b08cd0b5cfca17cdcd46de5eed119594ffcb1ba09da93d32f6b28d66e9f0dcdf"
+    },
+    "android/app/src/main/java/com/example/carwithin/VehicleProfileDialog.kt": {
+      "bytes": 10798,
+      "sha256": "992ea9a96369e264592015fbea79d3f56c024b5d8bdd770fdc9f2578cd5bca14"
+    },
+    "android/app/src/main/java/com/example/carwithin/XiaohaBattery.kt": {
+      "bytes": 4578,
+      "sha256": "fb3241783bb9d72ff2468d39e030786d6f5955119cbeebc4c6815723c8258abb"
+    },
+    "android/app/src/main/java/com/example/carwithin/YunmoConnection.java": {
+      "bytes": 7102,
+      "sha256": "5f533f241b969c14ef7879fae059dffd92d7b5337867f8032ed7fad4a559c57a"
+    },
+    "android/app/src/main/java/com/example/carwithin/Zxmoto500rr.java": {
+      "bytes": 5056,
+      "sha256": "d14a7d698868ec00fd053f7070d7b241ee3a0e3ad1cece290b7995b0a655af8d"
+    },
+    "android/app/src/main/java/com/example/carwithin/ZxmotoConnection.java": {
+      "bytes": 7740,
+      "sha256": "68f0266c73034074a80baeb51554a7443efdc957d7bf653f80f087f6338516a5"
+    },
+    "android/app/src/main/java/com/example/carwithin/ui/theme/Color.kt": {
+      "bytes": 285,
+      "sha256": "02d296143ad97cb41e52d708cdcf6209302ee9bfc60fd3825f1271cae1456be3"
+    },
+    "android/app/src/main/java/com/example/carwithin/ui/theme/Theme.kt": {
+      "bytes": 1625,
+      "sha256": "2d7651dd2cf04faa83220939421b2fb4e3a7ace4924b35774712d20c626586e2"
+    },
+    "android/app/src/main/java/com/example/carwithin/ui/theme/Type.kt": {
+      "bytes": 990,
+      "sha256": "240ca675f76bda50590525008481a6e7472251cc1f4fb205bb0dacbe51ff652f"
+    },
+    "android/app/src/main/java/com/example/carwithin/vendor/carlife/CarLifeLink.java": {
+      "bytes": 48268,
+      "sha256": "5c3ff37b25f8cf4992dca436b078be83d90f8335f6ccef9513d58f34e1c7091a"
+    },
+    "android/app/src/main/java/com/example/carwithin/vendor/media/H264Decoder.java": {
+      "bytes": 16542,
+      "sha256": "bc83be16c41755bc8c02a3cc1b6de282ace60cd6cd189a882096c5f2a5afa22e"
+    },
+    "android/app/src/main/keepRules/rules.keep": {
+      "bytes": 418,
+      "sha256": "cd9f36ade2d8604e1b7cf24eff5b171f9c0816c0aa013ba7eb55be4fe2e1dac7"
+    },
+    "android/app/src/main/res/drawable-nodpi/carwithin_ios_icon.png": {
+      "bytes": 844863,
+      "sha256": "3292bcb7bd0e4ea3b832a9145e6d27915302383b767d4f4db346ef61abcd1248"
+    },
+    "android/app/src/main/res/drawable-nodpi/support_alipay.png": {
+      "bytes": 6149,
+      "sha256": "49aefebf502618e0addcad113e597cd92f1330d1ac088c79d764ee990332f6df"
+    },
+    "android/app/src/main/res/drawable-nodpi/support_wechat.png": {
+      "bytes": 184416,
+      "sha256": "b0a7fb609bd3ba66a1a4b2752e84f64a0152d16df878f7923f8c7735aac9b6f1"
+    },
+    "android/app/src/main/res/drawable/carwithin_launcher_art.xml": {
+      "bytes": 185,
+      "sha256": "a761240f79779904a4410f0467245012143b27372eced6c93f8ecd2e0a213f38"
+    },
+    "android/app/src/main/res/drawable/ic_copy_address.xml": {
+      "bytes": 339,
+      "sha256": "8150e174ee04d5de4cceee1c6042319970dfe05b68ef91e0536ddf24b580d862"
+    },
+    "android/app/src/main/res/drawable/ic_external_link.xml": {
+      "bytes": 407,
+      "sha256": "df8a8f4233a7949cdd8c2463ed43324a6947cb8c0bb9ca4fdc53aeca3d5c3af4"
+    },
+    "android/app/src/main/res/drawable/ic_frame_speed.xml": {
+      "bytes": 386,
+      "sha256": "2af43bbbbd1c1c77187c2c03ed2d2715978719052a89f0cf966d0d902bb8be15"
+    },
+    "android/app/src/main/res/drawable/ic_fullscreen_exit.xml": {
+      "bytes": 368,
+      "sha256": "5c3cabfbe0eb07fb7de0d4ef79e83b03d0594ab68e82666d8ef9bc6d03a94a3d"
+    },
+    "android/app/src/main/res/drawable/ic_lan_browser.xml": {
+      "bytes": 411,
+      "sha256": "a411d2ae7a4b412e878e88fda1e15114f2f07e92ae17e92296e3ab44d12c16df"
+    },
+    "android/app/src/main/res/drawable/ic_launcher_background.xml": {
+      "bytes": 5606,
+      "sha256": "ed423c73a6f40a4d2909f0901e60527b3a807cd59e1b5593bcaae1808b1c6321"
+    },
+    "android/app/src/main/res/drawable/ic_launcher_foreground.xml": {
+      "bytes": 1702,
+      "sha256": "01d1a6a6c1234eb7fe270d097eb283d72b9c95ae5118886f1b6573aad280f1f7"
+    },
+    "android/app/src/main/res/drawable/ic_output_screen.xml": {
+      "bytes": 358,
+      "sha256": "d239ff7ee0ef088edeccb031903f705eaaa7733c16aad9476e79db20604ee60a"
+    },
+    "android/app/src/main/res/drawable/ic_pip.xml": {
+      "bytes": 363,
+      "sha256": "d22503457dac5e9b7256551a2b71db0d5d16a78387d4dea6aa9d55cd7da0d29f"
+    },
+    "android/app/src/main/res/drawable/ic_stop_carlife.xml": {
+      "bytes": 385,
+      "sha256": "6a5d7fb0fb93940b3f6a402db7bf877df5c2896a3aa3b5590f87e00f2a35de38"
+    },
+    "android/app/src/main/res/drawable/ic_stop_screen.xml": {
+      "bytes": 341,
+      "sha256": "7218030792c4de958c98eba1c88c13332bc318fe8bc02058627d4ccd0df472a9"
+    },
+    "android/app/src/main/res/drawable/ic_support_coffee.xml": {
+      "bytes": 429,
+      "sha256": "ebe207f37573465f034986897ab5ba173ffeab3850e9d8df347eb4ccb1f6d241"
+    },
+    "android/app/src/main/res/drawable/ic_test_grid.xml": {
+      "bytes": 359,
+      "sha256": "5e53b6d248780de78416a464b6f7aaab1755b8d83ebf0fc5f78e78686028530e"
+    },
+    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml": {
+      "bytes": 277,
+      "sha256": "33e2477012993de5f2d52a52f34fe652c844800eadd0b631690aa9eaad35f42e"
+    },
+    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml": {
+      "bytes": 277,
+      "sha256": "33e2477012993de5f2d52a52f34fe652c844800eadd0b631690aa9eaad35f42e"
+    },
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher.webp": {
+      "bytes": 1404,
+      "sha256": "dd00996198640ed28fbc09cdcd7a3807cf8707f3eb255b659634da3ca6a6ff01"
+    },
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp": {
+      "bytes": 2898,
+      "sha256": "1ed73f5341a69d3b41c7e02e126803f50cc8c3284adf4bbb737f0c93577aef07"
+    },
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher.webp": {
+      "bytes": 982,
+      "sha256": "846219e6f72fe9a6c104ca8919cbee36a101e7d2ff8da9da67b689a5888f060d"
+    },
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp": {
+      "bytes": 1772,
+      "sha256": "4e2c58b91de01130e6479e00cbbaaf6e77cd961dd2c8e303cf13cd077fa92632"
+    },
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher.webp": {
+      "bytes": 1900,
+      "sha256": "398340dad816fc9a6338cb151a8cf1e45b926f9bfb70628b24c4bd2523cc94d4"
+    },
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp": {
+      "bytes": 3918,
+      "sha256": "91b490aef86574901137f0a252272e1f1add99c1ad709e0696ed68929b88d261"
+    },
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp": {
+      "bytes": 2884,
+      "sha256": "58ae87fa0c5b5d1562d27fd648d2c061553fe20e3ed570bde588162d01ea7a27"
+    },
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp": {
+      "bytes": 5914,
+      "sha256": "3009fad079f5772f30ecd767f98924367fbe0f81c30048d672d4fda2d5ca7d12"
+    },
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp": {
+      "bytes": 3844,
+      "sha256": "f98fef5bc3bfe5b65692c40ad1cbae2bec4faf9f1b249c397626740db71b62d8"
+    },
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp": {
+      "bytes": 7778,
+      "sha256": "5faf033745c8c882c43bb1b372d4e4a5890caec63d9892a2e756c954108b85dc"
+    },
+    "android/app/src/main/res/values/carwithin_launcher.xml": {
+      "bytes": 128,
+      "sha256": "ca93ad8549ce19bca71896b2758471292b3e6e8125e858dabb140d65c8f5f465"
+    },
+    "android/app/src/main/res/values/colors.xml": {
+      "bytes": 378,
+      "sha256": "b5626527d503417f0d8e5b1e08f338de7b31173bf0e122815f03e64932adbd88"
+    },
+    "android/app/src/main/res/values/strings.xml": {
+      "bytes": 71,
+      "sha256": "cfbf1239ace8f6f96a3aeede4d294ea8e50160de54d0020c6ca2bf40b6de8fee"
+    },
+    "android/app/src/main/res/values/themes.xml": {
+      "bytes": 151,
+      "sha256": "a11eab22cf16d5386475ee4397ef68790ea62e66a981ddd90b3ea2bac2115043"
+    },
+    "android/app/src/main/res/xml/backup_rules.xml": {
+      "bytes": 651,
+      "sha256": "95cf62958559031dd7c127885a1af4b7a7d5e078e22e8850ea933be7724dcef0"
+    },
+    "android/app/src/main/res/xml/data_extraction_rules.xml": {
+      "bytes": 857,
+      "sha256": "72c0686e4cab52f14fbab8bf5e510a5a8b5ed292e6bb1d2b7ab59720161a74a1"
+    },
+    "android/app/src/main/res/xml/update_file_paths.xml": {
+      "bytes": 115,
+      "sha256": "cce75cee0ffb8671e7fb5d68472db6e4dbd5732d9109adf436d17bd1231b9ec9"
+    },
+    "android/app/src/test/java/com/example/carwithin/AdaptiveCanvasTest.kt": {
+      "bytes": 6203,
+      "sha256": "7a08a28a2c5180dbc6a04dbf04df0623fca40d7c3a84160d22429678fe81a00c"
+    },
+    "android/app/src/test/java/com/example/carwithin/AmapDockTest.kt": {
+      "bytes": 699,
+      "sha256": "4c8df38bca710543a22e266f6206523ce42982613fb3e62f25604898a7cee40f"
+    },
+    "android/app/src/test/java/com/example/carwithin/AndroidReleaseNotesTest.kt": {
+      "bytes": 875,
+      "sha256": "a4559deee87d8db8e53dcbd08ce96d05fb5b97624bbb23c8af861a4aebb8b38b"
+    },
+    "android/app/src/test/java/com/example/carwithin/BatteryCardFrameTest.kt": {
+      "bytes": 935,
+      "sha256": "11a947663452d8464c202213ee3c48be69f7d43fc0cd55ea14843a139bb9e443"
+    },
+    "android/app/src/test/java/com/example/carwithin/BmsMeterProtocolTest.kt": {
+      "bytes": 9469,
+      "sha256": "f2d235f86cdd1417271c53d94aff1a34223bfd0a7c9d0d00a40461ee9bbb07cd"
+    },
+    "android/app/src/test/java/com/example/carwithin/BrowserPresetTest.kt": {
+      "bytes": 3622,
+      "sha256": "29a6b5b54e1b1eb9f6a4e001781121baf66226f3fc02b6ea0fa677d5cc5c4f99"
+    },
+    "android/app/src/test/java/com/example/carwithin/CarDisplayTest.kt": {
+      "bytes": 1490,
+      "sha256": "8b6d8e95d9051343a106096c30a3b6c7234117e69b700d5029674918a38ef72a"
+    },
+    "android/app/src/test/java/com/example/carwithin/CarLifeDeferredChannelTest.kt": {
+      "bytes": 9332,
+      "sha256": "c35f87cf0141baf10260ebb2b3333c73b5869bc53918e1bbba92859724871a6e"
+    },
+    "android/app/src/test/java/com/example/carwithin/ConnectionGuideTest.kt": {
+      "bytes": 4693,
+      "sha256": "d7681052b4af3fd41f7e2affea5b306fa152809faf7b25a2962da7a7260f38f3"
+    },
+    "android/app/src/test/java/com/example/carwithin/Dashboard141Test.kt": {
+      "bytes": 5162,
+      "sha256": "1277806f968ff98f3910616fde0e2763995f1a7abb3a6b0dbc7d4ab8658acba3"
+    },
+    "android/app/src/test/java/com/example/carwithin/EasyConnBleProtocolTest.kt": {
+      "bytes": 4636,
+      "sha256": "79358016eee6962d19a88c0b3329bbfed3baf6fa6bb3699cdd28b43793acf44e"
+    },
+    "android/app/src/test/java/com/example/carwithin/ExampleUnitTest.kt": {
+      "bytes": 345,
+      "sha256": "04735021bac8b01c64fe35fde814a39ca765213b28b75afd697df62304798bdc"
+    },
+    "android/app/src/test/java/com/example/carwithin/FeaturePortTest.kt": {
+      "bytes": 4084,
+      "sha256": "99cc7119e5dc416c3e470f43bd1ad7963a41b2e0b89718c373d942cf30c02b72"
+    },
+    "android/app/src/test/java/com/example/carwithin/FramePacingTest.java": {
+      "bytes": 2479,
+      "sha256": "a619ab7a8ac5a81366ff6f9ecece76157dcdb35d2374a49bb4c50ee07c7a8a67"
+    },
+    "android/app/src/test/java/com/example/carwithin/HondaNwg150Test.kt": {
+      "bytes": 1365,
+      "sha256": "a2400867961e1f7c4745ffe2a21545ec75697d24772919c7050a89f5c1a37ad1"
+    },
+    "android/app/src/test/java/com/example/carwithin/HondaNwz150Test.kt": {
+      "bytes": 1374,
+      "sha256": "9c679ba9735f36eb30fc629cc1af2fb181261d104e678c61224ff00f4da46f67"
+    },
+    "android/app/src/test/java/com/example/carwithin/HonorStartupTest.kt": {
+      "bytes": 2434,
+      "sha256": "3d1acb9c4b748d66cf251d714cedcf2dd3cf132d17abe57f7c46f0d611398c26"
+    },
+    "android/app/src/test/java/com/example/carwithin/InstrumentDiscoveryTest.kt": {
+      "bytes": 8405,
+      "sha256": "c85fa08733da5ce512c589849b66d68288c23444d4bf237b8747097fc57ade98"
+    },
+    "android/app/src/test/java/com/example/carwithin/InstrumentEndpointTest.kt": {
+      "bytes": 1686,
+      "sha256": "ccf15a0f26bf6a89977eb91b91085fd25567063eeeeb50c8679e7a4393edaa72"
+    },
+    "android/app/src/test/java/com/example/carwithin/InstrumentLoopbackTest.kt": {
+      "bytes": 9128,
+      "sha256": "0011c05662861817b8bbdef3123b373220405b818c59b9a78eba9223bea7de30"
+    },
+    "android/app/src/test/java/com/example/carwithin/InstrumentQrTest.kt": {
+      "bytes": 2212,
+      "sha256": "7ba75dfa6262f34de59de30d1c714e2910ea9a8c06797528daff02eb817fef62"
+    },
+    "android/app/src/test/java/com/example/carwithin/JpegProtocolTest.java": {
+      "bytes": 2730,
+      "sha256": "aaf8464c1cea889d6a3f73841ffcbef455ead873def545ae145a6968b2779963"
+    },
+    "android/app/src/test/java/com/example/carwithin/KymcoH150Test.kt": {
+      "bytes": 1723,
+      "sha256": "4eb619963483519a9e440ba3c777c8c7beaf7abc73fef2e5ceb4f603af49dc18"
+    },
+    "android/app/src/test/java/com/example/carwithin/LanPreviewServerTest.kt": {
+      "bytes": 4676,
+      "sha256": "5511366b3388bf10ed8603a5365ff139f2256266d2cebf9176f093e2ac713840"
+    },
+    "android/app/src/test/java/com/example/carwithin/LikemotoGobi250Test.kt": {
+      "bytes": 2094,
+      "sha256": "0b11fe511425d5c15faf2732ab8411442c00e71b256fe7d79ccbb413aa75a931"
+    },
+    "android/app/src/test/java/com/example/carwithin/LocalCarLifeHostTest.kt": {
+      "bytes": 4498,
+      "sha256": "bb4276a561bbe548e302621e139b1947a20c0e26d70058bf2b8025407d26349a"
+    },
+    "android/app/src/test/java/com/example/carwithin/LogActionsTest.kt": {
+      "bytes": 2299,
+      "sha256": "8ef091b9d22ff174dd42bd81216ad62f6fdf87d2f91fa6b498821732cb79e1a5"
+    },
+    "android/app/src/test/java/com/example/carwithin/MediaSupplyTest.kt": {
+      "bytes": 1295,
+      "sha256": "91581a275694467b6c8007494ba21c839f8f1279447cb6f67e7973c6d1092264"
+    },
+    "android/app/src/test/java/com/example/carwithin/NinebotBleProtocolTest.kt": {
+      "bytes": 2357,
+      "sha256": "f9ad4213f4227da90ad73a9582e79e3e3e12d60161e411e5c1638bfb55e890d0"
+    },
+    "android/app/src/test/java/com/example/carwithin/NinebotJpegHeartbeatTest.java": {
+      "bytes": 1981,
+      "sha256": "c66495faacb5fffd92884879c1d619a5721f52e6b3c5b1e92627671ce8df2fcb"
+    },
+    "android/app/src/test/java/com/example/carwithin/NiuConnectionTest.kt": {
+      "bytes": 4479,
+      "sha256": "b4980409ac93f7127d6342c0d0706ee9803c45f4edfb99f42924b30c15a5dd90"
+    },
+    "android/app/src/test/java/com/example/carwithin/P2pScanFilterTest.kt": {
+      "bytes": 1308,
+      "sha256": "05154013e72153f47c1187edb6596840175a386a1b19245eded9596c5e7cedfd"
+    },
+    "android/app/src/test/java/com/example/carwithin/PortedInstrumentProfilesTest.kt": {
+      "bytes": 13727,
+      "sha256": "f60e310378169167812c0664ce50885fd4e446c6e3e067e4e5f94f8d95efa608"
+    },
+    "android/app/src/test/java/com/example/carwithin/PortraitCanvasAndDecoderTest.kt": {
+      "bytes": 8586,
+      "sha256": "cfa93300d47ff5ee1593c7e8d78e6e93035b8ab2c516ba306f0683ed892e599c"
+    },
+    "android/app/src/test/java/com/example/carwithin/PortraitPreferenceTest.kt": {
+      "bytes": 1203,
+      "sha256": "7e2d57437a4bf985a783071270fe5f7910da185a51825d0e71ce262ab45e5c9a"
+    },
+    "android/app/src/test/java/com/example/carwithin/PreviewHostStateTest.kt": {
+      "bytes": 3580,
+      "sha256": "ee2a16390fddfe1cdfb0069a0bce390a534ee3b72a795186cda46e7d7db11d73"
+    },
+    "android/app/src/test/java/com/example/carwithin/ProfileTest.java": {
+      "bytes": 5671,
+      "sha256": "d34a60c134f7d942a6555a56b042601d3c6bce7ebfcad813699be2cd87570144"
+    },
+    "android/app/src/test/java/com/example/carwithin/ProfileWifiTest.kt": {
+      "bytes": 5872,
+      "sha256": "10af42c5be870a193b8d49fa780ad5609c7216c53804ac902dd2fe5618d56ad1"
+    },
+    "android/app/src/test/java/com/example/carwithin/ProjectionDiagnosticsTest.kt": {
+      "bytes": 3863,
+      "sha256": "c36c1d9e9b7997e14787f96449bb8396abcf69a1617e44c6c2a2e6cc99e76eb8"
+    },
+    "android/app/src/test/java/com/example/carwithin/ProjectionTargetPickerTest.kt": {
+      "bytes": 1222,
+      "sha256": "27ac4d13d4a020d1d34a85e8bf031d43680d6cdb79dcd887606f7b384aae46bf"
+    },
+    "android/app/src/test/java/com/example/carwithin/ProtocolTest.java": {
+      "bytes": 6481,
+      "sha256": "40d830304f24c72bffa566aba4149ef47f895c4f5ae3a5983d6d94a068261ae4"
+    },
+    "android/app/src/test/java/com/example/carwithin/PxcControlReplyTest.kt": {
+      "bytes": 4806,
+      "sha256": "70925bbbeb04f53ec2d5726410de8ddd766bf3c51f223063efdc1923862a4fcf"
+    },
+    "android/app/src/test/java/com/example/carwithin/PxcDashboardWaitTest.kt": {
+      "bytes": 2781,
+      "sha256": "5500b5f86a66385892c1168628e42d2bc60e4026b920342ffcb14eab1ae20b9c"
+    },
+    "android/app/src/test/java/com/example/carwithin/PxcLogSamplerTest.kt": {
+      "bytes": 2033,
+      "sha256": "9eb221e783a5b354016182f7dcccaaeb1dcacff2911409dfa44e6156ad698c0b"
+    },
+    "android/app/src/test/java/com/example/carwithin/PxcNegotiatedGeometryTest.kt": {
+      "bytes": 2567,
+      "sha256": "74091a1f9d4957f72f515d6f1741f8440e1d278886ec94eb32cdaae66fe65154"
+    },
+    "android/app/src/test/java/com/example/carwithin/PxcPresetTest.kt": {
+      "bytes": 3449,
+      "sha256": "77a585eca245164a82cf6fdd5806312bf5e13890a7b6af3d6506ac7cc69de076"
+    },
+    "android/app/src/test/java/com/example/carwithin/PxcProbePacerTest.kt": {
+      "bytes": 2305,
+      "sha256": "75842fc2353d9701cf12fb9a2af25ef5df4320ecfc788bdfbcbc8f539ac1b65e"
+    },
+    "android/app/src/test/java/com/example/carwithin/QuarkListingTest.kt": {
+      "bytes": 6443,
+      "sha256": "aa3a7ae3ed3fe52a273fa23eaa314cd68a9e37cba503a64271399677e1379220"
+    },
+    "android/app/src/test/java/com/example/carwithin/Rong250Test.kt": {
+      "bytes": 1713,
+      "sha256": "2c7065275bea7040379bee36317e93fee493d5596659a2ff5766f35d04e2afde"
+    },
+    "android/app/src/test/java/com/example/carwithin/ScanQrTest.kt": {
+      "bytes": 663,
+      "sha256": "9526076865596f161c66cb9cdb6467e2b70f02f818f36e785a51aed93beb3f8c"
+    },
+    "android/app/src/test/java/com/example/carwithin/StabilityTest.kt": {
+      "bytes": 7970,
+      "sha256": "403397dadde119740b8604119a6ae3ea19cb727dec08bda6c97c74785f3e869c"
+    },
+    "android/app/src/test/java/com/example/carwithin/SymCruisym250Test.kt": {
+      "bytes": 2462,
+      "sha256": "140aab384c60aca83b3536ef13eaf5995eaea5a74769f31b0964688754c41634"
+    },
+    "android/app/src/test/java/com/example/carwithin/SymHusky150Test.kt": {
+      "bytes": 1471,
+      "sha256": "38f578eb32b958ca25c6c2e8f0ca2567d815047a2f9259525853492690db97ff"
+    },
+    "android/app/src/test/java/com/example/carwithin/TailingProtocolTest.java": {
+      "bytes": 4377,
+      "sha256": "fc27f0628231063b3691aff3cae0af5a68391a0a11009b19644058077cb7f64f"
+    },
+    "android/app/src/test/java/com/example/carwithin/ThinkerRideProtocolTest.java": {
+      "bytes": 15627,
+      "sha256": "246b847a54a7fb2e5c371a86f3c3e812553fafd2ee6038103bb066f13fd6a2f0"
+    },
+    "android/app/src/test/java/com/example/carwithin/TravelAndEryaTest.kt": {
+      "bytes": 6010,
+      "sha256": "6099852f46abe80d13b242ba988da0923f676e6a4006d3783d2e32de6a028306"
+    },
+    "android/app/src/test/java/com/example/carwithin/TrialBoardTest.kt": {
+      "bytes": 4593,
+      "sha256": "39983210c53055175e7938ce72e6ebb0826241131f4502ae8c02962afd762e68"
+    },
+    "android/app/src/test/java/com/example/carwithin/ZeehoCompatibilityTest.kt": {
+      "bytes": 1125,
+      "sha256": "959891afb75590c3a3b200918a162feeba2a5bebbdea04d8e5d1d4ac8dd1b1f3"
+    },
+    "android/app/src/test/java/com/example/carwithin/ZeehoIdentityTest.java": {
+      "bytes": 920,
+      "sha256": "313d451d1240a6268ed1092c45e99de38e71c9ad72365eee2abeeb9bb367b803"
+    },
+    "android/app/src/test/java/com/example/carwithin/Zxmoto820rProtocolTest.kt": {
+      "bytes": 4075,
+      "sha256": "f79340d465c38da5314b558747a37dd47a84732e725814c53ed43dec6c3a3016"
+    },
+    "android/app/src/test/java/com/example/carwithin/vendor/media/H264DecoderPacingTest.java": {
+      "bytes": 567,
+      "sha256": "3fb32e53d78313850ca163d3e8e52703b312fc4014b635b18d9a103c7ae2dd60"
+    },
+    "android/build.gradle.kts": {
+      "bytes": 218,
+      "sha256": "be7dbfa1841b18b020f744e203b995d3dac5709c2a6b8e310fbcfaed0364919a"
+    },
+    "android/gradle.properties": {
+      "bytes": 1120,
+      "sha256": "cf774135f23cd1e6c054168ce772e24140800347f95b29819744c96f97e4ef26"
+    },
+    "android/gradle/gradle-daemon-jvm.properties": {
+      "bytes": 1138,
+      "sha256": "231649d2f8e8dc24310f18c921e3ae33fd2715b7f48a7ddcaf27a85003e0729a"
+    },
+    "android/gradle/libs.versions.toml": {
+      "bytes": 1750,
+      "sha256": "a16424c8772a4d16beedb6796901c5f29a53f86470c5e46737a5945b6935af0c"
+    },
+    "android/gradle/wrapper/gradle-wrapper.jar": {
+      "bytes": 45457,
+      "sha256": "76805e32c009c0cf0dd5d206bddc9fb22ea42e84db904b764f3047de095493f3"
+    },
+    "android/gradle/wrapper/gradle-wrapper.properties": {
+      "bytes": 282,
+      "sha256": "1def7091fdeccb00de4efa55c61bf3e52ccb9f0fd08f1abdc086c1b6e9551324"
+    },
+    "android/gradlew": {
+      "bytes": 8728,
+      "sha256": "3238afb2aed5cb16eb7d6718077e7138059108f007b54179e9cc157c5a6e0e89"
+    },
+    "android/gradlew.bat": {
+      "bytes": 2937,
+      "sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b"
+    },
+    "android/settings.gradle.kts": {
+      "bytes": 620,
+      "sha256": "e1d385dc25077985109e64d3514f98dbb56814eb4d1e89c1cdc704f0e1090138"
+    },
+    "android/tools/test-preview.mjs": {
+      "bytes": 3209,
+      "sha256": "fda1d47b7de4db5f037bbdd2f85d7f697ac91679d3fc02af71084ea0c3f66177"
+    },
+    "android/九号4.3寸实车验证.md": {
+      "bytes": 2070,
+      "sha256": "4809be1998dff1cd4d99810e4af38cb7ef48912011235bfad40c7176145984a9"
+    },
+    "android/界面对齐.md": {
+      "bytes": 3867,
+      "sha256": "ec397153d3995e0fafcaa8ddc106af207abffcadc03c31a70c69e43652f417a4"
+    },
+    "docs/625X-test-images/instrument-carlife-masked.jpg": {
+      "bytes": 260195,
+      "sha256": "c4365c01826c8d016c1531d7ad3c4afb1600cffb1a7b76ac0d98cc5aed3fa775"
+    },
+    "docs/625X-test-images/phone-carlife-848x480-masked.jpg": {
+      "bytes": 233642,
+      "sha256": "228a95c99b7d7aa786e5f1d83a5e527dff61df1089dd74173d7ae5aab1837c19"
+    },
+    "docs/625X-test-report-2026-12.md": {
+      "bytes": 3002,
+      "sha256": "58174593cef243e78959f01f28edec96d783336b3c9d081a8d76ded225c87df2"
+    },
+    "docs/ZXMOTO-EYLINK-PROTOCOL.md": {
+      "bytes": 16165,
+      "sha256": "c329f6e778a75d50a83c7a29ccc1025c886acafc09bcb6fa0186f72814af398b"
+    },
+    "docs/ant-bms-display.md": {
+      "bytes": 2893,
+      "sha256": "e73909ca543f631022b99dbbce901b24c63b0fd5e26a950c79a446557c8c9baf"
+    },
+    "docs/ant-bms-records.md": {
+      "bytes": 2916,
+      "sha256": "da3d7fa075ab5af99665a0b3c0078b1bab37aa4e2349c8aa5745d0f1de6c8024"
+    },
+    "docs/benelli-552x.md": {
+      "bytes": 2152,
+      "sha256": "961f8979e9b9aa9ff993d2eb0fcf4b2883bf3a93a9f1ed8d5b89413043b05ed7"
+    },
+    "docs/carlink-direct.md": {
+      "bytes": 2707,
+      "sha256": "a8d89f4d379f71ed818bb0959523bc74a57d717be81ef21973c1d9f6fcd7ef87"
+    },
+    "docs/cfmoto-800mtx-adaptation.md": {
+      "bytes": 5146,
+      "sha256": "80cf609c170a7da3062f47e33c81cbee2100a427d3fc73f130f8d614be7f8d5a"
+    },
+    "docs/contribution-integration-20261127.md": {
+      "bytes": 1096,
+      "sha256": "7331f1f6e226dfdc3d1ae632838b671c9de09bca9124c869f7c064dfaffbab98"
+    },
+    "docs/dashboards/README.en.md": {
+      "bytes": 7985,
+      "sha256": "1304cda99e72cc0718387741d6575b88e760db812c57b5eba74b28d088a994fa"
+    },
+    "docs/dashboards/README.md": {
+      "bytes": 10831,
+      "sha256": "17e312fe71a155c8ced22a0ea66318594cdc16cb1b8a3acf2759dcf165b9916a"
+    },
+    "docs/data/vehicles.json": {
+      "bytes": 28989,
+      "sha256": "f4fa5fd2db6dfa640435be91818d4bf382a17c5f65465a38271d2ef2c729f4d4"
+    },
+    "docs/images/carplay-navigation.jpg": {
+      "bytes": 258000,
+      "sha256": "4e7b70eac9719b6b9f9d9888134c8453242fff0d3597b1719792e79e3dfe0551"
+    },
+    "docs/images/carwithin-banner.webp": {
+      "bytes": 251186,
+      "sha256": "63ddb57ed352992ae31bf4cb2d0a1d23ba0143a7ec5c05797c82f6f837ee68a2"
+    },
+    "docs/images/carwithin-connections-en.png": {
+      "bytes": 179041,
+      "sha256": "9085b8096aa3addc1201db1ff15c2d34c204d4fb2a9b38d1a3ef1b074102eae8"
+    },
+    "docs/images/carwithin-connections-zh.png": {
+      "bytes": 183365,
+      "sha256": "72a5dce7c2103229b557d9a5f654be1d7035f788f4865e1cc7af8c21d2df0196"
+    },
+    "docs/ios-1.3.0-presets.csv": {
+      "bytes": 6999,
+      "sha256": "6c30c5df5f7550f90a972008318c03bdf3cc761f99ef537b2441d90e692481f7"
+    },
+    "docs/ios-1.3.0-recovery.md": {
+      "bytes": 3572,
+      "sha256": "f900499558d65f88f448353edcd970fac7f1f19e71e564bdd9ddaff8bdff2858"
+    },
+    "docs/ios-1.4.0-development.md": {
+      "bytes": 9346,
+      "sha256": "4f6b160e1a3b876d2023aac186831c67142a94219bcb04c9f17786f8a702d0ba"
+    },
+    "docs/ios-instrument-automation.md": {
+      "bytes": 3942,
+      "sha256": "61dadd028b7b22c0ac7155f97b51889ceebbfa6c110bf7b7840507b17efb9ad6"
+    },
+    "docs/likemoto-adaptation.md": {
+      "bytes": 5309,
+      "sha256": "9d64ba5c2cc64ec1fc8474ec9cb41306fe9a7103ea5833e14a68983b2e9656be"
+    },
+    "docs/localization/en/INTEGRATION.md": {
+      "bytes": 2040,
+      "sha256": "4d6c64bb6f6f433e8ec5095e0e428923910a89ca04f5624fbfa8d085f3981709"
+    },
+    "docs/localization/en/InfoPlist.strings": {
+      "bytes": 584,
+      "sha256": "0b84de5173c87cb68632f7e8c129aac84c1d2a71cd767d5f34c3353d354c5b92"
+    },
+    "docs/localization/en/Localizable.xcstrings": {
+      "bytes": 378874,
+      "sha256": "6d5c9644f09115275cce4ac55e9441f829493a675c12a916079ac6a0e6e216a0"
+    },
+    "docs/localization/en/README.md": {
+      "bytes": 6494,
+      "sha256": "4710fe1e62daf0e8fc4f990e1c44b8ab5338935b7c832e1c60dbb80699ea3ce4"
+    },
+    "docs/localization/en/source-snapshot.json": {
+      "bytes": 4311,
+      "sha256": "f16e9ac1524d0195df9e2ec734fc8bf28cdb81ceabfab4c75204bfbac95eb802"
+    },
+    "docs/localization/en/translations.json": {
+      "bytes": 404054,
+      "sha256": "c695e50a0793a8cf04a8b3ea768e3079e922abaeb8da49af6186bbe371eb28a5"
+    },
+    "docs/localization/en/translations.tsv": {
+      "bytes": 164119,
+      "sha256": "1c735551f86d98e44557b1df8eedeac55585f7586aac1da5844aad207ed707d9"
+    },
+    "docs/multibrand-bms.md": {
+      "bytes": 7615,
+      "sha256": "8d9b7ec5d18949d86be2b3024346aa568176112e94145929c244106279d59055"
+    },
+    "docs/ninebot-bms-display.md": {
+      "bytes": 573,
+      "sha256": "6755833b341bbdaf946785378eba3090c2c1753d55972f907ea56398d51cde22"
+    },
+    "docs/ns125la-adaptation.md": {
+      "bytes": 5310,
+      "sha256": "1809f7856c2480d64dc1571851739450603728cf647f332b27193b8676ffa482"
+    },
+    "docs/shouqu-source-evidence.json": {
+      "bytes": 638,
+      "sha256": "7278f242d09bdb3838a952ff8fb6928c90f1f8f9cb554cf2822ff1d0d79cffdc"
+    },
+    "docs/support/alipay.png": {
+      "bytes": 6149,
+      "sha256": "49aefebf502618e0addcad113e597cd92f1330d1ac088c79d764ee990332f6df"
+    },
+    "docs/support/douyin.png": {
+      "bytes": 6749,
+      "sha256": "5a19fa42ff25da80603bef8f628cd2d50f02700341c35eff999e9ff9c23f705b"
+    },
+    "docs/support/wechat.png": {
+      "bytes": 184416,
+      "sha256": "b0a7fb609bd3ba66a1a4b2752e84f64a0152d16df878f7923f8c7735aac9b6f1"
+    },
+    "docs/ufr150vvl-adaptation.md": {
+      "bytes": 2055,
+      "sha256": "bdc230cbc1094fce8196ec8f725f4896c30128cf2072d0c44050837b75e8d47f"
+    },
+    "docs/vehicle-presets.md": {
+      "bytes": 22783,
+      "sha256": "aab9b045b87a67528f5a2debc05c5b7f10eab101518d87e38d38370eaca82386"
+    },
+    "docs/yanyang-bms-experimental.md": {
+      "bytes": 4106,
+      "sha256": "a2d7a04a39f6dbb91b5e8cf9d92881e6300ef2aeb8442b53cc8a80d4dd64ca5a"
+    },
+    "docs/zeeho-ae4i-proplus.md": {
+      "bytes": 1194,
+      "sha256": "2bead893ec821e783ced242752808d09acdc0608f7f978f049e1fe2ce7511542"
+    },
+    "docs/zeeho-ae6-handlebar-keys.md": {
+      "bytes": 6174,
+      "sha256": "465f42ae2199249536a90dd838da61199391f876f299441a3f29ce33fb4b731e"
+    },
+    "docs/zeeho-bms-display.md": {
+      "bytes": 1570,
+      "sha256": "89c58ed0c6586d7bd1663e57e232d10e1c01f20087d9d356033aa9b5a6a7fe82"
+    },
+    "docs/zeeho-instrument-discovery.md": {
+      "bytes": 1856,
+      "sha256": "34eeb3719427c01196ecc712fc8d62fca058f1748618a1733723d8ad1717791e"
+    },
+    "docs/zeeho-seplus-experimental.md": {
+      "bytes": 4820,
+      "sha256": "b02cf8105bfdc5f99f5478a75f59aab7dba9d799517029227a4e10a6e29811b7"
+    },
+    "docs/凯越450RR曼岛II-协议分析与实现.md": {
+      "bytes": 11256,
+      "sha256": "0d2cf80367abbcca46bcbbe05ec40a50e60a94dcff08e4af8f4bf308aef842f4"
+    },
+    "docs/凯越450RR曼岛II-测试与交付.md": {
+      "bytes": 9882,
+      "sha256": "eca13e3da9a4611b9fddda8d34c4123fee597e68e9448c5ba5085a6c99d07562"
+    },
+    "docs/凯越450RR曼岛一代-适配与试错记录.md": {
+      "bytes": 19415,
+      "sha256": "71976b6e6687908fffaf93892779ca3fcdd292c52dbb9bc3accac8d7187a843d"
+    },
+    "docs/凯越仪表实验测试.md": {
+      "bytes": 6680,
+      "sha256": "e4c80c0fe5868648c447a945b347fcd1fb542ba62200eb2b4b86f22051198253"
+    },
+    "docs/摩托车协议适配调研-20261126.md": {
+      "bytes": 8713,
+      "sha256": "8c0eee4b5579bbaf6c4b3d08081acf1e55154e383e0651bb492e1e07b2b27fec"
+    },
+    "docs/车型扩展试验-20261202.md": {
+      "bytes": 2003,
+      "sha256": "c5957d293e0aa1e7ce320d64fd111aa3f050d719d3f952424d9e101b89fdaae1"
+    },
+    "docs/车型适配整合.md": {
+      "bytes": 42103,
+      "sha256": "23f58b2e8dcd419f8205d19051039c8b9230e627377cb4fb394bacd38b5ee797"
+    },
+    "docs/首驱仪表适配-20261127.md": {
+      "bytes": 6386,
+      "sha256": "e2b38c9646b625dc0710d496f6f0c6f429e48c473e925d6824f18d2cb5b1c06c"
+    }
+  }
+}
