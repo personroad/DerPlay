@@ -88,6 +88,8 @@ final class Host {
     var presentedViewController: Int? = nil, settingsNavigation: Host? = nil
     let startButton = Button(), modeControl = Button(), statusLabel = Label(), physicalSafeArea = PhysicalArea()
     let deviceAutoStart = AutoStart()
+    var ninebotProbeCancellations = 0
+    func cancelNinebotAutoStartProbe() { ninebotProbeCancellations += 1 } // socket lifecycle covered by independent loopback test
     var motorcycleScanGeneration = 0, motorcycleScanner: Scanner? = nil
     var invalidNames = Set<String>(), failApplyOnce = Set<String>()
     enum Start { case start, refuse, wait }
@@ -189,6 +191,7 @@ do {
     check(!h.running && h.currentName == "old", "old stopped before application")
     Scheduler.shared.advance(1.5)
     check(h.started == ["new"] && h.connectionRefreshRecovery?.phase == .targetStarting, "target start")
+    check(h.ninebotProbeCancellations == 1, "manual refresh startup releases any Ninebot probe")
     check(try! h.connectionProfiles.load().activeID == b, "target selected")
     h.connectionRefreshSourceReady(); Scheduler.shared.advance(200)
     check(h.running && h.connectionRefreshRecovery == nil && h.failedConnectionRefreshTarget == nil && h.stops == ["settings-refresh"], "source success retires timers")

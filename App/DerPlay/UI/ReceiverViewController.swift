@@ -1080,6 +1080,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     private let connectionAutoStartSwitch = UISwitch()
     private var instrumentAutoStartTimer: Timer?
     private var deviceAutoStart = DeviceAutoStart<AutomotiveEasyConnAdapter.NetworkKey>()
+    private var ninebotAutoStartProbe: NinebotOutput.DiscoveryProbe?
     private var automotiveAutoStartEnabled: Bool { UserDefaults.standard.bool(forKey: AutomotiveEasyConnAdapter.autoStartKey) }
 
     /// 春风 5 寸 / 6.2 寸共用地址与端口，只有画面规格不同。
@@ -2816,6 +2817,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
     }
     deinit {
         NotificationCenter.default.removeObserver(self)
+        ninebotAutoStartProbe?.cancel()
         instrumentAutoStartTimer?.invalidate()
         updateTimer?.invalidate()
         ae6MemoryTimer?.invalidate()
@@ -5132,6 +5134,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
         }
         guard !wifiAddSavePending, !wifiJoinPending else { return }
+        cancelNinebotAutoStartProbe()
         // Remote iPad projection uses its existing separate client path.
         guard projectionAvailable else {
             statusLabel.text = projectionUnavailableMessage
@@ -5671,6 +5674,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         if !preservingProjectionActivity { endProjectionActivity() }
         handlebarBluetooth.stop()
         if !keepVehicleNavigation { stopVehicleProjection() }
+        cancelNinebotAutoStartProbe()
         deviceAutoStart.invalidate()
         deviceAutoStart.suppressInstrument(allowInstrumentAutoRestart && connectionRefreshRecovery == nil ? nil : instrumentAutoStartEndpoint()?.key)
         if outputMode == .automotiveEasyConn && !allowInstrumentAutoRestart {
@@ -5856,13 +5860,23 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         instrumentAutoStartSwitch.setOn(enabled, animated: false)
         connectionAutoStartSwitch.setOn(enabled, animated: false)
         UserDefaults.standard.set(enabled, forKey: "experimentalInstrumentAutoStart")
+        cancelNinebotAutoStartProbe()
         deviceAutoStart.invalidate()
         deviceAutoStart.suppressInstrument(nil)
         ensureInstrumentAutoStartTimer()
     }
+    private func cancelNinebotAutoStartProbe() {
+        guard let probe = ninebotAutoStartProbe else { return }
+        // Invalidate the ticket but leave its slot occupied until the worker
+        // finishes. Closing the socket synchronously releases the UDP port.
+        deviceAutoStart.invalidate()
+        ninebotAutoStartProbe = nil
+        probe.cancel()
+    }
     private func ensureInstrumentAutoStartTimer() {
         guard receiver.hasProjectionSource,
               (instrumentAutoStartSwitch.isOn || automotiveAutoStartEnabled), UIApplication.shared.applicationState == .active else {
+            cancelNinebotAutoStartProbe()
             instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
             return
         }
@@ -5918,10 +5932,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
         guard (1...196).contains(Int(channelField.text ?? "") ?? 36) else { return }
         guard let ticket = deviceAutoStart.begin() else { return }
+        // Ninebot endpoints have exactly one configured target. Do not probe
+        // other addresses or infer a different instrument mode.
+        let ninebotProbe = endpoint.ninebot.map { _ in NinebotOutput.DiscoveryProbe() }
+        ninebotAutoStartProbe = ninebotProbe
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let verified = endpoint.targets.contains {
-                if let mode = endpoint.ninebot {
-                    return NinebotOutput.verifyInstrument(localIP: endpoint.local, targetIP: $0, mode: mode)
+                if let mode = endpoint.ninebot, let ninebotProbe {
+                    return NinebotOutput.verifyInstrument(localIP: endpoint.local, targetIP: $0, mode: mode, discovery: ninebotProbe)
                 }
                 if let profile = endpoint.easyConn {
                     let variant = profile.pxcVariant
@@ -5937,6 +5955,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
             }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                if self.ninebotAutoStartProbe === ninebotProbe { self.ninebotAutoStartProbe = nil }
                 let current = self.deviceAutoStart.finish(ticket)
                 guard verified, current, self.connectionRefreshRecovery == nil, !self.refreshRecoveryRequiresManualStart,
                       self.instrumentAutoStartSwitch.isOn, !self.running, !self.waitingForNetwork,
@@ -5950,6 +5969,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         }
     }
     @objc private func modeChanged() {
+        cancelNinebotAutoStartProbe()
         if wholeConnectionTarget == nil && (!pendingConnectionSettings.isEmpty || pendingSettingsRefreshID != nil) {
             modeControl.selectedSegmentIndex = 1
         }
@@ -6399,6 +6419,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate,
         logScreenCaptureDiagnostics("didEnterBackground")
         sameDevice.endMediaEvidence()
         stopVogeTestPattern()
+        cancelNinebotAutoStartProbe()
         deviceAutoStart.invalidate()
         instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
         updateCheckTask?.cancel()

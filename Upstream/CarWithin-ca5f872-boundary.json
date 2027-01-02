@@ -23,7 +23,7 @@
     "App/DerPlay/Adapters/ReceiverBMSProvider.swift": "3aff72a01101c48ae8bf2320280a0c61c1433fa3fd3a5cda20d9f4705e9b74ea",
     "App/NinebotH264Encoder.swift": "645ede41b488208a43bb40605c12534ff90d395a0847d22a5d68c64af1bdd6f8",
     "App/NinebotKCPVideo.swift": "6d9211a8bf5d6b3f9e85ae1e4e26d2ef39690464d8fc4861d088e3db61305161",
-    "App/NinebotOutput.swift": "3a444f8e50d1092ea668977fd90b35a0a94b285a451f47660da7a301f3c65e3b",
+    "App/NinebotOutput.swift": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
     "App/NinebotUDPSocket.swift": "5406fae3f2f73968491566fabcae98f0280796cf49d1cd14016518a6f62bae45",
     "App/NinebotVehicleConnection.swift": "236822763be36128727afc895a74cf23de38530e2851256a04cd066594107d7c",
     "App/NinebotVehicleKeyStore.swift": "21077cef4a871fc7dbd2f598ddfd627c375a1880d2d339d933fad6e25941e282",
@@ -262,8 +262,8 @@
       "upstream": "App/NinebotOutput.swift",
       "destination": "App/NinebotOutput.swift",
       "status": "different",
-      "destinationSHA256": "3a444f8e50d1092ea668977fd90b35a0a94b285a451f47660da7a301f3c65e3b",
-      "reason": "different bytes; review required, no equivalence asserted"
+      "destinationSHA256": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
+      "reason": "UPSTREAM-04: independently reviewed cancellation-only change; not full upstream equivalence"
     },
     {
       "upstream": "App/NinebotProtocol.swift",
@@ -510,6 +510,17 @@
       "destination": "Sources/DerPlayProtocolCore/NinebotVehicleSelection.swift",
       "status": "identical",
       "destinationSHA256": "fd8ccdb6af4984c352665c749c3784ffc39ea6be02bb5f19cc4cc148b976b5f3"
+    }
+  ],
+  "independentReviews": [
+    {
+      "task": "UPSTREAM-04",
+      "previousCommit": "da1d93b",
+      "path": "App/NinebotOutput.swift",
+      "previousSHA256": "3a444f8e50d1092ea668977fd90b35a0a94b285a451f47660da7a301f3c65e3b",
+      "reviewedSHA256": "1a8d4797f85524191c13618827d4d12619ebb63e80e8fafcf17d8bcc8283ef15",
+      "evidence": "Tools/test_ninebot_discovery_cancellation.py",
+      "scope": "control socket lease only; packetizer, codec, mode and media lifecycle unchanged"
     }
   ]
 }

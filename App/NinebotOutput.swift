@@ -18,22 +18,50 @@ final class NinebotOutput {
         case fiveInch, sevenInch, fourThreeInch
     }
 
-    /// Use the same source port, packet and reply parser as a running session.
-    static func verifyInstrument(localIP: String, targetIP: String, mode: Mode) -> Bool {
-        do {
+    /// Independently owns the temporary control socket. Manual start must release
+    /// this port before opening the projection session (CarWithin ca5f872).
+    final class DiscoveryProbe: @unchecked Sendable {
+        private let lock = NSLock()
+        private var socket: NinebotUDPSocket?
+        private var cancelled = false
+
+        func open(localIP: String, targetIP: String) throws -> NinebotUDPSocket {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !cancelled, socket == nil else { throw NinebotSocketError.closed }
             let port = NinebotH264Packetizer.controlPort
-            let socket = try NinebotUDPSocket(localIP: localIP, localPort: port, remoteIP: targetIP, remotePort: port)
-            defer { socket.close() }
+            let value = try NinebotUDPSocket(localIP: localIP, localPort: port, remoteIP: targetIP, remotePort: port)
+            socket = value
+            return value
+        }
+
+        var isCancelled: Bool { lock.withLock { cancelled } }
+
+        func cancel() {
+            lock.lock()
+            defer { lock.unlock() }
+            cancelled = true
+            socket?.close()
+            socket = nil
+        }
+    }
+
+    /// Use the same source port, packet and reply parser as a running session.
+    static func verifyInstrument(localIP: String, targetIP: String, mode: Mode,
+                                 discovery: DiscoveryProbe = DiscoveryProbe()) -> Bool {
+        defer { discovery.cancel() }
+        do {
+            let socket = try discovery.open(localIP: localIP, targetIP: targetIP)
             let counter = UInt32.random(in: 1...UInt32.max)
             let packet = mode == .fourThreeInch ? NinebotJPEGPacketizer.heartbeat(counter: counter)
                                                : NinebotH264Packetizer.heartbeat(counter: counter)
             try socket.send(packet, retryOnBackpressure: false)
             let deadline = ProcessInfo.processInfo.systemUptime + 0.6
-            while ProcessInfo.processInfo.systemUptime < deadline {
+            while !discovery.isCancelled && ProcessInfo.processInfo.systemUptime < deadline {
                 if let response = try socket.receive() {
                     let reply = mode == .sevenInch ? NinebotH264Packetizer.sevenInchHeartbeatReply(response)?.counter
                                                   : NinebotH264Packetizer.heartbeatReplyCounter(response)
-                    if reply == counter { return true }
+                    if reply == counter { return !discovery.isCancelled }
                 } else {
                     Thread.sleep(forTimeInterval: 0.02)
                 }
